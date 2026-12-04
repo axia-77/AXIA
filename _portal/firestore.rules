@@ -2,10 +2,14 @@ rules_version = '2';
 
 // Regras do Firestore da Área do cliente Axia (projeto axia-portal).
 // Coleções:
-//   usuarios/{email em minúsculas} -> { nome, empresaId, papel: "cliente" | "admin", ativo }
-//   empresas/{empresaId}           -> { nome, chamadosUrl?, sistemas: [ ... ] }
-// Só quem fez login com e-mail verificado (Google ou link por e-mail) lê alguma coisa.
-// Cliente lê o próprio cadastro e a própria empresa. Só admin escreve.
+//   usuarios/{email em minúsculas} -> { nome, empresaId, papel: "admin" | "master" | "usuario", ativo,
+//                                       sistemas: [ids], trocarSenha, ultimoAcesso }
+//   empresas/{empresaId}           -> { nome, chamadosUrl? }
+//   sistemas/{id}                  -> catálogo de sistemas
+//   status/{id}, metricas/{id}_{AAAAMMDD}, presenca/{...} -> gravados pelo robô Axia Monitor
+// Só quem fez login com e-mail verificado lê alguma coisa.
+// Administrador da Axia lê e escreve tudo. Cliente lê o próprio cadastro, a própria empresa
+// e apenas os sistemas liberados para ele (catálogo, status e métricas).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -32,32 +36,49 @@ service cloud.firestore {
       return get(myDocPath()).data;
     }
 
+    function isActive() {
+      return hasProfile() && me().get('ativo', false) == true;
+    }
+
     function isAdmin() {
-      return hasProfile() && me().papel == 'admin' && me().ativo == true;
+      return isActive() && me().get('papel', '') == 'admin';
+    }
+
+    function mySistemas() {
+      return me().get('sistemas', []);
+    }
+
+    function canSee(sistemaId) {
+      return isAdmin() || (isActive() && sistemaId in mySistemas());
     }
 
     match /usuarios/{userEmail} {
       allow read: if signedIn() && (userEmail == myEmail() || isAdmin());
-      allow create, update, delete: if isAdmin();
+      allow create, delete: if isAdmin();
+      // O próprio usuário só pode marcar que já trocou a senha e registrar o último acesso.
+      allow update: if isAdmin()
+        || (signedIn() && userEmail == myEmail()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trocarSenha', 'ultimoAcesso'])
+            && request.resource.data.get('trocarSenha', false) == false);
     }
 
     match /empresas/{empresaId} {
-      allow read: if isAdmin()
-        || (hasProfile() && me().ativo == true && me().empresaId == empresaId);
+      allow read: if isAdmin() || (isActive() && me().empresaId == empresaId);
       allow create, update, delete: if isAdmin();
     }
 
-    // Catálogo de sistemas e dados de monitoramento: só administradores da Axia.
-    // O robô Axia Monitor grava com a conta dona do projeto (não passa por estas regras).
     match /sistemas/{sistemaId} {
-      allow read, write: if isAdmin();
+      allow read: if canSee(sistemaId);
+      allow write: if isAdmin();
     }
+
+    // Gravados pelo robô Axia Monitor com a conta dona do projeto (não passa por estas regras).
     match /status/{sistemaId} {
-      allow read: if isAdmin();
+      allow read: if canSee(sistemaId);
       allow write: if false;
     }
     match /metricas/{docId} {
-      allow read: if isAdmin();
+      allow read: if canSee(docId.split('_')[0]);
       allow write: if false;
     }
     match /presenca/{docId} {

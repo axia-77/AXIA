@@ -112,6 +112,7 @@ function checar_(url) {
 function doPost(e) {
   try {
     var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (b.acao === 'admin') return json_(adminAcao_(b));
     var chave = PropertiesService.getScriptProperties().getProperty('CHAVE_TELEMETRIA');
     if (!chave || b.k !== chave) return json_({ ok: false, erro: 'chave' });
     var sistemaId = String(b.s || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 60);
@@ -145,6 +146,113 @@ function doGet() {
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ============================================================
+ * 3) Administração de acessos do portal (Configurações)
+ *    Chamado pelo portal com o token de login de um administrador da Axia.
+ *    Cria contas com senha inicial, troca senha e ativa/desativa contas no Firebase Authentication.
+ * ============================================================ */
+
+var ADM = {
+  apiKey: 'AIzaSyCsrERYytM4fnt98Cgzf0sHrnQJrdnNygk',
+  idtk: 'https://identitytoolkit.googleapis.com/v1/'
+};
+
+function adminAcao_(b) {
+  var admin = verificarAdmin_(String(b.idToken || ''));
+  if (!admin) return { ok: false, erro: 'Sem permissão de administrador.' };
+  var email = String(b.email || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, erro: 'E-mail inválido.' };
+  var op = String(b.op || '');
+
+  if (op === 'criar') {
+    var senha = String(b.senha || '');
+    if (senha.length < 8) return { ok: false, erro: 'A senha precisa ter pelo menos 8 caracteres.' };
+    var existente = buscarConta_(email);
+    if (existente) {
+      idtk_('accounts:update', { localId: existente.localId, password: senha, emailVerified: true, disableUser: false });
+      return { ok: true, criado: false, mensagem: 'A conta já existia: senha inicial redefinida.' };
+    }
+    var r = idtk_('accounts', { email: email, password: senha, displayName: String(b.nome || '').slice(0, 120), emailVerified: true });
+    return { ok: true, criado: true, uid: r.localId };
+  }
+
+  var conta = buscarConta_(email);
+
+  if (op === 'senha') {
+    var nova = String(b.senha || '');
+    if (nova.length < 8) return { ok: false, erro: 'A senha precisa ter pelo menos 8 caracteres.' };
+    if (!conta) {
+      var c = idtk_('accounts', { email: email, password: nova, emailVerified: true });
+      return { ok: true, criado: true, uid: c.localId };
+    }
+    idtk_('accounts:update', { localId: conta.localId, password: nova });
+    return { ok: true };
+  }
+
+  if (op === 'ativo') {
+    if (!conta) return { ok: true, semConta: true };
+    if (conta.email === admin) return { ok: false, erro: 'Você não pode desativar a própria conta.' };
+    idtk_('accounts:update', { localId: conta.localId, disableUser: !b.ativo });
+    return { ok: true };
+  }
+
+  if (op === 'info') {
+    if (!conta) return { ok: true, existe: false };
+    return {
+      ok: true, existe: true, desativada: !!conta.disabled,
+      provedores: (conta.providerUserInfo || []).map(function (p) { return p.providerId; }),
+      ultimoLogin: conta.lastLoginAt ? new Date(Number(conta.lastLoginAt)).toISOString() : null
+    };
+  }
+
+  return { ok: false, erro: 'Operação desconhecida.' };
+}
+
+/** Confere o token de login (Firebase) e se o e-mail é administrador ativo no Firestore. Devolve o e-mail. */
+function verificarAdmin_(idToken) {
+  if (!idToken) return null;
+  var r = UrlFetchApp.fetch(ADM.idtk + 'accounts:lookup?key=' + ADM.apiKey, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ idToken: idToken })
+  });
+  if (r.getResponseCode() !== 200) return null;
+  var u = (JSON.parse(r.getContentText()).users || [])[0];
+  if (!u || !u.email || !u.emailVerified || u.disabled) return null;
+  var email = u.email.toLowerCase();
+  var perfil = fsGet_('usuarios/' + email);
+  if (!perfil || perfil.papel !== 'admin' || perfil.ativo !== true) return null;
+  return email;
+}
+
+function buscarConta_(email) {
+  var r = idtk_('accounts:lookup', { email: [email] });
+  return (r.users || [])[0] || null;
+}
+
+/** Chamada à API de administração do Firebase Authentication com a conta dona do projeto. */
+function idtk_(caminho, corpo) {
+  var r = UrlFetchApp.fetch(ADM.idtk + 'projects/' + MON.projectId + '/' + caminho, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': MON.projectId },
+    payload: JSON.stringify(corpo)
+  });
+  var j = JSON.parse(r.getContentText() || '{}');
+  if (r.getResponseCode() !== 200) {
+    var msg = (j.error && j.error.message) || ('HTTP ' + r.getResponseCode());
+    throw new Error(traduzErro_(msg));
+  }
+  return j;
+}
+
+function traduzErro_(msg) {
+  if (/EMAIL_EXISTS/.test(msg)) return 'Já existe uma conta com esse e-mail.';
+  if (/WEAK_PASSWORD/.test(msg)) return 'Senha fraca: use pelo menos 8 caracteres.';
+  if (/INVALID_EMAIL/.test(msg)) return 'E-mail inválido.';
+  if (/OPERATION_NOT_ALLOWED/.test(msg)) return 'O login por e-mail e senha não está ativado no Firebase.';
+  if (/PERMISSION_DENIED|insufficient/i.test(msg)) return 'O robô não tem permissão no Firebase Authentication (autorize de novo o Axia Monitor).';
+  return msg;
 }
 
 /* ============================================================
@@ -195,6 +303,13 @@ function fsList_(colecao) {
     token = j.nextPageToken || '';
   } while (token);
   return out;
+}
+
+function fsGet_(caminho) {
+  var r = UrlFetchApp.fetch(fsBase_() + '/' + caminho, { headers: fsHeaders_(), muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return null;
+  var d = JSON.parse(r.getContentText());
+  return de_({ mapValue: { fields: d.fields || {} } });
 }
 
 function fsSet_(caminho, obj, merge) {

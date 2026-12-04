@@ -13,3 +13,7 @@ export const firebaseConfig = {
 
 // WhatsApp da Axia para o botão "Precisa de ajuda?" e para quem ainda não tem acesso.
 export const WHATSAPP = "5511930885099";
+
+// Robô Axia Monitor (Apps Script): recebe a telemetria dos sistemas e faz a administração de acessos
+// (criar conta com senha inicial, trocar senha, ativar/desativar) pedida pela tela Configurações.
+export const ROBO_URL = "https://script.google.com/macros/s/AKfycbwe4xOd4-lwBvHRjylPP_2syLPLq0-lF_Mmpoqr6NjwKUtHT25EBPFFo2YN7-Ox3nE8/exec";

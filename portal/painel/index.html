@@ -1,94 +1,12 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel de monitoramento | Axia</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0A1C2E">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@500;600&display=swap" rel="stylesheet">
-<script>
-  (function () {
-    try {
-      var t = localStorage.getItem('axia-painel-theme');
-      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
-    } catch (e) {}
-  })();
-</script>
-<link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css">
+<meta http-equiv="refresh" content="0; url=/portal/#painel">
+<link rel="canonical" href="https://www.axiasuporte.com.br/portal/">
+<script>location.replace('/portal/#painel');</script>
 </head>
-<body class="portal">
-
-<div class="p-center" id="view-loading"><div class="spinner" aria-label="Carregando"></div></div>
-
-<div class="p-center" id="view-denied" hidden>
-  <div class="login-card">
-    <span class="eyebrow">ACESSO RESTRITO</span>
-    <h1>Painel exclusivo da Axia</h1>
-    <p class="muted" id="deniedText">Entre na Área do cliente com uma conta de administrador.</p>
-    <div class="row-btns"><a href="/portal/" class="pill-btn btn-primary">Ir para a Área do cliente</a></div>
-  </div>
-</div>
-
-<div class="p-app" id="view-app" hidden>
-  <nav class="p-side" aria-label="Menu do portal">
-    <a href="/" class="p-side-logo" aria-label="Axia Suporte PME, voltar ao site">
-      <svg viewBox="335 170 340 280" style="height:34px;width:auto" aria-hidden="true"><defs><linearGradient id="sb" x1="345" y1="0" x2="665" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2BC4C4"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><g fill="url(#sb)"><polygon points="345,445 393,401 416,425 416,437"/><polygon points="424,436 424,328 488,276 488,424"/><polygon points="505,421 505,243 575,181 575,409"/><polygon points="593,406 593,314 665,393"/></g></svg>
-      <span class="logo-words" style="gap:3px">
-        <svg viewBox="172 478 686 214" style="height:20px;width:auto" aria-hidden="true"><g fill="none" stroke="#FFFFFF" stroke-width="30"><path d="M190 677L285 515L380 677M232 612H338"/><path d="M372 488L528 677M528 488L372 677"/><path d="M587 485V677"/><path d="M650 677L745 515L840 677M692 612H798"/></g></svg>
-        <span class="logo-sub" style="font-size:7px;color:#2BC4C4">SUPORTE PME</span>
-      </span>
-    </a>
-    <span class="p-side-label">ADMINISTRAÇÃO</span>
-    <a href="/portal/" class="p-nav"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Meus sistemas</a>
-    <a href="/portal/painel/" class="p-nav on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>Painel de monitoramento</a>
-    <div style="flex-grow:1"></div>
-    <a href="/" class="p-side-back">← Voltar ao site</a>
-    <button type="button" class="p-side-back linkish" id="btnSair">Sair</button>
-  </nav>
-
-  <main class="p-main" id="conteudo">
-    <div class="p-top">
-      <div style="flex-grow:1;min-width:0">
-        <div class="muted" style="font-size:13px">Atualizado <span id="atualizado">agora</span> · verificação a cada 5 min</div>
-        <h1 class="p-title">Monitoramento dos sistemas</h1>
-      </div>
-      <button type="button" class="theme-btn sq" id="themeBtn" aria-label="Alternar tema claro/escuro">
-        <svg class="ico-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
-        <svg class="ico-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
-      </button>
-    </div>
-
-    <section class="kpis" aria-label="Resumo">
-      <div class="kpi-card"><span class="kpi-label">SISTEMAS NO AR</span><b class="kpi-val" id="kNoAr">–</b><span class="kpi-sub" id="kNoArSub">&nbsp;</span></div>
-      <div class="kpi-card"><span class="kpi-label">ONLINE AGORA</span><b class="kpi-val" id="kOnline">–</b><span class="kpi-sub">usuários com sistema aberto</span></div>
-      <div class="kpi-card"><span class="kpi-label">USUÁRIOS HOJE</span><b class="kpi-val" id="kUsuarios">–</b><span class="kpi-sub">pessoas diferentes</span></div>
-      <div class="kpi-card"><span class="kpi-label">ACESSOS HOJE</span><b class="kpi-val" id="kAcessos">–</b><span class="kpi-sub">sessões abertas</span></div>
-      <div class="kpi-card"><span class="kpi-label">DISPONIBILIDADE 24 H</span><b class="kpi-val" id="kUptime">–</b><span class="kpi-sub">média de todos</span></div>
-    </section>
-
-    <div class="p-card notice" id="avisoRobo" hidden>
-      <h2>O robô de monitoramento ainda não enviou dados</h2>
-      <p class="muted">Assim que o Axia Monitor rodar pela primeira vez, a disponibilidade de cada sistema aparece aqui. Os números de uso aparecem nos sistemas que já têm a telemetria instalada.</p>
-    </div>
-
-    <div class="p-card notice" id="avisoCatalogo" hidden>
-      <h2>Catálogo de sistemas vazio</h2>
-      <p class="muted">Carregue o catálogo inicial com os sistemas da Axia. Ele pode ser editado depois no Firestore.</p>
-      <div class="row-btns"><button type="button" class="pill-btn btn-primary" id="btnSeed">Carregar catálogo inicial</button></div>
-      <p class="msg" id="seedMsg"></p>
-    </div>
-
-    <section class="mon-grid" id="grid" aria-label="Sistemas"></section>
-
-    <p class="muted small">Disponibilidade: o robô acessa a página de cada sistema a cada 5 minutos. Online e acessos: dependem da telemetria instalada no sistema (marcado como "sem telemetria" quando ainda não tem). Barras: disponibilidade por hora nas últimas 24 h.</p>
-  </main>
-</div>
-
-<script type="module" src="/portal/painel/painel.js"></script>
-</body>
+<body><p>O painel agora fica na <a href="/portal/#painel">Área do cliente</a>.</p></body>
 </html>

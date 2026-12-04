@@ -43,47 +43,42 @@
     </a>
     <span class="eyebrow">ÁREA DO CLIENTE</span>
     <h1>Entre para acessar os sistemas da sua empresa</h1>
-    <p class="muted">Um único acesso para todos os sistemas contratados, chamados e suporte.</p>
+
+    <form id="formLogin" class="email-form" novalidate>
+      <label for="email" class="f-label">E-mail</label>
+      <input type="email" id="email" name="email" autocomplete="username" placeholder="seu.email@empresa.com.br" required>
+      <label for="senha" class="f-label">Senha</label>
+      <input type="password" id="senha" name="senha" autocomplete="current-password" placeholder="Sua senha" required>
+      <button type="submit" class="pill-btn btn-primary" id="btnEntrar">Entrar</button>
+    </form>
+    <p class="small"><a href="#" id="lnkEsqueci">Esqueci minha senha</a></p>
+
+    <div class="or"><span>ou</span></div>
 
     <button type="button" class="g-btn" id="btnGoogle">
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
       Entrar com Google
     </button>
-
-    <div class="or"><span>ou receba um link no e-mail</span></div>
-
-    <form id="formEmail" class="email-form" novalidate>
-      <label for="email" class="sr-only">Seu e-mail de trabalho</label>
-      <input type="email" id="email" name="email" autocomplete="email" placeholder="seu.email@empresa.com.br" required>
-      <button type="submit" class="pill-btn btn-primary" id="btnEmail">Enviar link de acesso</button>
-    </form>
     <p class="msg" id="loginMsg" role="status" aria-live="polite"></p>
 
     <p class="small muted">Ainda não tem acesso? <a href="#" data-wa="Olá, preciso de acesso à Área do cliente da Axia." target="_blank" rel="noopener">Peça pelo WhatsApp</a>. · <a href="/privacidade.html">Privacidade</a></p>
   </div>
 </div>
 
-<!-- ===== Link enviado ===== -->
-<div class="p-center" id="view-sent" hidden>
+<!-- ===== Troca de senha no primeiro acesso ===== -->
+<div class="p-center" id="view-novasenha" hidden>
   <div class="login-card">
-    <span class="eyebrow">VERIFIQUE SEU E-MAIL</span>
-    <h1>Enviamos um link de acesso</h1>
-    <p class="muted">Abra o e-mail enviado para <strong id="sentTo"></strong> e clique no link para entrar. Ele vale por pouco tempo e funciona uma vez.</p>
-    <p class="small muted">Não chegou? Confira o spam ou <a href="#" id="backToLogin">tente de novo</a>.</p>
-  </div>
-</div>
-
-<!-- ===== Confirmar e-mail (link aberto em outro aparelho) ===== -->
-<div class="p-center" id="view-confirm" hidden>
-  <div class="login-card">
-    <span class="eyebrow">CONFIRME SEU E-MAIL</span>
-    <h1>Para concluir o acesso, confirme o e-mail</h1>
-    <form id="formConfirm" class="email-form" novalidate>
-      <label for="emailConfirm" class="sr-only">Seu e-mail</label>
-      <input type="email" id="emailConfirm" autocomplete="email" placeholder="seu.email@empresa.com.br" required>
-      <button type="submit" class="pill-btn btn-primary">Entrar</button>
+    <span class="eyebrow">PRIMEIRO ACESSO</span>
+    <h1>Crie a sua senha</h1>
+    <p class="muted">Por segurança, troque a senha inicial que a Axia enviou por uma senha só sua.</p>
+    <form id="formNovaSenha" class="email-form" novalidate>
+      <label for="ns1" class="f-label">Nova senha (mínimo 8 caracteres)</label>
+      <input type="password" id="ns1" autocomplete="new-password" required minlength="8">
+      <label for="ns2" class="f-label">Repita a nova senha</label>
+      <input type="password" id="ns2" autocomplete="new-password" required minlength="8">
+      <button type="submit" class="pill-btn btn-primary">Salvar e entrar</button>
     </form>
-    <p class="msg" id="confirmMsg" role="status" aria-live="polite"></p>
+    <p class="msg" id="novaSenhaMsg" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -91,8 +86,8 @@
 <div class="p-center" id="view-noaccess" hidden>
   <div class="login-card">
     <span class="eyebrow">ACESSO NÃO LIBERADO</span>
-    <h1>Seu e-mail ainda não está cadastrado</h1>
-    <p class="muted">Você entrou como <strong id="noAccessEmail"></strong>, mas esse e-mail ainda não tem sistemas liberados. Fale com a Axia para liberar.</p>
+    <h1 id="noAccessTitle">Seu e-mail ainda não está cadastrado</h1>
+    <p class="muted" id="noAccessText">Você entrou como <strong id="noAccessEmail"></strong>, mas esse e-mail ainda não tem acesso liberado. Fale com a Axia para liberar.</p>
     <div class="row-btns">
       <a href="#" class="pill-btn btn-primary" data-wa="Olá, entrei na Área do cliente mas meu acesso ainda não foi liberado." target="_blank" rel="noopener">Falar no WhatsApp</a>
       <button type="button" class="pill-btn btn-ghost" data-logout>Sair</button>
@@ -111,9 +106,10 @@
       </span>
     </a>
     <span class="p-side-label">PORTAL DO CLIENTE</span>
-    <a href="#sistemas" class="p-nav on" data-nav="sistemas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Meus sistemas</a>
+    <a href="#painel" class="p-nav" data-nav="painel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>Painel de monitoramento</a>
+    <a href="#sistemas" class="p-nav" data-nav="sistemas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Meus sistemas</a>
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg>Chamados</a>
-    <a href="/portal/painel/" class="p-nav" id="navPainel" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>Painel de monitoramento</a>
+    <a href="#configuracoes" class="p-nav" data-nav="configuracoes" id="navConfig" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Configurações</a>
     <a href="#conta" class="p-nav" data-nav="conta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Minha conta</a>
     <div style="flex-grow:1"></div>
     <a href="/" class="p-side-back">← Voltar ao site</a>
@@ -123,8 +119,8 @@
   <main class="p-main" id="conteudo">
     <div class="p-top">
       <div style="flex-grow:1;min-width:0">
-        <div class="muted" style="font-size:13px">Olá, <span id="userName">—</span></div>
-        <h1 class="p-title">Sistemas da <span id="companyName">sua empresa</span></h1>
+        <div class="muted" style="font-size:13px" id="topSub">Olá, <span id="userName">—</span> · <span id="companyName">—</span></div>
+        <h1 class="p-title" id="pageTitle">Painel de monitoramento</h1>
       </div>
       <button type="button" class="theme-btn sq" id="themeBtn" aria-label="Alternar tema claro/escuro">
         <svg class="ico-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
@@ -133,36 +129,169 @@
       <a href="#" class="pill-btn btn-primary sq-btn" id="btnTicket" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abrir chamado</a>
     </div>
 
-    <section id="sistemas" aria-label="Meus sistemas" class="p-section">
+    <!-- ===== Painel de monitoramento (home) ===== -->
+    <section class="p-page" data-page="painel" aria-label="Painel de monitoramento">
+      <p class="muted small" style="margin:0">Atualizado <span id="atualizado">agora</span> · verificação a cada 5 minutos</p>
+      <section class="kpis" aria-label="Resumo">
+        <div class="kpi-card"><span class="kpi-label">SISTEMAS NO AR</span><b class="kpi-val" id="kNoAr">–</b><span class="kpi-sub" id="kNoArSub">&nbsp;</span></div>
+        <div class="kpi-card"><span class="kpi-label">ONLINE AGORA</span><b class="kpi-val" id="kOnline">–</b><span class="kpi-sub">usuários com sistema aberto</span></div>
+        <div class="kpi-card"><span class="kpi-label">USUÁRIOS HOJE</span><b class="kpi-val" id="kUsuarios">–</b><span class="kpi-sub">pessoas diferentes</span></div>
+        <div class="kpi-card"><span class="kpi-label">ACESSOS HOJE</span><b class="kpi-val" id="kAcessos">–</b><span class="kpi-sub">sessões abertas</span></div>
+        <div class="kpi-card"><span class="kpi-label">DISPONIBILIDADE 24 H</span><b class="kpi-val" id="kUptime">–</b><span class="kpi-sub">média dos sistemas</span></div>
+      </section>
+      <div class="p-card notice" id="avisoSemSistemas" hidden>
+        <h2>Nenhum sistema liberado ainda</h2>
+        <p class="muted">Quando a Axia liberar os sistemas da sua empresa, a disponibilidade e o uso de cada um aparecem aqui.</p>
+      </div>
+      <section class="mon-grid" id="grid" aria-label="Sistemas"></section>
+      <p class="muted small" style="margin:0">Disponibilidade: um robô acessa cada sistema a cada 5 minutos. Online e acessos: contados pelos próprios sistemas. Barras: disponibilidade por hora nas últimas 24 horas.</p>
+    </section>
+
+    <!-- ===== Meus sistemas ===== -->
+    <section class="p-page" data-page="sistemas" aria-label="Meus sistemas" hidden>
       <div class="apps" id="apps"></div>
-      <p class="muted small" id="appsEmpty" hidden>Nenhum sistema liberado para a sua empresa ainda.</p>
+      <p class="muted small" id="appsEmpty" hidden>Nenhum sistema liberado para você ainda.</p>
     </section>
 
-    <div class="p-row">
-      <section id="chamados" class="p-card" style="flex:2 1 420px">
-        <h2>Chamados</h2>
-        <p class="muted" id="ticketsText">Abra e acompanhe seus chamados pelo WhatsApp. Em breve, o histórico completo aparece aqui.</p>
-        <div class="row-btns"><a href="#" class="pill-btn btn-ghost" id="btnTicket2" target="_blank" rel="noopener">Abrir chamado</a></div>
-      </section>
-      <section class="p-card dark" style="flex:1 1 260px">
-        <span class="mono" style="font-size:12px;font-weight:600;letter-spacing:.6px;color:#D4AF37">PRECISA DE AJUDA?</span>
-        <span style="font-size:15px;line-height:1.5;color:#C5D3E0">Fale direto com a Axia, seg a sex, 9h às 17h.</span>
-        <a href="#" class="pill-btn cta-wa" style="height:44px;font-size:14px" data-wa="Olá, preciso de ajuda (Área do cliente)." target="_blank" rel="noopener">WhatsApp (11) 93088-5099</a>
-        <div style="height:4px;border-radius:99px;background:linear-gradient(90deg,#2BC4C4,#D4AF37);margin-top:auto"></div>
-      </section>
-    </div>
-
-    <section id="conta" class="p-card">
-      <h2>Minha conta</h2>
-      <dl class="acct">
-        <dt>Nome</dt><dd id="acctName">—</dd>
-        <dt>E-mail</dt><dd id="acctEmail">—</dd>
-        <dt>Empresa</dt><dd id="acctCompany">—</dd>
-      </dl>
-      <div class="row-btns"><button type="button" class="pill-btn btn-ghost" data-logout>Sair</button></div>
+    <!-- ===== Chamados ===== -->
+    <section class="p-page" data-page="chamados" aria-label="Chamados" hidden>
+      <div class="p-row">
+        <section class="p-card" style="flex:2 1 420px">
+          <h2>Chamados</h2>
+          <p class="muted" id="ticketsText">Abra e acompanhe seus chamados pelo WhatsApp. Em breve, o histórico completo aparece aqui.</p>
+          <div class="row-btns"><a href="#" class="pill-btn btn-ghost" id="btnTicket2" target="_blank" rel="noopener">Abrir chamado</a></div>
+        </section>
+        <section class="p-card dark" style="flex:1 1 260px">
+          <span class="mono" style="font-size:12px;font-weight:600;letter-spacing:.6px;color:#D4AF37">PRECISA DE AJUDA?</span>
+          <span style="font-size:15px;line-height:1.5;color:#C5D3E0">Fale direto com a Axia, seg a sex, 9h às 17h.</span>
+          <a href="#" class="pill-btn cta-wa" style="height:44px;font-size:14px" data-wa="Olá, preciso de ajuda (Área do cliente)." target="_blank" rel="noopener">WhatsApp (11) 93088-5099</a>
+          <div style="height:4px;border-radius:99px;background:linear-gradient(90deg,#2BC4C4,#D4AF37);margin-top:auto"></div>
+        </section>
+      </div>
     </section>
+
+    <!-- ===== Configurações (administrador) ===== -->
+    <section class="p-page" data-page="configuracoes" aria-label="Configurações" hidden>
+      <section class="p-card">
+        <div class="cfg-head">
+          <div>
+            <h2>Acessos ao portal</h2>
+            <p class="muted">Contas master de cada cliente e demais usuários: senha inicial, troca de senha, ativação e sistemas liberados.</p>
+          </div>
+          <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoAcesso">+ Novo acesso</button>
+        </div>
+        <div class="cfg-filtros">
+          <input type="search" id="fBusca" placeholder="Buscar por nome ou e-mail" aria-label="Buscar acesso">
+          <select id="fEmpresa" aria-label="Filtrar por empresa"><option value="">Todas as empresas</option></select>
+        </div>
+        <div class="tbl-wrap">
+          <table class="u-table">
+            <thead><tr><th>Usuário</th><th>Empresa</th><th>Perfil</th><th>Sistemas</th><th>Último acesso</th><th>Status</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody id="tbUsuarios"></tbody>
+          </table>
+        </div>
+        <p class="msg" id="cfgMsg" role="status" aria-live="polite"></p>
+      </section>
+
+      <div class="p-row">
+        <section class="p-card" style="flex:1 1 340px">
+          <h2>Empresas (clientes)</h2>
+          <ul class="emp-list" id="listaEmpresas"></ul>
+          <form id="formEmpresa" class="inline-form" novalidate>
+            <input type="text" id="empNome" placeholder="Nome da empresa" aria-label="Nome da nova empresa" required>
+            <button type="submit" class="pill-btn btn-ghost">Adicionar</button>
+          </form>
+          <p class="msg" id="empMsg"></p>
+        </section>
+        <section class="p-card" style="flex:1 1 340px">
+          <h2>Catálogo de sistemas</h2>
+          <ul class="emp-list" id="listaCatalogo"></ul>
+          <div class="row-btns" id="seedBox" hidden><button type="button" class="pill-btn btn-primary" id="btnSeed">Carregar catálogo inicial</button></div>
+          <p class="msg" id="seedMsg"></p>
+        </section>
+      </div>
+    </section>
+
+    <!-- ===== Minha conta ===== -->
+    <section class="p-page" data-page="conta" aria-label="Minha conta" hidden>
+      <div class="p-row">
+        <section class="p-card" style="flex:1 1 340px">
+          <h2>Dados</h2>
+          <dl class="acct">
+            <dt>Nome</dt><dd id="acctName">—</dd>
+            <dt>E-mail</dt><dd id="acctEmail">—</dd>
+            <dt>Empresa</dt><dd id="acctCompany">—</dd>
+            <dt>Perfil</dt><dd id="acctPerfil">—</dd>
+          </dl>
+          <div class="row-btns"><button type="button" class="pill-btn btn-ghost" data-logout>Sair</button></div>
+        </section>
+        <section class="p-card" style="flex:1 1 340px">
+          <h2>Trocar senha</h2>
+          <form id="formTrocaSenha" class="email-form" novalidate>
+            <label for="ts1" class="f-label">Nova senha (mínimo 8 caracteres)</label>
+            <input type="password" id="ts1" autocomplete="new-password" minlength="8" required>
+            <label for="ts2" class="f-label">Repita a nova senha</label>
+            <input type="password" id="ts2" autocomplete="new-password" minlength="8" required>
+            <button type="submit" class="pill-btn btn-primary">Salvar nova senha</button>
+          </form>
+          <p class="msg" id="trocaMsg" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
+
+    <footer class="p-foot small muted">© <span id="ano">2026</span> Axia Suporte PME. Todos os direitos reservados. · <a href="https://www.axiasuporte.com.br/">axiasuporte.com.br</a></footer>
   </main>
 </div>
+
+<!-- ===== Diálogo: novo acesso / editar ===== -->
+<dialog class="p-dialog" id="dlgUsuario">
+  <form id="formUsuario" method="dialog" novalidate>
+    <h2 id="dlgUsuarioTitulo">Novo acesso</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Nome do usuário</span><input type="text" id="uNome" required maxlength="120"></label>
+      <label class="f-field"><span>E-mail (login)</span><input type="email" id="uEmail" required autocomplete="off"></label>
+      <label class="f-field"><span>Empresa</span><select id="uEmpresa" required></select></label>
+      <label class="f-field"><span>Perfil</span>
+        <select id="uPapel">
+          <option value="master">Master do cliente</option>
+          <option value="usuario">Usuário</option>
+          <option value="admin">Administrador Axia</option>
+        </select>
+      </label>
+      <label class="f-field f-span" id="boxSenhaInicial"><span>Senha inicial</span>
+        <span class="f-pass"><input type="text" id="uSenha" minlength="8" autocomplete="off" spellcheck="false"><button type="button" class="pill-btn btn-ghost" id="btnGerar">Gerar</button></span>
+      </label>
+      <label class="f-check f-span"><input type="checkbox" id="uTrocar" checked> Pedir troca de senha no primeiro acesso</label>
+      <label class="f-check f-span"><input type="checkbox" id="uAtivo" checked> Acesso ativo</label>
+    </div>
+    <fieldset class="f-sist">
+      <legend>Sistemas liberados</legend>
+      <div id="uSistemas" class="chk-grid"></div>
+    </fieldset>
+    <p class="msg" id="dlgUsuarioMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarUsuario">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: senha ===== -->
+<dialog class="p-dialog" id="dlgSenha">
+  <form id="formSenha" method="dialog" novalidate>
+    <h2>Senha de <span id="sEmail"></span></h2>
+    <label class="f-field"><span>Nova senha</span>
+      <span class="f-pass"><input type="text" id="sNova" minlength="8" autocomplete="off" spellcheck="false"><button type="button" class="pill-btn btn-ghost" id="btnGerar2">Gerar</button></span>
+    </label>
+    <label class="f-check"><input type="checkbox" id="sTrocar" checked> Pedir troca de senha no próximo acesso</label>
+    <p class="msg" id="dlgSenhaMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      <button type="button" class="pill-btn btn-ghost" id="btnEnviarReset">Enviar e-mail de redefinição</button>
+      <button type="submit" class="pill-btn btn-primary">Definir senha</button>
+    </div>
+  </form>
+</dialog>
 
 <script type="module" src="/portal/portal.js"></script>
 </body>
