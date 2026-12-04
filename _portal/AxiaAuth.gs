@@ -16,7 +16,7 @@
  */
 
 var AXIA_CONFIG = {
-  apiKey: '',                 // Web API Key do projeto Firebase axia-portal (Configurações do projeto)
+  apiKey: 'AIzaSyCsrERYytM4fnt98Cgzf0sHrnQJrdnNygk', // Web API Key do projeto Firebase axia-portal (Configurações do projeto)
   projectId: 'axia-portal',
   portalUrl: 'https://www.axiasuporte.com.br/portal/',
   sessaoHoras: 6
