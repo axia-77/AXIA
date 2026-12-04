@@ -171,3 +171,4 @@ button.btn-ghost{background:transparent;font-family:inherit}
 .dlg-btns{justify-content:flex-end}
 .dlg-btns .pill-btn{height:42px}
 @media (max-width:600px){.f-grid{grid-template-columns:1fr}}
+.row-btns[hidden],.p-foot[hidden],.f-check[hidden]{display:none}
