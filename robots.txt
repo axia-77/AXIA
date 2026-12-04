@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /portal/
 
 Sitemap: https://www.axiasuporte.com.br/sitemap.xml

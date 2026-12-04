@@ -1,0 +1,55 @@
+rules_version = '2';
+
+// Regras do Firestore da Área do cliente Axia (projeto axia-portal).
+// Coleções:
+//   usuarios/{email em minúsculas} -> { nome, empresaId, papel: "cliente" | "admin", ativo }
+//   empresas/{empresaId}           -> { nome, chamadosUrl?, sistemas: [ ... ] }
+// Só quem fez login com e-mail verificado (Google ou link por e-mail) lê alguma coisa.
+// Cliente lê o próprio cadastro e a própria empresa. Só admin escreve.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function myDocPath() {
+      return /databases/$(database)/documents/usuarios/$(myEmail());
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(myDocPath());
+    }
+
+    function me() {
+      return get(myDocPath()).data;
+    }
+
+    function isAdmin() {
+      return hasProfile() && me().papel == 'admin' && me().ativo == true;
+    }
+
+    match /usuarios/{userEmail} {
+      allow read: if signedIn() && (userEmail == myEmail() || isAdmin());
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /empresas/{empresaId} {
+      allow read: if isAdmin()
+        || (hasProfile() && me().ativo == true && me().empresaId == empresaId);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Qualquer outra coleção fica fechada.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
