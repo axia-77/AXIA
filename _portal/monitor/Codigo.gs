@@ -1,3 +1,8 @@
+/** Rode esta função uma vez para instalar o robô (gatilho de 5 min + chave da telemetria). */
+function executarInstalacao() {
+  return instalar();
+}
+
 /**
  * Axia Monitor — robô de disponibilidade e uso dos sistemas da Axia.
  * Projeto Apps Script na conta contato@axiasuporte.com.br (dona do Firebase axia-portal).
@@ -88,7 +93,8 @@ function checar_(url) {
       'Não é possível abrir o arquivo', 'não foi possível abrir o arquivo', 'Função de script não encontrada',
       'TypeError:', 'ReferenceError:', 'Exception:'
     ];
-    var achou = erros.filter(function (e) { return corpo.indexOf(e) !== -1; })[0];
+    var corpoMin = corpo.toLowerCase();
+    var achou = erros.filter(function (e) { return corpoMin.indexOf(e.toLowerCase()) !== -1; })[0];
     if (code >= 500) return { up: false, http: code, ms: ms, detalhe: 'Erro do servidor (' + code + ')' };
     if (code === 404) return { up: false, http: code, ms: ms, detalhe: 'Endereço não encontrado (404)' };
     if (achou) return { up: false, http: code, ms: ms, detalhe: 'Erro na página: ' + achou };
