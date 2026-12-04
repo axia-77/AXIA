@@ -5,7 +5,7 @@
   /* ====== CONFIGURAÇÃO ======
      Cole aqui o ID de medição do GA4 (formato G-XXXXXXXXXX).
      Enquanto estiver vazio, nenhum script de medição é carregado. */
-  var GA_ID = '';
+  var GA_ID = 'G-38J7PQHQ5W';
 
   var root = document.documentElement;
 
