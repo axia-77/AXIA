@@ -46,3 +46,34 @@ cliente-x {
 ```
 
 `auth: true` só para sistemas que já usam a AxiaAuth. Sistemas sem ela abrem pelo link normal.
+
+## Painel de monitoramento (/portal/painel/)
+
+Só administradores. Mostra, por sistema: se está no ar, tempo de resposta, disponibilidade nas últimas 24 h
+(barras por hora), quem está online agora, usuários e acessos do dia.
+
+Dados no Firestore (gravados pelo robô, lidos só por admin):
+
+| Coleção | Conteúdo |
+| --- | --- |
+| `sistemas/{id}` | Catálogo: nome, descrição, url, cor, ícone, plataforma, monitorar, ativo, auth |
+| `status/{id}` | Última verificação: estado (ok, lento, fora), ms, detalhe, online, usuariosOnline |
+| `metricas/{id}_{AAAAMMDD}` | Por hora: checks, ups, msSoma, picoOnline, acessos; mapa usuarios do dia |
+| `presenca/{id}__{sessao}` | Sinal de vida de cada sessão aberta (limpo após 12 h) |
+
+## Axia Monitor (robô em Apps Script, conta contato@)
+
+Arquivos em `_portal/monitor/` (`Codigo.gs` e `appsscript.json`).
+
+1. Novo projeto Apps Script "Axia Monitor" na conta contato@axiasuporte.com.br.
+2. Configurações do projeto > marcar "Mostrar arquivo de manifesto appsscript.json" e colar o `appsscript.json`.
+3. Colar `Codigo.gs`. Executar `instalar` uma vez e autorizar. Ele cria a chave da telemetria e o gatilho de 5 em 5 min.
+4. Implantar > Nova implantação > App da Web (executar como eu, acesso: qualquer pessoa). Guardar a URL /exec.
+
+## Telemetria nos sistemas (online e acessos)
+
+Arquivos em `_portal/telemetria/`. Para cada sistema:
+
+1. Copiar `AxiaTelemetria.gs` para o projeto e preencher SISTEMA_ID (o mesmo id do catálogo), URL do Axia Monitor e CHAVE.
+2. Colar o trecho de `AxiaTelemetria.html` antes de `</body>` no HTML principal.
+3. Publicar nova versão do sistema. Sem isso, o painel mostra só a disponibilidade ("sem telemetria").

@@ -83,7 +83,7 @@ const {
   getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut,
   sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, setPersistence, browserLocalPersistence
 } = fbAuth;
-const { getFirestore, doc, getDoc } = fbStore;
+const { getFirestore, doc, getDoc, collection, getDocs } = fbStore;
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -255,7 +255,19 @@ onAuthStateChanged(auth, async (user) => {
     ["btnTicket", "btnTicket2"].forEach((id) => { $(id).href = ticketUrl; });
     if (emp.chamadosUrl) $("ticketsText").textContent = "Abra e acompanhe seus chamados no SigaTI.";
 
-    renderApps(Array.isArray(emp.sistemas) ? emp.sistemas : [], user);
+    let sistemas = Array.isArray(emp.sistemas) ? emp.sistemas : [];
+    if (u.papel === "admin") {
+      // Administrador da Axia vê o catálogo completo de sistemas
+      try {
+        const snap = await getDocs(collection(db, "sistemas"));
+        const cat = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((x) => x.ativo !== false);
+        cat.sort((a, b) => (a.ordem || 99) - (b.ordem || 99) || String(a.nome).localeCompare(String(b.nome)));
+        if (cat.length) sistemas = cat;
+      } catch (e) { /* mantém a lista da empresa */ }
+      $("navPainel").hidden = false;
+      $("companyName").textContent = (emp.nome || "Axia") + " · administrador";
+    }
+    renderApps(sistemas, user);
     show("view-app");
   } catch (err) {
     $("noAccessEmail").textContent = email;

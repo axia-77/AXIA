@@ -47,6 +47,24 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Catálogo de sistemas e dados de monitoramento: só administradores da Axia.
+    // O robô Axia Monitor grava com a conta dona do projeto (não passa por estas regras).
+    match /sistemas/{sistemaId} {
+      allow read, write: if isAdmin();
+    }
+    match /status/{sistemaId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /metricas/{docId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /presenca/{docId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // Qualquer outra coleção fica fechada.
     match /{document=**} {
       allow read, write: if false;

@@ -1,0 +1,16 @@
+<!-- AxiaTelemetria: cole antes de </body> no HTML principal do sistema -->
+<script>
+(function () {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+  var sessao = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var primeiro = true;
+  function ping() {
+    if (document.hidden) return; // só conta quem está com o sistema aberto na tela
+    google.script.run.withFailureHandler(function () {}).axiaPing(sessao, primeiro);
+    primeiro = false;
+  }
+  ping();
+  setInterval(ping, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ping(); });
+})();
+</script>
