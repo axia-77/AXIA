@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axia Suporte PME · Software sob medida, suporte de TI e infraestrutura</title>
+<meta name="description" content="Desenvolvimento de sistemas, apps e integrações, suporte de TI e infraestrutura para empresas de São José dos Campos, Vale do Paraíba, Litoral Norte e São Paulo.">
+<meta name="theme-color" content="#0A1C2E">
+<meta property="og:title" content="Axia Suporte PME">
+<meta property="og:description" content="Software sob medida para o seu negócio funcionar melhor.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@500;600&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('axia-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+</script>
+<style>
+:root{
+  --teal:#2BC4C4;--gold:#D4AF37;--navy:#0A1C2E;--ink:#06121F;
+  --wrap:1200px;
+}
+[data-theme="dark"]{
+  --bg:#0A1C2E;--alt:#0D2438;--card:#12324A;--tx:#E6EDF3;--hd:#FFFFFF;--mu:#C5D3E0;
+  --bd:#23425E;--bd2:#4A6A86;--ac:#2BC4C4;--btn:#2BC4C4;--btx:#0A1C2E;--ey:#D4AF37;--chip:#0A1C2E;
+  --grid:rgba(255,255,255,.035);--glow:rgba(43,196,196,.10);
+  --logo-word:#FFFFFF;--logo-sub:#2BC4C4;
+}
+[data-theme="light"]{
+  --bg:#FFFFFF;--alt:#F4F7FA;--card:#FFFFFF;--tx:#0F2233;--hd:#0A1C2E;--mu:#3B5266;
+  --bd:#E1E8EF;--bd2:#C9D6E2;--ac:#0B6E78;--btn:#0A1C2E;--btx:#FFFFFF;--ey:#0B6E78;--chip:#DFF6F3;
+  --grid:rgba(10,28,46,.045);--glow:rgba(11,110,120,.08);
+  --logo-word:#0A1C2E;--logo-sub:#0B6E78;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+a{color:var(--ac)}
+img,svg{display:block}
+.wrap{max-width:var(--wrap);margin:0 auto;padding-left:24px;padding-right:24px}
+.mono{font-family:'JetBrains Mono',monospace}
+.display{font-family:'Space Grotesk',sans-serif}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;letter-spacing:2px;color:var(--ey)}
+.h2{margin:0;font-family:'Space Grotesk',sans-serif;font-size:46px;line-height:1.08;letter-spacing:-1px;font-weight:600;color:var(--hd)}
+.lead{margin:0;font-size:16px;line-height:1.6;color:var(--mu)}
+.section{padding-top:104px;padding-bottom:104px}
+.sec-head{display:flex;flex-direction:column;gap:14px;max-width:640px}
+.pill-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:999px;font-weight:700;text-decoration:none;white-space:nowrap}
+.btn-primary{background:var(--btn);color:var(--btx)}
+.btn-primary:hover{color:var(--btx);filter:brightness(1.08)}
+.btn-ghost{color:var(--hd);border:1px solid var(--bd2);font-weight:600}
+.btn-ghost:hover{color:var(--hd);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--teal);color:var(--navy);padding:8px 14px;border-radius:8px;z-index:50}
+.skip:focus{left:8px}
+
+/* logo */
+.logo{display:flex;align-items:center;text-decoration:none}
+.logo-h{display:flex;align-items:center}
+.logo-words{display:flex;flex-direction:column}
+.logo-sub{font-family:Montserrat,Inter,sans-serif;font-weight:500;letter-spacing:.18em;line-height:1;white-space:nowrap}
+
+/* utility bar */
+.util{background:var(--ink);color:#A9BCCD;font-size:12px}
+.util .wrap{padding-top:8px;padding-bottom:8px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+.util a{color:#A9BCCD;text-decoration:none}
+.util a:hover{color:#FFFFFF}
+.util .client{display:flex;align-items:center;gap:6px;color:#FFFFFF;font-weight:600}
+
+/* header */
+header.top{background:var(--bg);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:20}
+header.top .wrap{padding-top:16px;padding-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.mainnav{flex-grow:1;display:flex;flex-wrap:wrap;gap:4px 26px;justify-content:center;font-size:14px;font-weight:500}
+.mainnav a{color:var(--mu);text-decoration:none;padding:10px 0}
+.mainnav a:hover,.mainnav a.on{color:var(--hd)}
+.head-actions{display:flex;gap:10px;align-items:center}
+.theme-btn{width:44px;height:44px;border-radius:999px;border:1px solid var(--bd);background:transparent;color:var(--hd);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.theme-btn:hover{border-color:var(--ac)}
+[data-theme="dark"] .ico-moon{display:none}
+[data-theme="light"] .ico-sun{display:none}
+.menu-btn{display:none}
+
+/* hero */
+.hero{position:relative;overflow:hidden;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:56px 56px}
+.hero .wrap{padding-top:96px;padding-bottom:104px;display:flex;flex-wrap:wrap;gap:56px;align-items:center;position:relative}
+.hero-copy{flex:1 1 500px;display:flex;flex-direction:column;gap:26px;min-width:0}
+.badge{align-self:flex-start;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border:1px solid var(--bd);border-radius:999px;background:var(--card);font-size:13px;color:var(--mu)}
+.badge b{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:1px;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--ac)}
+.hero h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:68px;line-height:1.02;letter-spacing:-1.5px;font-weight:600;color:var(--hd)}
+.grad{background:linear-gradient(90deg,#2BC4C4,#D4AF37);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.sub{margin:0;font-size:19px;line-height:1.6;color:var(--mu);max-width:560px}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero-ctas .pill-btn{height:54px;font-size:15px}
+.hero-ctas .btn-primary{padding:0 26px}
+.hero-ctas .btn-ghost{padding:0 22px}
+.dots{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--mu);padding-top:6px}
+.dots span{display:flex;align-items:center;gap:8px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.dots i.g{background:var(--gold)}
+
+.mock{flex:1 1 460px;position:relative;min-height:460px;min-width:0}
+.mock-glow{position:absolute;inset:40px 0 0 40px;border-radius:24px;background:var(--glow)}
+.mock-win{position:absolute;left:0;top:0;right:56px;background:#FFFFFF;border:1px solid #E1E8EF;border-radius:16px;overflow:hidden;box-shadow:0 30px 60px rgba(6,18,31,.22);color:#0F2233}
+.mock-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid #EEF2F6}
+.mock-bar i{width:9px;height:9px;border-radius:50%;background:#E1E8EF}
+.mock-bar span{margin:0 auto;font-family:'JetBrains Mono',monospace;font-size:11px;color:#5A6F82;background:#EEF2F6;padding:3px 12px;border-radius:999px}
+.mock-side{width:56px;background:#0A1C2E;display:flex;flex-direction:column;gap:12px;padding:16px 0;align-items:center}
+.mock-side span{width:22px;height:4px;border-radius:2px;background:#1D3A54}
+.mock-side span.on{background:#2BC4C4}
+.kpi{flex:1;border:1px solid #EEF2F6;border-radius:12px;padding:12px}
+.kpi small{display:block;font-size:10px;font-weight:600;letter-spacing:.6px;color:#5A6F82}
+.kpi i{display:block;height:9px;margin-top:10px;border-radius:4px;background:#C9D6E2}
+.kpi.dk{background:#0A1C2E;border-color:#0A1C2E}
+.kpi.dk small{color:#D4AF37}
+.kpi.dk i{height:5px;margin-top:12px;border-radius:99px;background:linear-gradient(90deg,#2BC4C4,#D4AF37)}
+.mock-tickets{position:absolute;right:0;bottom:24px;width:236px;background:#0A1C2E;border:1px solid #23425E;border-radius:16px;padding:16px;box-shadow:0 24px 48px rgba(6,18,31,.35);display:flex;flex-direction:column;gap:10px;color:#FFFFFF}
+.mock-tickets .t{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#C5D3E0}
+.tag{font-size:10px;font-weight:600;padding:2px 8px;border-radius:999px}
+.tag.hi{background:#3D2A14;color:#F3B27A}
+.tag.ok{background:#0B3B3A;color:#7FE3D3}
+.mock-phone{position:absolute;left:28px;bottom:0;width:140px;height:176px;background:#FFFFFF;border:5px solid #0F2233;border-radius:24px;box-shadow:0 24px 48px rgba(6,18,31,.3);padding:12px 10px;display:flex;flex-direction:column;gap:7px}
+.mock-phone b{font-size:10px;font-weight:700;color:#0B6E78}
+.mock-phone i{height:20px;border-radius:7px;background:#DFF6F3}
+
+/* services */
+.services .wrap{display:flex;flex-direction:column;gap:44px}
+.row-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px}
+.bento{display:flex;flex-wrap:wrap;gap:20px}
+.card-dev{flex:2 1 560px;min-height:380px;border-radius:24px;padding:36px;background:#0A1C2E;color:#FFFFFF;text-decoration:none;display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden;border:1px solid #1D3A54;transition:transform .2s,border-color .2s}
+.card-dev:hover{color:#FFFFFF;transform:translateY(-3px);border-color:#2BC4C4}
+.card-dev h3{margin:0;font-family:'Space Grotesk',sans-serif;font-size:34px;line-height:1.12;font-weight:600;max-width:460px}
+.card-dev p{margin:0;font-size:16px;line-height:1.6;color:#C5D3E0;max-width:460px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;position:relative}
+.chips span{font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid #2B4A66;color:#E6EDF3}
+.card{border-radius:24px;padding:32px;background:var(--card);border:1px solid var(--bd);text-decoration:none;display:flex;flex-direction:column;gap:16px;transition:transform .2s,border-color .2s}
+a.card:hover,a.icard:hover{transform:translateY(-3px);border-color:var(--ac)}
+.card-sup{flex:1 1 280px;min-height:380px}
+.card h3{margin:0;font-family:'Space Grotesk',sans-serif;font-size:26px;line-height:1.15;font-weight:600;color:var(--hd)}
+.card p{margin:0;font-size:15px;line-height:1.6;color:var(--mu)}
+.more{font-weight:700;font-size:15px;color:var(--ac)}
+.infra{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.icard{border-radius:20px;padding:26px;background:var(--card);border:1px solid var(--bd);text-decoration:none;display:flex;flex-direction:column;gap:12px;transition:transform .2s,border-color .2s}
+.icard .top{display:flex;justify-content:space-between;align-items:center}
+.icon{width:46px;height:46px;border-radius:14px;background:var(--chip);color:var(--ac);display:flex;align-items:center;justify-content:center}
+.icard .n{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mu)}
+.icard h3{margin:0;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600;color:var(--hd)}
+.icard p{margin:0;font-size:14px;line-height:1.55;color:var(--mu)}
+
+/* cases */
+.cases .wrap{display:flex;flex-direction:column;gap:40px}
+.feature{display:flex;flex-wrap:wrap;border-radius:24px;overflow:hidden;border:1px solid var(--bd);background:var(--card)}
+.feature-copy{flex:1 1 420px;padding:40px;display:flex;flex-direction:column;gap:16px}
+.kicker{font-size:12px;font-weight:600;letter-spacing:.6px;color:var(--mu)}
+.feature h3{margin:0;font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:600;color:var(--hd)}
+.feature p{margin:0;font-size:16px;line-height:1.6;color:var(--mu)}
+.soft-chips{display:flex;flex-wrap:wrap;gap:8px}
+.soft-chips span{font-size:12px;padding:6px 12px;border-radius:999px;background:var(--chip);color:var(--ac);font-weight:600}
+.feature-art{flex:1 1 420px;min-height:300px;background:#0A1C2E;padding:32px;display:flex;flex-direction:column;gap:14px;justify-content:center}
+.feature-art .k{display:flex;gap:12px}
+.feature-art .k span{flex:1;height:64px;border-radius:12px;background:#12324A}
+.feature-art .k span.g{box-shadow:inset 0 -4px 0 #D4AF37}
+.bars{display:flex;align-items:flex-end;gap:10px;height:130px;padding:14px;border-radius:12px;background:#12324A}
+.bars span{flex:1;border-radius:6px 6px 0 0;background:#2BC4C4}
+.systems{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.sys{border:1px solid var(--bd);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
+.sys .top{display:flex;align-items:center;justify-content:space-between}
+.sys .top i{width:10px;height:10px;border-radius:3px}
+.sys h3{margin:0;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600;color:var(--hd)}
+.sys p{margin:0;font-size:14px;line-height:1.55;color:var(--mu)}
+
+/* steps */
+.how .wrap{display:flex;flex-direction:column;gap:48px}
+.steps-wrap{position:relative}
+.steps-line{position:absolute;left:0;right:0;top:21px;height:2px;background:linear-gradient(90deg,#2BC4C4,#D4AF37);opacity:.7}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px;position:relative}
+.step{display:flex;flex-direction:column;gap:14px}
+.step .n{width:44px;height:44px;border-radius:999px;background:var(--bg);border:2px solid var(--ac);color:var(--ac);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600}
+.step h3{margin:0;font-family:'Space Grotesk',sans-serif;font-size:21px;font-weight:600;color:var(--hd)}
+.step p{margin:0;font-size:15px;line-height:1.6;color:var(--mu)}
+
+/* regions */
+.split{display:flex;flex-wrap:wrap;gap:48px}
+.split-l{flex:1 1 360px;display:flex;flex-direction:column;gap:16px}
+.split-r{flex:1.4 1 480px;display:flex;flex-direction:column}
+.region{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;padding:22px 0;border-bottom:1px solid var(--bd)}
+.region .k{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:1px;color:var(--ac);width:96px}
+.region .nm{flex:1 1 200px;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600;color:var(--hd)}
+.region .tx{flex:1 1 240px;font-size:14px;color:var(--mu)}
+
+/* faq */
+.faq-l{flex:1 1 320px;display:flex;flex-direction:column;gap:16px}
+.faq-l .h2{font-size:40px;line-height:1.1;letter-spacing:-.8px}
+.faq-r{flex:1.6 1 520px;display:flex;flex-direction:column;gap:10px}
+details{border:1px solid var(--bd);border-radius:16px;background:var(--card);padding:0 22px}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:60px;font-weight:600;font-size:16px;color:var(--hd)}
+summary::-webkit-details-marker{display:none}
+summary .pm{font-size:20px;color:var(--ac);transition:transform .2s}
+details[open] summary .pm{transform:rotate(45deg)}
+details p{margin:0 0 20px;font-size:15px;line-height:1.6;color:var(--mu)}
+
+/* cta */
+.cta-sec .wrap{padding-bottom:104px}
+.cta{position:relative;overflow:hidden;border-radius:28px;background:#0A1C2E;color:#FFFFFF;padding:64px;display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:space-between}
+.cta h2{margin:0;font-family:'Space Grotesk',sans-serif;font-size:42px;line-height:1.1;letter-spacing:-.8px;font-weight:600}
+.cta p{margin:0;font-size:17px;color:#C5D3E0}
+.cta-btns{display:flex;flex-direction:column;gap:12px;flex:0 1 300px;position:relative}
+.cta-wa{height:56px;background:#2BC4C4;color:#0A1C2E;font-size:16px}
+.cta-wa:hover{color:#0A1C2E;filter:brightness(1.08)}
+.cta-mail{height:52px;border:1px solid #4A6A86;color:#FFFFFF;font-weight:600;font-size:15px}
+.cta-mail:hover{color:#FFFFFF;border-color:#2BC4C4}
+
+/* footer */
+footer{background:var(--ink);color:#A9BCCD}
+footer .wrap{padding-top:64px;padding-bottom:28px;display:flex;flex-direction:column;gap:40px}
+.fcols{display:flex;flex-wrap:wrap;gap:36px;justify-content:space-between}
+.fcol{flex:1 1 180px;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.fcol.first{flex:1.4 1 280px;gap:14px}
+.fcol b{color:#FFFFFF;font-weight:700}
+.fcol a{color:#A9BCCD;text-decoration:none}
+.fcol a:hover{color:#FFFFFF}
+.fbottom{border-top:1px solid #1D3A54;padding-top:20px;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;font-size:12px}
+.fbottom a{color:#A9BCCD}
+
+/* floating whatsapp */
+.wa-float{position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;background:#25D366;color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:30}
+.wa-float:hover{color:#FFFFFF;transform:scale(1.05)}
+
+/* responsive */
+@media (max-width:980px){
+  .hero h1{font-size:52px}
+  .h2{font-size:38px}
+  .card-dev h3{font-size:28px}
+  .cta{padding:44px}
+  .cta h2{font-size:34px}
+}
+@media (max-width:760px){
+  .section{padding-top:72px;padding-bottom:72px}
+  .util .regions{display:none}
+  .util .wrap{justify-content:flex-end}
+  .menu-btn{display:flex}
+  .mainnav{display:none;order:5;flex-basis:100%;flex-direction:column;gap:0;align-items:flex-start}
+  .mainnav.open{display:flex}
+  .mainnav a{padding:12px 0;width:100%;border-top:1px solid var(--bd)}
+  .head-actions{margin-left:auto}
+  .head-actions .cta-head{display:none}
+  .hero .wrap{padding-top:56px;padding-bottom:64px;gap:40px}
+  .hero h1{font-size:40px;letter-spacing:-1px}
+  .hero p.sub{font-size:17px}
+  .hero-ctas .pill-btn{width:100%;white-space:normal;text-align:center}
+  .mock{flex-basis:100%;min-height:380px}
+  .mock-win{right:24px}
+  .mock-tickets{width:200px}
+  .mock-phone{width:116px;height:150px;left:10px}
+  .h2{font-size:32px}
+  .faq-l .h2{font-size:30px}
+  .card-dev{padding:26px;min-height:auto}
+  .card-dev h3{font-size:24px}
+  .card-sup{min-height:auto}
+  .card{padding:26px}
+  .bento > *{flex-basis:100%}
+  .feature-copy{padding:26px}
+  .feature-copy,.feature-art{flex-basis:100%}
+  .steps-line{display:none}
+  .split-l,.split-r,.faq-l,.faq-r{flex-basis:100%}
+  .region .k{width:auto}
+  .cta{padding:32px 24px}
+  .cta h2{font-size:28px}
+  .cta-btns{flex-basis:100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<!-- BARRA UTILITÁRIA -->
+<div class="util">
+  <div class="wrap">
+    <span class="regions">São José dos Campos · Vale do Paraíba · Litoral Norte · São Paulo e Região Metropolitana</span>
+    <span style="display:flex;gap:18px;align-items:center">
+      <a href="tel:+5511930885099">(11) 93088-5099</a>
+      <a class="client" href="https://wa.me/5511930885099?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20(%C3%81rea%20do%20cliente)" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2BC4C4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Área do cliente</a>
+    </span>
+  </div>
+</div>
+
+<!-- TOPO -->
+<header class="top">
+  <div class="wrap">
+    <a href="#inicio" class="logo" aria-label="Axia Suporte PME, página inicial">
+      <span class="logo-h" style="gap:11px">
+        <svg viewBox="335 170 340 280" style="height:40px;width:auto" aria-hidden="true">
+          <defs><linearGradient id="barsTop" x1="345" y1="0" x2="665" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2BC4C4"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs>
+          <g fill="url(#barsTop)"><polygon points="345,445 393,401 416,425 416,437"/><polygon points="424,436 424,328 488,276 488,424"/><polygon points="505,421 505,243 575,181 575,409"/><polygon points="593,406 593,314 665,393"/></g>
+        </svg>
+        <span class="logo-words" style="gap:4px">
+          <svg viewBox="172 478 686 214" style="height:23px;width:auto" aria-hidden="true"><g fill="none" stroke="var(--logo-word)" stroke-width="30" stroke-linejoin="miter" stroke-miterlimit="10"><path d="M190 677L285 515L380 677M232 612H338"/><path d="M372 488L528 677M528 488L372 677"/><path d="M587 485V677"/><path d="M650 677L745 515L840 677M692 612H798"/></g></svg>
+          <span class="logo-sub" style="font-size:8px;color:var(--logo-sub)">SUPORTE PME</span>
+        </span>
+      </span>
+    </a>
+    <nav class="mainnav" id="mainnav" aria-label="Menu principal">
+      <a href="#software" class="on">Software</a>
+      <a href="#infraestrutura">Infraestrutura</a>
+      <a href="#suporte">Suporte de TI</a>
+      <a href="#cases">Cases</a>
+      <a href="#sobre">Sobre</a>
+    </nav>
+    <div class="head-actions">
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Alternar tema claro/escuro">
+        <svg class="ico-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+        <svg class="ico-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
+      </button>
+      <button class="theme-btn menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="mainnav">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a href="#contato" class="pill-btn btn-primary cta-head" style="height:44px;padding:0 20px;font-size:14px">Fale com a Axia</a>
+    </div>
+  </div>
+</header>
+
+<main id="conteudo">
+
+<!-- HERÓI -->
+<section class="hero" id="inicio">
+  <div class="wrap">
+    <div class="hero-copy">
+      <span class="badge"><b>NOVO</b>Portal do cliente com todos os seus sistemas</span>
+      <h1>Software sob medida para o seu negócio <span class="grad">funcionar melhor.</span></h1>
+      <p class="sub">Desenvolvemos sistemas, apps e integrações para empresas de São José dos Campos, do Vale do Paraíba e de São Paulo. E cuidamos da TI e da infraestrutura que mantêm tudo rodando.</p>
+      <div class="hero-ctas">
+        <a href="https://wa.me/5511930885099?text=Ol%C3%A1%2C%20quero%20um%20sistema%20para%20minha%20empresa" target="_blank" rel="noopener" class="pill-btn btn-primary">Quero um sistema para minha empresa<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a href="#cases" class="pill-btn btn-ghost">Ver cases</a>
+      </div>
+      <div class="dots">
+        <span><i></i>Sistemas web e apps</span>
+        <span><i></i>Integrações e APIs</span>
+        <span><i class="g"></i>Redes, fibra, telefonia e CFTV</span>
+      </div>
+    </div>
+
+    <div class="mock" role="img" aria-label="Montagem com telas dos sistemas Axia">
+      <div class="mock-glow"></div>
+      <div class="mock-win">
+        <div class="mock-bar"><i></i><i></i><i></i><span>octopus · painel executivo</span></div>
+        <div style="display:flex">
+          <div class="mock-side">
+            <svg width="22" height="18" viewBox="335 170 340 280" aria-hidden="true"><polygon fill="#2BC4C4" points="345,445 393,401 416,425 416,437"/><polygon fill="#2BC4C4" points="424,436 424,328 488,276 488,424"/><polygon fill="#D4AF37" points="505,421 505,243 575,181 575,409"/><polygon fill="#D4AF37" points="593,406 593,314 665,393"/></svg>
+            <span class="on"></span><span></span><span></span>
+          </div>
+          <div style="flex-grow:1;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0">
+            <div style="display:flex;gap:10px">
+              <div class="kpi"><small>PEDIDOS</small><i style="width:62%"></i></div>
+              <div class="kpi"><small>MARGEM</small><i style="width:44%"></i></div>
+              <div class="kpi dk"><small>PROJEÇÃO</small><i></i></div>
+            </div>
+            <svg viewBox="0 0 320 110" style="width:100%;height:auto" aria-hidden="true"><path d="M0 92 C40 88 60 70 96 72 S150 50 190 54 S250 26 320 18 L320 110 L0 110Z" fill="#DFF6F3"/><path d="M0 92 C40 88 60 70 96 72 S150 50 190 54 S250 26 320 18" fill="none" stroke="#0B6E78" stroke-width="2.5"/><g stroke="#EEF2F6"><line x1="0" y1="36" x2="320" y2="36"/><line x1="0" y1="72" x2="320" y2="72"/></g></svg>
+          </div>
+        </div>
+      </div>
+      <div class="mock-tickets">
+        <span class="mono" style="font-size:10px;font-weight:600;letter-spacing:1px;color:#D4AF37">SIGATI · CHAMADOS</span>
+        <div class="t"><span>Impressora offline</span><span class="tag hi">Alta</span></div>
+        <div class="t"><span>Novo usuário 365</span><span class="tag ok">Resolvido</span></div>
+        <div class="t"><span>Câmera do estoque</span><span class="tag ok">Resolvido</span></div>
+      </div>
+      <div class="mock-phone">
+        <b>KOA Validade</b>
+        <i style="background:#FFF4EA"></i><i></i><i></i><i style="background:#EEF2F6"></i>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVIÇOS -->
+<section class="services section" style="background:var(--alt)" id="software">
+  <div class="wrap">
+    <div class="row-head">
+      <div class="sec-head">
+        <span class="eyebrow">O QUE FAZEMOS</span>
+        <h2 class="h2">Do software à infraestrutura, um único parceiro de tecnologia</h2>
+      </div>
+      <p class="lead" style="max-width:380px">Começamos pelo seu processo. O sistema, a rede e o suporte vêm depois, encaixados no jeito que a sua empresa trabalha.</p>
+    </div>
+    <div class="bento">
+      <a href="#contato" class="card-dev">
+        <svg viewBox="335 170 340 280" style="position:absolute;right:-30px;bottom:-40px;width:340px;height:auto;opacity:.16" aria-hidden="true"><polygon fill="#2BC4C4" points="345,445 393,401 416,425 416,437"/><polygon fill="#2BC4C4" points="424,436 424,328 488,276 488,424"/><polygon fill="#D4AF37" points="505,421 505,243 575,181 575,409"/><polygon fill="#D4AF37" points="593,406 593,314 665,393"/></svg>
+        <span class="mono" style="font-size:12px;font-weight:600;letter-spacing:1.5px;color:#D4AF37">01 · DESENVOLVIMENTO DE SOFTWARE</span>
+        <h3>Sistemas, apps e integrações feitos para o seu processo</h3>
+        <p>Gestão web, apps para tablet e celular, painéis para a diretoria e integrações com Mercado Livre, Shopee, ERPs e SEFAZ.</p>
+        <div class="chips">
+          <span>Sistemas web</span><span>Apps</span><span>Integrações e APIs</span><span>Painéis</span><span>Automação</span>
+        </div>
+        <span style="font-weight:700;font-size:15px;color:#2BC4C4;position:relative">Conhecer o desenvolvimento →</span>
+      </a>
+      <a href="#contato" class="card card-sup" id="suporte">
+        <span class="eyebrow" style="letter-spacing:1.5px">02 · SUPORTE DE TI</span>
+        <h3>A TI da equipe funcionando, todo dia</h3>
+        <p>Planos mensais com suporte remoto e presencial, portal de chamados, inventário automático, backup, Microsoft 365 e segurança.</p>
+        <span class="more" style="margin-top:auto">Ver planos →</span>
+      </a>
+    </div>
+    <div class="infra" id="infraestrutura">
+      <a href="#contato" class="icard">
+        <div class="top"><span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6M5 21v-4h14v4M12 9v8M5 17V13h14v4M8 3h8v6H8z"/></svg></span><span class="n">03</span></div>
+        <h3>Redes estruturadas</h3>
+        <p>Projeto, cabeamento certificado, racks e Wi-Fi corporativo.</p>
+      </a>
+      <a href="#contato" class="icard">
+        <div class="top"><span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c4-6 14-6 18 0M3 12c4 6 14 6 18 0M12 12h.01"/></svg></span><span class="n">04</span></div>
+        <h3>Fibra óptica</h3>
+        <p>Lançamento, fusão e certificação para empresas e condomínios.</p>
+      </a>
+      <a href="#contato" class="icard">
+        <div class="top"><span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg></span><span class="n">05</span></div>
+        <h3>Telefonia</h3>
+        <p>PABX IP, ramais e telefonia em nuvem, instalados e mantidos.</p>
+      </a>
+      <a href="#contato" class="icard">
+        <div class="top"><span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h12l6-3v12l-6-3H3zM7 13v5"/></svg></span><span class="n">06</span></div>
+        <h3>CFTV</h3>
+        <p>Câmeras IP, gravação e acesso pelo celular, do projeto à instalação.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- CASES -->
+<section class="cases section" style="background:var(--bg)" id="cases">
+  <div class="wrap">
+    <div class="row-head">
+      <div class="sec-head">
+        <span class="eyebrow">CASES</span>
+        <h2 class="h2">Software rodando hoje em empresas reais</h2>
+      </div>
+    </div>
+    <article class="feature">
+      <div class="feature-copy">
+        <span class="kicker">VAREJO · MARKETPLACES</span>
+        <h3>Octopus</h3>
+        <p>As vendas estavam espalhadas entre várias lojas no Mercado Livre e na Shopee. Hoje a diretoria acompanha faturamento, margem, anúncios e publicidade num único painel.</p>
+        <div class="soft-chips"><span>Integração Mercado Livre</span><span>Shopee</span><span>Painel executivo</span></div>
+      </div>
+      <div class="feature-art" aria-hidden="true">
+        <div class="k"><span></span><span></span><span class="g"></span></div>
+        <div class="bars"><span style="height:38%;opacity:.5"></span><span style="height:52%;opacity:.6"></span><span style="height:47%;opacity:.7"></span><span style="height:68%;opacity:.85"></span><span style="height:76%"></span><span style="height:92%;background:#D4AF37"></span></div>
+      </div>
+    </article>
+    <div class="systems">
+      <article class="sys"><div class="top"><span class="kicker" style="font-size:11px">SUPORTE</span><i style="background:#2BC4C4"></i></div><h3>SigaTI</h3><p>Central de chamados, inventário automático e plano de melhorias.</p></article>
+      <article class="sys"><div class="top"><span class="kicker" style="font-size:11px">DIRETORIA</span><i style="background:#0B6E78"></i></div><h3>Painel da Diretoria</h3><p>Indicadores do Mercado Livre e da Shopee num só lugar.</p></article>
+      <article class="sys"><div class="top"><span class="kicker" style="font-size:11px">FISCAL</span><i style="background:#E07A2E"></i></div><h3>Monitor SEFAZ</h3><p>Acompanhamento dos serviços da SEFAZ para a equipe fiscal.</p></article>
+      <article class="sys"><div class="top"><span class="kicker" style="font-size:11px">FINANCEIRO</span><i style="background:#2BC4C4"></i></div><h3>Devoluções e Estornos</h3><p>Fluxo organizado do pedido de devolução até o estorno.</p></article>
+      <article class="sys"><div class="top"><span class="kicker" style="font-size:11px">VAREJO · FOOD SERVICE</span><i style="background:#D4AF37"></i></div><h3>KOA Validade</h3><p>App para tablet e celular com controle de validade.</p></article>
+      <article class="sys"><div class="top"><span class="kicker" style="font-size:11px">INDÚSTRIA</span><i style="background:#D4AF37"></i></div><h3>Tantto QR</h3><p>QR na etiqueta abre a página da marca em vários idiomas.</p></article>
+      <article class="sys"><div class="top"><span class="kicker" style="font-size:11px">DOCUMENTOS</span><i style="background:#0B6E78"></i></div><h3>NChaves</h3><p>Gestão de clientes, processos e busca de arquivos.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- COMO TRABALHAMOS -->
+<section class="how section" style="background:var(--alt)" id="sobre">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">COMO TRABALHAMOS</span>
+      <h2 class="h2">Da conversa ao sistema rodando</h2>
+    </div>
+    <div class="steps-wrap">
+      <div class="steps-line"></div>
+      <div class="steps">
+        <div class="step"><span class="n">01</span><h3>Diagnóstico</h3><p>Entendemos o processo, as planilhas e onde a equipe perde tempo.</p></div>
+        <div class="step"><span class="n">02</span><h3>Protótipo</h3><p>Você vê as telas antes de começar e ajusta com a gente.</p></div>
+        <div class="step"><span class="n">03</span><h3>Desenvolvimento</h3><p>Entregas por etapas, implantação, treinamento e dados migrados.</p></div>
+        <div class="step"><span class="n">04</span><h3>Evolução</h3><p>O sistema entra na Área do cliente, com chamados e melhorias contínuas.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ONDE ATENDEMOS -->
+<section class="section" style="background:var(--bg)" id="regioes">
+  <div class="wrap split">
+    <div class="split-l">
+      <span class="eyebrow">ONDE ATENDEMOS</span>
+      <h2 class="h2">Sem escritório fixo. A gente vai até você.</h2>
+      <p class="lead">Atendimento presencial no local do cliente nas regiões ao lado. Desenvolvimento e suporte remoto para todo o Brasil, de segunda a sexta, das 9h às 17h.</p>
+    </div>
+    <div class="split-r">
+      <div class="region"><span class="k">PRESENCIAL</span><span class="nm">São José dos Campos</span><span class="tx">E cidades do Vale: Taubaté, Jacareí, Caçapava, Pindamonhangaba.</span></div>
+      <div class="region"><span class="k">PRESENCIAL</span><span class="nm">Litoral Norte</span><span class="tx">Caraguatatuba, São Sebastião, Ubatuba e Ilhabela.</span></div>
+      <div class="region"><span class="k">PRESENCIAL</span><span class="nm">São Paulo</span><span class="tx">Capital e Região Metropolitana.</span></div>
+      <div class="region"><span class="k">REMOTO</span><span class="nm">Todo o Brasil</span><span class="tx">Desenvolvimento, suporte e acompanhamento a distância.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- PERGUNTAS FREQUENTES -->
+<section class="section" style="background:var(--alt)" id="faq">
+  <div class="wrap split">
+    <div class="faq-l">
+      <span class="eyebrow">PERGUNTAS FREQUENTES</span>
+      <h2 class="h2">O que costumam nos perguntar</h2>
+    </div>
+    <div class="faq-r">
+      <details><summary>Vocês atendem presencialmente em São José dos Campos?<span class="pm" aria-hidden="true">+</span></summary><p>Sim. Atendemos no local do cliente em São José dos Campos e no Vale do Paraíba, no Litoral Norte e em São Paulo e Região Metropolitana. Para o resto do Brasil, o atendimento é remoto.</p></details>
+      <details><summary>Quanto custa desenvolver um sistema sob medida?<span class="pm" aria-hidden="true">+</span></summary><p>Depende do escopo. Começamos com um diagnóstico e entregamos uma proposta com etapas, prazo e valor fechados antes de qualquer desenvolvimento.</p></details>
+      <details><summary>Os dados ficam com a minha empresa?<span class="pm" aria-hidden="true">+</span></summary><p>Sim. Os dados são sempre da sua empresa e podem ser exportados quando quiser.</p></details>
+      <details><summary>Vocês fazem redes, fibra, telefonia e câmeras?<span class="pm" aria-hidden="true">+</span></summary><p>Sim. Projetamos e instalamos cabeamento estruturado, fibra óptica, telefonia VoIP e CFTV, e cuidamos da manutenção.</p></details>
+      <details><summary>Como funciona o suporte mensal?<span class="pm" aria-hidden="true">+</span></summary><p>Você abre chamados pela Área do cliente ou pelo WhatsApp, acompanha cada atendimento e recebe suporte remoto ou presencial conforme o plano.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- CHAMADA FINAL -->
+<section class="cta-sec" style="background:var(--bg);padding-top:0" id="contato">
+  <div class="wrap">
+    <div class="cta">
+      <svg viewBox="335 170 340 280" style="position:absolute;right:40px;top:-30px;width:300px;height:auto;opacity:.12" aria-hidden="true"><polygon fill="#2BC4C4" points="345,445 393,401 416,425 416,437"/><polygon fill="#2BC4C4" points="424,436 424,328 488,276 488,424"/><polygon fill="#D4AF37" points="505,421 505,243 575,181 575,409"/><polygon fill="#D4AF37" points="593,406 593,314 665,393"/></svg>
+      <div style="flex:1 1 460px;display:flex;flex-direction:column;gap:14px;position:relative">
+        <h2>Tem um processo que ainda vive em planilha?</h2>
+        <p>Conte para a gente. Em uma conversa mostramos se vale virar sistema e como ele ficaria.</p>
+      </div>
+      <div class="cta-btns">
+        <a href="https://wa.me/5511930885099?text=Ol%C3%A1%2C%20vim%20pelo%20site%20da%20Axia" target="_blank" rel="noopener" class="pill-btn cta-wa">WhatsApp (11) 93088-5099</a>
+        <a href="mailto:contato@axiasuporte.com.br" class="pill-btn cta-mail">contato@axiasuporte.com.br</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- RODAPÉ -->
+<footer>
+  <div class="wrap">
+    <div class="fcols">
+      <div class="fcol first">
+        <span class="logo-h" style="gap:10px" role="img" aria-label="Axia Suporte PME">
+          <svg viewBox="335 170 340 280" style="height:36px;width:auto" aria-hidden="true">
+            <defs><linearGradient id="barsFoot" x1="345" y1="0" x2="665" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2BC4C4"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs>
+            <g fill="url(#barsFoot)"><polygon points="345,445 393,401 416,425 416,437"/><polygon points="424,436 424,328 488,276 488,424"/><polygon points="505,421 505,243 575,181 575,409"/><polygon points="593,406 593,314 665,393"/></g>
+          </svg>
+          <span class="logo-words" style="gap:4px">
+            <svg viewBox="172 478 686 214" style="height:21px;width:auto" aria-hidden="true"><g fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linejoin="miter" stroke-miterlimit="10"><path d="M190 677L285 515L380 677M232 612H338"/><path d="M372 488L528 677M528 488L372 677"/><path d="M587 485V677"/><path d="M650 677L745 515L840 677M692 612H798"/></g></svg>
+            <span class="logo-sub" style="font-size:8px;color:#2BC4C4">SUPORTE PME</span>
+          </span>
+        </span>
+        <span style="font-size:14px;line-height:1.6;max-width:320px">Desenvolvimento de software, suporte de TI e infraestrutura para pequenas e médias empresas.</span>
+      </div>
+      <nav class="fcol" aria-label="Serviços">
+        <b>Serviços</b>
+        <a href="#software">Desenvolvimento de software</a>
+        <a href="#suporte">Suporte de TI</a>
+        <a href="#infraestrutura">Redes e cabeamento estruturado</a>
+        <a href="#infraestrutura">Fibra óptica</a>
+        <a href="#infraestrutura">Telefonia VoIP</a>
+        <a href="#infraestrutura">CFTV</a>
+      </nav>
+      <nav class="fcol" aria-label="Regiões">
+        <b>Onde atendemos</b>
+        <a href="#regioes">São José dos Campos</a>
+        <a href="#regioes">Taubaté e Jacareí</a>
+        <a href="#regioes">Vale do Paraíba</a>
+        <a href="#regioes">Litoral Norte</a>
+        <a href="#regioes">São Paulo e Região Metropolitana</a>
+      </nav>
+      <div class="fcol">
+        <b>Contato</b>
+        <a href="tel:+5511930885099">(11) 93088-5099</a>
+        <a href="mailto:contato@axiasuporte.com.br">contato@axiasuporte.com.br</a>
+        <span>Seg a sex, 9h às 17h</span>
+        <a href="https://wa.me/5511930885099" target="_blank" rel="noopener" style="color:#2BC4C4">Área do cliente</a>
+      </div>
+    </div>
+    <div class="fbottom">
+      <span>© <span id="ano">2026</span> Axia Suporte PME · CNPJ 19.806.821/0001-48</span>
+      <span>Atendimento presencial e remoto</span>
+    </div>
+  </div>
+</footer>
+
+<a class="wa-float" href="https://wa.me/5511930885099?text=Ol%C3%A1%2C%20vim%20pelo%20site%20da%20Axia" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4c-1-1.6-1.5-3.4-1.5-5.2C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9 1.8 1.8 2.9 4.3 2.9 6.9 0 5.4-4.4 9.8-9.8 9.8zm8.4-18.2C18.1 1.3 15.1 0 12 0 5.4 0 .1 5.3.1 11.9c0 2.1.6 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4 6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.5-8.4z"/></svg>
+</a>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('themeBtn');
+  function sync() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.setAttribute('aria-label', dark ? 'Mudar para o tema claro' : 'Mudar para o tema escuro');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#0A1C2E' : '#FFFFFF');
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('axia-theme', next); } catch (e) {}
+    sync();
+  });
+  sync();
+
+  var menuBtn = document.getElementById('menuBtn');
+  var nav = document.getElementById('mainnav');
+  menuBtn.addEventListener('click', function () {
+    var open = nav.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  nav.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') { nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); }
+  });
+
+  var y = document.getElementById('ano');
+  if (y) y.textContent = new Date().getFullYear();
+})();
+</script>
+</body>
+</html>
