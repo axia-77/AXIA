@@ -78,6 +78,8 @@ Arquivos em `_portal/monitor/` (`Codigo.gs` e `appsscript.json`).
 5. Anexos dos chamados (Etapa 2): executar `autorizarDrive` uma vez.
 6. Avisos de chamados por e-mail (Etapa 3): executar `instalarAlertasEmail` uma vez e autorizar o envio de e-mail.
    Ele cria o gatilho `verificarPrazos` (15 em 15 min, só das 7h às 20h) e manda um e-mail de teste para contato@.
+7. Comunicados (Etapa 5): sem permissão nova. Os anexos ficam em "Axia Portal - Anexos de chamados/<empresa>/comunicados/<id>"
+   e o e-mail sai pelo evento `comunicado` (uma vez por comunicado, campo `avisadoEm`).
 
 Sempre que um escopo novo entrar no `appsscript.json`, rode a função de autorização no editor ANTES de publicar
 a nova versão (Implantar > Gerenciar implantações > editar > Nova versão). Senão o app da web para de responder.

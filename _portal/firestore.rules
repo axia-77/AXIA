@@ -9,6 +9,7 @@ rules_version = '2';
 //     /perfis/{id}                 -> { nome, tipo, modulos: [ids] }
 //     /acessos/{id}                -> { email, nome, evento, sistemaId?, quando, dispositivo }
 //     /departamentos/{id}, /chamadosConfig/geral, /contadores/chamados, /chamados/{id}/mensagens/{id} -> chamados
+//     /comunicados/{id}, /comunicados/{id}/leituras/{email} -> comunicados
 //   sistemas/{id}                  -> catálogo de sistemas
 //   status/{id}, metricas/{id}_{AAAAMMDD}, presenca/{...} -> gravados pelo robô Axia Monitor
 //
@@ -73,6 +74,10 @@ service cloud.firestore {
       return dados.get('empresaId', '') == myEmpresa()
         && dados.get('papel', '') in ['master', 'usuario']
         && dados.get('sistemas', []).hasOnly(mySistemas());
+    }
+
+    function comPublicado(empresaId, comId) {
+      return get(/databases/$(database)/documents/empresas/$(empresaId)/comunicados/$(comId)).data;
     }
 
     match /usuarios/{userEmail} {
@@ -169,6 +174,37 @@ service cloud.firestore {
                   && (isMaster() || myEmail() in get(/databases/$(database)/documents/empresas/$(empresaId)/chamados/$(chamadoId)).data.participantes)))
             && request.resource.data.autor.email == myEmail()
             && request.resource.data.quando == request.time;
+          allow update, delete: if false;
+        }
+      }
+
+      // ---------- Comunicados (Etapa 5) ----------
+      // Master e administrador publicam. Os demais leem só os publicados que são para todos
+      // ou que têm o e-mail deles em "destinatarios" (unidades escolhidas). Nada é apagado: arquiva-se.
+      match /comunicados/{comId} {
+        allow read: if isAdmin()
+          || (isActive() && myEmpresa() == empresaId
+              && (isMaster()
+                  || (resource.data.status == 'publicado'
+                      && (resource.data.publico == 'todos' || myEmail() in resource.data.destinatarios))));
+        allow create, update: if (isAdmin() || (isMaster() && myEmpresa() == empresaId))
+          && request.resource.data.status in ['publicado', 'arquivado']
+          && request.resource.data.publico in ['todos', 'unidades'];
+        allow delete: if false;
+
+        // Confirmação de leitura: o documento tem o e-mail de quem leu; cada um grava só a própria, uma vez.
+        match /leituras/{leitor} {
+          allow read: if isAdmin()
+            || (isMaster() && myEmpresa() == empresaId)
+            || (isActive() && leitor == myEmail());
+          allow create: if isActive() && myEmpresa() == empresaId
+            && leitor == myEmail()
+            && request.resource.data.email == myEmail()
+            && request.resource.data.keys().hasOnly(['email', 'nome', 'quando'])
+            && request.resource.data.quando == request.time
+            && comPublicado(empresaId, comId).status == 'publicado'
+            && (isMaster() || comPublicado(empresaId, comId).publico == 'todos'
+                || myEmail() in comPublicado(empresaId, comId).destinatarios);
           allow update, delete: if false;
         }
       }

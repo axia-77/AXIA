@@ -257,13 +257,8 @@ function anexoAcao_(b) {
   var u = verificarUsuario_(String(b.idToken || ''));
   if (!u) return { ok: false, erro: 'Faça login de novo no portal.' };
   var empresaId = String(b.empresaId || '').replace(/[^a-z0-9_-]/gi, '');
-  var chamadoId = String(b.chamadoId || '').replace(/[^a-z0-9_-]/gi, '');
-  if (!empresaId || !chamadoId) return { ok: false, erro: 'Chamado inválido.' };
-  var chamado = fsGet_('empresas/' + empresaId + '/chamados/' + chamadoId);
-  if (!chamado) return { ok: false, erro: 'Chamado não encontrado.' };
-  var pode = u.papel === 'admin'
-    || (u.empresaId === empresaId && (u.papel === 'master' || (chamado.participantes || []).indexOf(u.email) !== -1));
-  if (!pode) return { ok: false, erro: 'Você não participa deste chamado.' };
+  var alvo = alvoAnexo_(u, b, empresaId);
+  if (alvo.erro) return { ok: false, erro: alvo.erro };
 
   if (b.op === 'enviar') {
     var nome = String(b.nome || 'arquivo').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
@@ -271,9 +266,9 @@ function anexoAcao_(b) {
     var bytes = Utilities.base64Decode(String(b.dados || ''));
     if (!bytes.length) return { ok: false, erro: 'Arquivo vazio.' };
     if (bytes.length > ANX.maxBytes) return { ok: false, erro: 'Arquivo maior que 10 MB.' };
-    var pasta = pastaChamado_(empresaId, chamadoId);
-    var arq = pasta.createFile(Utilities.newBlob(bytes, tipo, nome));
-    arq.setDescription('axia:' + empresaId + '/' + chamadoId);
+    if (!alvo.podeEnviar) return { ok: false, erro: 'Você não pode anexar arquivos aqui.' };
+    var arq = alvo.pasta().createFile(Utilities.newBlob(bytes, tipo, nome));
+    arq.setDescription(alvo.descricao);
     return { ok: true, anexo: { id: arq.getId(), nome: nome, tipo: tipo, tamanho: bytes.length } };
   }
 
@@ -281,12 +276,47 @@ function anexoAcao_(b) {
     var id = String(b.arquivoId || '');
     var f;
     try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, erro: 'Arquivo não encontrado.' }; }
-    if (f.getDescription() !== 'axia:' + empresaId + '/' + chamadoId) return { ok: false, erro: 'Arquivo não pertence a este chamado.' };
+    if (f.getDescription() !== alvo.descricao) return { ok: false, erro: 'Arquivo não pertence a este item.' };
     var blob = f.getBlob();
     return { ok: true, nome: f.getName(), tipo: blob.getContentType(), dados: Utilities.base64Encode(blob.getBytes()) };
   }
 
   return { ok: false, erro: 'Operação desconhecida.' };
+}
+
+/**
+ * De onde é o anexo e quem pode mexer nele.
+ *  - chamado: quem participa do chamado (ou o master da empresa, ou a Axia) envia e baixa.
+ *  - comunicado (Etapa 5): só o master da empresa ou a Axia envia; baixa quem pode ler o comunicado.
+ */
+function alvoAnexo_(u, b, empresaId) {
+  if (!empresaId) return { erro: 'Empresa inválida.' };
+  var gestor = u.papel === 'admin' || (u.empresaId === empresaId && u.papel === 'master');
+  if (b.alvo === 'comunicado') {
+    var comId = String(b.comunicadoId || '').replace(/[^a-z0-9_-]/gi, '');
+    if (!comId) return { erro: 'Comunicado inválido.' };
+    var com = fsGet_('empresas/' + empresaId + '/comunicados/' + comId);
+    if (!com) return { erro: 'Comunicado não encontrado.' };
+    var leitor = gestor || (u.empresaId === empresaId && com.status === 'publicado'
+      && (com.publico === 'todos' || (com.destinatarios || []).indexOf(u.email) !== -1));
+    if (!leitor) return { erro: 'Este comunicado não é para você.' };
+    return {
+      podeEnviar: gestor,
+      descricao: 'axia:' + empresaId + '/com/' + comId,
+      pasta: function () { return subpasta_(subpasta_(subpasta_(pastaRaizAnexos_(), empresaId), 'comunicados'), comId); }
+    };
+  }
+  var chamadoId = String(b.chamadoId || '').replace(/[^a-z0-9_-]/gi, '');
+  if (!chamadoId) return { erro: 'Chamado inválido.' };
+  var chamado = fsGet_('empresas/' + empresaId + '/chamados/' + chamadoId);
+  if (!chamado) return { erro: 'Chamado não encontrado.' };
+  var pode = gestor || (u.empresaId === empresaId && (chamado.participantes || []).indexOf(u.email) !== -1);
+  if (!pode) return { erro: 'Você não participa deste chamado.' };
+  return {
+    podeEnviar: true,
+    descricao: 'axia:' + empresaId + '/' + chamadoId,
+    pasta: function () { return pastaChamado_(empresaId, chamadoId); }
+  };
 }
 
 /** Pasta do chamado: raiz > empresa > chamado (criadas na primeira vez). */
@@ -360,6 +390,7 @@ function notificarAcao_(b) {
   var empresaId = String(b.empresaId || '').replace(/[^a-z0-9_-]/gi, '');
   var chamadoId = String(b.chamadoId || '').replace(/[^a-z0-9_-]/gi, '');
   var evento = String(b.evento || '');
+  if (evento === 'comunicado') return avisarComunicado_(u, b);
   if (['novo', 'transferido', 'status', 'mensagem'].indexOf(evento) === -1) return { ok: false, erro: 'Evento inválido.' };
   if (!empresaId || !chamadoId) return { ok: false, erro: 'Chamado inválido.' };
   var caminho = 'empresas/' + empresaId + '/chamados/' + chamadoId;
@@ -492,6 +523,52 @@ function enviarAviso_(para, empresaId, chamadoId, c, empresaNome, titulo, linha,
   return enviados;
 }
 
+/**
+ * Comunicado publicado (Etapa 5): e-mail para quem deve ler. Só o master da empresa ou a Axia dispara,
+ * e cada comunicado só é avisado uma vez (o portal marca avisadoEm depois).
+ */
+function avisarComunicado_(u, b) {
+  var empresaId = String(b.empresaId || '').replace(/[^a-z0-9_-]/gi, '');
+  var comId = String(b.comunicadoId || '').replace(/[^a-z0-9_-]/gi, '');
+  if (!empresaId || !comId) return { ok: false, erro: 'Comunicado inválido.' };
+  var gestor = u.papel === 'admin' || (u.empresaId === empresaId && u.papel === 'master');
+  if (!gestor) return { ok: false, erro: 'Só o master da empresa avisa sobre comunicados.' };
+  var caminho = 'empresas/' + empresaId + '/comunicados/' + comId;
+  var com = fsGet_(caminho);
+  if (!com || com.status !== 'publicado') return { ok: false, erro: 'Comunicado não publicado.' };
+  if (com.avisadoEm) return { ok: true, enviados: 0, jaAvisado: true };
+  fsSet_(caminho, { avisadoEm: new Date().toISOString() }, true);
+
+  var usuarios = fsQuery_('', {
+    from: [{ collectionId: 'usuarios' }],
+    where: { fieldFilter: { field: { fieldPath: 'empresaId' }, op: 'EQUAL', value: { stringValue: empresaId } } }
+  });
+  var alvo = com.publico === 'todos' ? null : (com.destinatarios || []);
+  var para = usuarios.filter(function (p) {
+    return p.ativo === true && p.avisosEmail !== false && p._id !== u.email && (!alvo || alvo.indexOf(p._id) !== -1);
+  }).map(function (p) { return p._id; });
+  if (!para.length) return { ok: true, enviados: 0 };
+
+  var emp = fsGet_('empresas/' + empresaId) || {};
+  var link = MAIL.portal + '#comunicados?id=' + encodeURIComponent(comId) + '&e=' + encodeURIComponent(empresaId);
+  var texto = String(com.texto || '');
+  var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#0A1C2E;font-size:14px;line-height:1.5">'
+    + '<p style="margin:0;color:#5B6B7B;font-size:12px">' + esc_(emp.nome || empresaId) + ' · Comunicado' + (com.categoria ? ' · ' + esc_(com.categoria) : '') + '</p>'
+    + '<h2 style="font-size:18px;margin:4px 0 12px">' + esc_(com.titulo) + '</h2>'
+    + '<div style="margin:0 0 16px;white-space:pre-wrap">' + esc_(texto.slice(0, 1200)) + (texto.length > 1200 ? '…' : '') + '</div>'
+    + (com.exigeLeitura ? '<p style="margin:0 0 12px;font-weight:bold">Este comunicado pede confirmação de leitura.</p>' : '')
+    + '<p style="margin:0 0 20px"><a href="' + link + '" style="display:inline-block;background:#2BC4C4;color:#0A1C2E;padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Abrir o comunicado</a></p>'
+    + '<p style="margin:0;color:#8A97A5;font-size:11px">Aviso automático da Área do cliente Axia. Para não receber mais, desmarque "Receber avisos de chamados por e-mail" em Minha conta.</p>'
+    + '</div>';
+  var assunto = '[Comunicado] ' + String(com.titulo || '').slice(0, 100);
+  var enviados = 0;
+  para.slice(0, 400).forEach(function (email) {
+    try { MailApp.sendEmail({ to: email, subject: assunto, htmlBody: html, name: MAIL.remetente, noReply: true }); enviados++; }
+    catch (e) { Logger.log('Falha ao enviar comunicado para ' + email + ': ' + e.message); }
+  });
+  return { ok: true, enviados: enviados };
+}
+
 function integrantesDep_(empresaId, depId) {
   if (!depId) return [];
   var d = fsGet_('empresas/' + empresaId + '/departamentos/' + String(depId).replace(/[^a-z0-9_-]/gi, ''));
@@ -613,9 +690,9 @@ function fsList_(colecao) {
   return out;
 }
 
-/** Consulta (runQuery) numa subcoleção de "pai" (ex.: 'empresas/x'). Devolve objetos com _id. */
+/** Consulta (runQuery) numa coleção de "pai" (ex.: 'empresas/x'; '' = coleções da raiz). Devolve objetos com _id. */
 function fsQuery_(pai, consulta) {
-  var r = UrlFetchApp.fetch(fsBase_() + '/' + pai + ':runQuery', {
+  var r = UrlFetchApp.fetch(fsBase_() + (pai ? '/' + pai : '') + ':runQuery', {
     method: 'post', contentType: 'application/json', headers: fsHeaders_(), muteHttpExceptions: true,
     payload: JSON.stringify({ structuredQuery: consulta })
   });

@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261205i">
+<link rel="stylesheet" href="/assets/portal.css?v=20261205j">
 </head>
 <body class="portal">
 
@@ -114,6 +114,7 @@
     <a href="#painel" class="p-nav" data-nav="painel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg><span class="nav-t" data-curto="Painel">Painel de monitoramento</span></a>
     <a href="#sistemas" class="p-nav" data-nav="sistemas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="nav-t" data-curto="Sistemas">Meus sistemas</span></a>
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
+    <a href="#comunicados" class="p-nav" data-nav="comunicados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8.5a4 4 0 010 7M18.5 6a7.5 7.5 0 010 12"/></svg><span class="nav-t" data-curto="Avisos">Comunicados</span><span class="nav-cnt" id="cntComunicados" hidden></span></a>
     <a href="#configuracoes" class="p-nav" data-nav="configuracoes" id="navConfig" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="nav-t" data-curto="Config.">Configurações</span></a>
     <a href="#conta" class="p-nav" data-nav="conta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-t" data-curto="Conta">Minha conta</span></a>
     <div style="flex-grow:1"></div>
@@ -356,6 +357,23 @@
       </div>
     </section>
 
+    <!-- ===== Comunicados (Etapa 5) ===== -->
+    <section class="p-page" data-page="comunicados" aria-label="Comunicados" hidden>
+      <div class="cfg-filtros ch-filtros">
+        <select id="coEmpresa" aria-label="Empresa" hidden></select>
+        <input type="search" id="coBusca" placeholder="Buscar comunicado" aria-label="Buscar comunicado">
+        <select id="coCategoria" aria-label="Categoria"><option value="">Todas as categorias</option></select>
+        <select id="coSituacao" aria-label="Situação">
+          <option value="publicado">Publicados</option>
+          <option value="naolidos">Não lidos</option>
+          <option value="arquivado" data-gestor>Arquivados</option>
+        </select>
+        <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoCom" hidden>+ Novo comunicado</button>
+      </div>
+      <p class="msg" id="coMsg" role="status" aria-live="polite"></p>
+      <section class="co-lista" id="coLista" aria-label="Lista de comunicados"></section>
+    </section>
+
     <!-- ===== Minha conta ===== -->
     <section class="p-page" data-page="conta" aria-label="Minha conta" hidden>
       <div class="p-row">
@@ -577,6 +595,76 @@
   </div>
 </dialog>
 
+<!-- ===== Diálogo: comunicado (leitura e gestão) ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgCom" aria-labelledby="cmTitulo">
+  <div class="ch-det">
+    <div class="ch-det-head">
+      <div>
+        <span class="ch-num" id="cmMeta"></span>
+        <h2 id="cmTitulo"></h2>
+        <div class="tags" id="cmTags"></div>
+      </div>
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+    </div>
+    <div class="co-texto" id="cmTexto"></div>
+    <div class="anx" id="cmAnexos" hidden></div>
+    <div class="ch-aval co-ciente" id="cmCiente" hidden>
+      <b id="cmCienteTxt"></b>
+      <div class="row-btns"><button type="button" class="pill-btn btn-primary" id="btnCiente">Li e estou ciente</button></div>
+    </div>
+    <p class="msg" id="cmMsg" role="status" aria-live="polite"></p>
+    <div id="cmGestao" class="co-gestao" hidden>
+      <div class="row-btns">
+        <button type="button" class="pill-btn btn-ghost" id="btnComEditar">Editar</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnComFixar">Fixar no topo</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnComDest">Atualizar destinatários</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnComArquivar">Arquivar</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnComCsv">Exportar leituras</button>
+      </div>
+      <h3 class="co-h3">Leituras <span class="muted small" id="cmLeitResumo"></span></h3>
+      <div class="tbl-wrap">
+        <table class="u-table co-leit">
+          <thead><tr><th>Pessoa</th><th>Unidades</th><th>Leu em</th></tr></thead>
+          <tbody id="tbLeituras"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: novo / editar comunicado ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgComEd">
+  <form id="formCom" method="dialog" novalidate>
+    <h2 id="ceTitulo">Novo comunicado</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Título</span><input type="text" id="ceNome" maxlength="140" required></label>
+      <label class="f-field"><span>Categoria</span><input type="text" id="ceCategoria" list="ceCategorias" maxlength="40" placeholder="Ex.: RH, Operação, Comercial"><datalist id="ceCategorias"></datalist></label>
+      <label class="f-field"><span>Para quem</span>
+        <select id="cePublico"><option value="todos">Toda a empresa</option><option value="unidades">Só algumas unidades</option></select>
+      </label>
+      <div class="f-span" id="ceUnidadesBox" hidden>
+        <div class="row-btns" style="margin:0 0 6px"><button type="button" class="lnk-btn" id="ceTodas">Marcar todas</button><button type="button" class="lnk-btn" id="ceNenhuma">Desmarcar</button></div>
+        <div id="ceUnidades" class="chk-grid"></div>
+        <p class="muted small" style="margin:6px 0 0">Recebem as pessoas ligadas às unidades marcadas. Quem for ligado depois entra com "Atualizar destinatários".</p>
+      </div>
+      <label class="f-field f-span"><span>Texto</span><textarea id="ceTexto" rows="8" maxlength="10000"></textarea></label>
+      <div class="f-field f-span">
+        <span>Anexos (até 10 MB cada; fotos são reduzidas automaticamente)</span>
+        <input type="file" id="ceAnexos" multiple aria-label="Anexar arquivos ao comunicado">
+        <div class="tags" id="ceAnexosAtuais" hidden></div>
+      </div>
+      <label class="f-check f-span"><input type="checkbox" id="ceLeitura" checked> Pedir confirmação de leitura ("Li e estou ciente")</label>
+      <label class="f-check f-span"><input type="checkbox" id="ceFixado"> Fixar no topo da lista</label>
+      <label class="f-check f-span" id="ceEmailBox"><input type="checkbox" id="ceEmail" checked> Avisar por e-mail quem deve ler</label>
+    </div>
+    <p class="msg" id="ceMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnPublicarCom">Publicar</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ===== Diálogo: departamento ===== -->
 <dialog class="p-dialog p-dialog-lg" id="dlgDep">
   <form id="formDep" method="dialog" novalidate>
@@ -611,6 +699,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261205i"></script>
+<script type="module" src="/portal/portal.js?v=20261205j"></script>
 </body>
 </html>

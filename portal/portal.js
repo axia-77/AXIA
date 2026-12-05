@@ -15,13 +15,14 @@
 // e só os sistemas listados em usuarios/{email}.sistemas.
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
-import { criarChamados } from "./chamados.js?v=20261205i";
+import { criarChamados } from "./chamados.js?v=20261205j";
+import { criarComunicados } from "./comunicados.js?v=20261205j";
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
-const PAGES = ["painel", "sistemas", "chamados", "configuracoes", "conta"];
+const PAGES = ["painel", "sistemas", "chamados", "comunicados", "configuracoes", "conta"];
 const TITULOS = {
-  painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados",
+  painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados",
   configuracoes: "Configurações", conta: "Minha conta"
 };
 const PAPEIS = { admin: "Administrador Axia", master: "Master do cliente", usuario: "Usuário" };
@@ -30,10 +31,10 @@ const MODULOS = [
   { id: "painel", nome: "Painel de monitoramento", pronto: true },
   { id: "sistemas", nome: "Meus sistemas", pronto: true },
   { id: "chamados", nome: "Chamados", pronto: true },
-  { id: "comunicados", nome: "Comunicados", pronto: false },
+  { id: "comunicados", nome: "Comunicados", pronto: true },
   { id: "checklist", nome: "Checklist", pronto: false }
 ];
-const MODULOS_PADRAO = ["painel", "sistemas", "chamados"]; // usuário sem perfil de acesso
+const MODULOS_PADRAO = ["painel", "sistemas", "chamados", "comunicados"]; // usuário sem perfil de acesso
 const TIPOS_UNIDADE = { matriz: "Matriz", loja: "Loja / filial" };
 const SITUACOES = { ativa: "Ativa", implantacao: "Em implantação", desligada: "Desligada" };
 const TIPOS_PERFIL = { matriz: "Equipe da matriz", unidade: "Equipe das unidades" };
@@ -320,6 +321,7 @@ function mostrarPagina() {
   $("pageTitle").textContent = TITULOS[p];
   document.title = TITULOS[p] + " | Axia";
   if (p === "configuracoes") carregarConfiguracoes();
+  if (p === "comunicados") comunicados.entrar(parametrosHash()).catch((err) => setMsg($("coMsg"), "Não foi possível abrir os comunicados: " + (err.code || err.message), true));
   if (p === "chamados") chamados.entrar(parametrosHash()).catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
 }
 window.addEventListener("hashchange", () => { if (!$("view-app").hidden) mostrarPagina(); });
@@ -338,10 +340,16 @@ const chamados = criarChamados({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
   fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, onSnapshot, query, where, orderBy, serverTimestamp, Timestamp, runTransaction, writeBatch }
 });
+const comunicados = criarComunicados({
+  db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
+  fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp },
+  aoMudarNaoLidos: (n) => { const b = $("cntComunicados"); b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n); }
+});
 let timerMetricas = null;
 
 function limparSessao() {
   chamados.sair();
+  comunicados.sair();
   unsubs.forEach((u) => { try { u(); } catch (e) {} });
   unsubs = [];
   if (timerMetricas) clearInterval(timerMetricas);
@@ -448,6 +456,7 @@ function entrarNoPortal() {
   show("view-app");
   mostrarPagina();
   iniciarDados();
+  if (podeVer("comunicados")) comunicados.iniciar().catch(() => {});
   registrarAcesso("login");
 }
 
@@ -921,7 +930,7 @@ function renderPerfis() {
   const tb = $("tbPerfis");
   tb.textContent = "";
   const { perfis } = ctx();
-  if (!perfis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "5", class: "muted", text: "Nenhum perfil criado. Usuários sem perfil veem o painel, os sistemas e os chamados." })]));
+  if (!perfis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "5", class: "muted", text: "Nenhum perfil criado. Usuários sem perfil veem o painel, os sistemas, os chamados e os comunicados." })]));
   perfis.forEach((pe) => {
     const qtd = cfg.usuarios.filter((u) => u.empresaId === cfg.empresaCtx && u.perfilId === pe.id).length;
     const bEditar = el("button", { type: "button", class: "lnk-btn", text: "Editar" });
