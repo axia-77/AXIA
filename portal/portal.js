@@ -464,9 +464,10 @@ function renderPainel() {
  * Meus sistemas
  * ============================================================ */
 async function openSystem(sys) {
-  // Com login do portal, o sistema é publicado para "Qualquer pessoa" e abre pelo link normal
-  // (o link pelo domínio só serve para sistemas que dependem da conta Google).
-  let url = sys.auth ? String(sys.url || "") : urlAbrir(sys.url);
+  // Equipe Axia (contas do domínio, várias contas Google no navegador): sempre pelo link do domínio,
+  // que evita o erro "Página não encontrada" do /u/1/. Clientes com login do portal: link normal,
+  // porque o sistema é publicado para "Qualquer pessoa" e eles não têm conta no domínio da Axia.
+  let url = sys.auth && !estado.admin ? String(sys.url || "") : urlAbrir(sys.url);
   if (sys.auth) {
     const token = await estado.user.getIdToken(true);
     url += (url.includes("?") ? "&" : "?") + "axia_token=" + encodeURIComponent(token);
