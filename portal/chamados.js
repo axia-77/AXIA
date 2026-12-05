@@ -76,7 +76,7 @@ export function criarChamados(ctx) {
   const st = {
     empresaId: "", empresas: [], deps: [], horario: HORARIO_PADRAO, chamados: [], visao: "fila", modo: "lista",
     unsub: null, unsubMsg: null, aberto: null, mensagens: [], iniciado: false,
-    unidadesEmp: [], abrirAoCarregar: "", nota: 0,
+    unidadesEmp: [], abrirAoCarregar: "", nota: 0, previas: new Map(),
     fotos: { nc: [], cr: [] }
   };
 
@@ -163,16 +163,53 @@ export function criarChamados(ctx) {
     }
     return out;
   }
+  /** Baixa o arquivo pelo robô e devolve um Blob. */
+  async function obterArquivo(chamadoId, anexo) {
+    const j = await robo({ op: "baixar", empresaId: st.empresaId, chamadoId, arquivoId: anexo.id });
+    const bin = atob(j.dados);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return { blob: new Blob([bytes], { type: j.tipo || anexo.tipo || "" }), nome: j.nome || anexo.nome };
+  }
+
+  /* Prévia das imagens na conversa: carrega uma vez por anexo e guarda enquanto o chamado está aberto. */
+  const PREVIA_MAX = 6 * 1024 * 1024;
+  const ehImagem = (a) => /^image\/(jpeg|png|webp|gif)$/i.test(a.tipo || "") || /\.(jpe?g|png|webp|gif)$/i.test(a.nome || "");
+  function previa(chamadoId, anexo) {
+    if (!st.previas.has(anexo.id)) {
+      st.previas.set(anexo.id, obterArquivo(chamadoId, anexo).then((r) => URL.createObjectURL(r.blob)));
+      st.previas.get(anexo.id).catch(() => st.previas.delete(anexo.id));
+    }
+    return st.previas.get(anexo.id);
+  }
+  function limparPrevias() {
+    st.previas.forEach((p) => p.then((u) => URL.revokeObjectURL(u)).catch(() => {}));
+    st.previas.clear();
+  }
+  function verImagem(url, anexo, chamadoId) {
+    let dlg = $("dlgImagem");
+    if (!dlg) {
+      dlg = el("dialog", { class: "p-dialog img-dlg", id: "dlgImagem", "aria-label": "Imagem do anexo" });
+      document.body.appendChild(dlg);
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    }
+    dlg.textContent = "";
+    const baixar = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Baixar" });
+    baixar.addEventListener("click", () => baixarAnexo(chamadoId, anexo, baixar));
+    const fechar = el("button", { type: "button", class: "pill-btn btn-primary", text: "Fechar" });
+    fechar.addEventListener("click", () => dlg.close());
+    dlg.appendChild(el("img", { src: url, alt: anexo.nome }));
+    dlg.appendChild(el("div", { class: "img-dlg-bar" }, [el("span", { class: "muted small", text: anexo.nome }), el("div", { class: "row-btns" }, [baixar, fechar])]));
+    dlg.showModal();
+  }
+
   async function baixarAnexo(chamadoId, anexo, botao) {
     const txt = botao.textContent;
     botao.disabled = true; botao.textContent = "Baixando...";
     try {
-      const j = await robo({ op: "baixar", empresaId: st.empresaId, chamadoId, arquivoId: anexo.id });
-      const bin = atob(j.dados);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const url = URL.createObjectURL(new Blob([bytes], { type: j.tipo || anexo.tipo }));
-      const a = el("a", { href: url, download: j.nome || anexo.nome });
+      const r = await obterArquivo(chamadoId, anexo);
+      const url = URL.createObjectURL(r.blob);
+      const a = el("a", { href: url, download: r.nome });
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (err) {
@@ -698,6 +735,7 @@ export function criarChamados(ctx) {
   function abrirDetalhe(id) {
     const c = st.chamados.find((x) => x.id === id);
     if (!c) return;
+    if (st.previasDe !== id) { limparPrevias(); st.previasDe = id; }
     st.aberto = c;
     st.mensagens = [];
     if (st.unsubMsg) st.unsubMsg();
@@ -894,6 +932,12 @@ export function criarChamados(ctx) {
     avisar("transferido", c.id);
   }
 
+  function botaoAnexo(chamadoId, a) {
+    const bt = el("button", { type: "button", text: "📎 " + a.nome + " (" + Math.max(1, Math.round((a.tamanho || 0) / 1024)) + " KB)" });
+    bt.addEventListener("click", () => baixarAnexo(chamadoId, a, bt));
+    return bt;
+  }
+
   function renderConversa() {
     const box = $("cdConversa");
     const noFim = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
@@ -910,10 +954,21 @@ export function criarChamados(ctx) {
       ]);
       if (m.anexos && m.anexos.length) {
         const ax = el("div", { class: "anx" });
+        const chamadoId = st.aberto.id;
         m.anexos.forEach((a) => {
-          const bt = el("button", { type: "button", text: "📎 " + a.nome + " (" + Math.max(1, Math.round((a.tamanho || 0) / 1024)) + " KB)" });
-          bt.addEventListener("click", () => baixarAnexo(st.aberto.id, a, bt));
-          ax.appendChild(bt);
+          if (ehImagem(a) && (a.tamanho || 0) <= PREVIA_MAX) {
+            const fig = el("button", { type: "button", class: "anx-prev", "aria-label": "Ver imagem " + a.nome, title: a.nome }, [el("span", { class: "muted small", text: "Carregando imagem..." })]);
+            previa(chamadoId, a).then((url) => {
+              const img = el("img", { src: url, alt: a.nome, loading: "lazy" });
+              img.addEventListener("error", () => { fig.replaceWith(botaoAnexo(chamadoId, a)); });
+              fig.textContent = "";
+              fig.appendChild(img);
+              fig.addEventListener("click", () => verImagem(url, a, chamadoId));
+            }).catch(() => fig.replaceWith(botaoAnexo(chamadoId, a)));
+            ax.appendChild(fig);
+          } else {
+            ax.appendChild(botaoAnexo(chamadoId, a));
+          }
         });
         b.appendChild(ax);
       }

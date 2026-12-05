@@ -15,7 +15,7 @@
 // e só os sistemas listados em usuarios/{email}.sistemas.
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
-import { criarChamados } from "./chamados.js?v=20261205h";
+import { criarChamados } from "./chamados.js?v=20261205i";
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
@@ -233,26 +233,31 @@ $("acctAvisos").addEventListener("change", async () => {
 });
 
 /* ---------- aplicativo no celular (Etapa 4) ---------- */
-const pwa = { prompt: null };
+const pwa = { prompt: null, instalando: false };
 const ehIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const ehCelular = ehIOS || /Android|Mobile/i.test(navigator.userAgent);
 const appInstalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/portal/sw.js", { scope: "/portal/" }).catch(() => {});
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pwa.prompt = e; atualizarApp(); });
-window.addEventListener("appinstalled", () => { pwa.prompt = null; atualizarApp(); });
+window.addEventListener("appinstalled", () => { pwa.prompt = null; pwa.instalando = true; atualizarApp(); });
 function atualizarApp() {
   const inst = appInstalado();
   let fechado = false;
   try { fechado = localStorage.getItem("axia-app-banner") === "fechado"; } catch (e) {}
   $("btnInstalarApp").hidden = inst || !pwa.prompt;
   $("appPassosIos").hidden = inst || !ehIOS;
-  $("appPassosAndroid").hidden = inst || ehIOS || !!pwa.prompt;
-  $("appStatus").textContent = inst
+  $("appPassosAndroid").hidden = inst || ehIOS || !ehCelular;
+  $("appStatus").textContent = pwa.instalando
+    ? "Instalação enviada ao celular. Em alguns segundos o ícone Axia aparece na tela inicial ou na lista de apps."
+    : inst
     ? "Você está usando o app instalado. Para atualizar, basta fechar e abrir de novo."
     : "A Área do cliente pode ficar na tela inicial do celular, como um aplicativo, e abre em tela cheia.";
-  $("bnApp").hidden = inst || fechado || !ehCelular || !(pwa.prompt || ehIOS);
+  $("bnApp").hidden = inst || fechado || !ehCelular || !(pwa.prompt || ehIOS || pwa.instalando);
   $("bnAppInstalar").hidden = !pwa.prompt;
-  $("bnAppTxt").textContent = pwa.prompt
+  $("bnAppFechar").textContent = pwa.instalando ? "Ok" : "Agora não";
+  $("bnAppTxt").textContent = pwa.instalando
+    ? "Instalando. Em uns 10 segundos o ícone Axia aparece na tela inicial ou na lista de apps. Não apareceu? Veja Minha conta."
+    : pwa.prompt
     ? "Abra os chamados direto da tela inicial do celular."
     : "No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.";
 }
@@ -261,7 +266,8 @@ async function instalarApp() {
   const p = pwa.prompt;
   pwa.prompt = null;
   p.prompt();
-  await p.userChoice.catch(() => null);
+  const r = await p.userChoice.catch(() => null);
+  if (r && r.outcome === "accepted") pwa.instalando = true;
   atualizarApp();
 }
 $("btnInstalarApp").addEventListener("click", instalarApp);
