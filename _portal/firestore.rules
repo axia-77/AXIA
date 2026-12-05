@@ -109,6 +109,58 @@ service cloud.firestore {
         allow write: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
       }
 
+      // ---------- Chamados (Etapa 2) ----------
+      // Configuração: departamentos (com categorias, assuntos, prazos e integrantes) e horário de atendimento.
+      match /chamadosConfig/{docId} {
+        allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
+        allow write: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+      }
+      match /departamentos/{depId} {
+        allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
+        allow write: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+      }
+      // Numeração sequencial dos chamados (sobe de 1 em 1, dentro de uma transação).
+      match /contadores/{contadorId} {
+        allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
+        allow create: if (isAdmin() || (isActive() && myEmpresa() == empresaId))
+          && request.resource.data.valor == 1;
+        allow update: if (isAdmin() || (isActive() && myEmpresa() == empresaId))
+          && request.resource.data.valor == resource.data.valor + 1;
+      }
+      // Chamado: quem participa (solicitante, integrantes do departamento, responsável) vê e atualiza;
+      // master e administrador veem todos da empresa. Ninguém apaga.
+      match /chamados/{chamadoId} {
+        allow read: if isAdmin()
+          || (isActive() && myEmpresa() == empresaId
+              && (isMaster() || myEmail() in resource.data.participantes));
+        allow create: if (isAdmin() || (isActive() && myEmpresa() == empresaId))
+          && request.resource.data.solicitante.email == myEmail()
+          && request.resource.data.status == 'novo'
+          && myEmail() in request.resource.data.participantes;
+        allow update: if (isAdmin()
+            || (isActive() && myEmpresa() == empresaId
+                && (isMaster() || myEmail() in resource.data.participantes)))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'status', 'responsavel', 'departamentoId', 'departamentoNome', 'categoria', 'assunto',
+               'prioridade', 'prazoEm', 'participantes', 'atualizadoEm', 'ultimaMensagemEm', 'ultimaMensagemPor',
+               'resolvidoEm', 'concluidoEm', 'qtdMensagens', 'qtdAnexos'
+             ]);
+        allow delete: if false;
+
+        // Conversa e histórico do chamado: cada um escreve só em nome próprio; nada é apagado.
+        match /mensagens/{mensagemId} {
+          allow read: if isAdmin()
+            || (isActive() && myEmpresa() == empresaId
+                && (isMaster() || myEmail() in get(/databases/$(database)/documents/empresas/$(empresaId)/chamados/$(chamadoId)).data.participantes));
+          allow create: if (isAdmin()
+              || (isActive() && myEmpresa() == empresaId
+                  && (isMaster() || myEmail() in get(/databases/$(database)/documents/empresas/$(empresaId)/chamados/$(chamadoId)).data.participantes)))
+            && request.resource.data.autor.email == myEmail()
+            && request.resource.data.quando == request.time;
+          allow update, delete: if false;
+        }
+      }
+
       // Histórico de acessos: cada um grava só o próprio registro; ninguém altera nem apaga.
       match /acessos/{acessoId} {
         allow create: if isActive()

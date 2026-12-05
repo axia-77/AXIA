@@ -22,7 +22,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261205d">
+<link rel="stylesheet" href="/assets/portal.css?v=20261205e">
 </head>
 <body class="portal">
 
@@ -126,7 +126,7 @@
         <svg class="ico-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
         <svg class="ico-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
       </button>
-      <a href="#" class="pill-btn btn-primary sq-btn" id="btnTicket" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abrir chamado</a>
+      <button type="button" class="pill-btn btn-primary sq-btn" id="btnTicket"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abrir chamado</button>
     </div>
 
     <!-- ===== Painel de monitoramento (home) ===== -->
@@ -155,19 +155,34 @@
 
     <!-- ===== Chamados ===== -->
     <section class="p-page" data-page="chamados" aria-label="Chamados" hidden>
-      <div class="p-row">
-        <section class="p-card" style="flex:2 1 420px">
-          <h2>Chamados</h2>
-          <p class="muted" id="ticketsText">Abra e acompanhe seus chamados pelo WhatsApp. Em breve, o histórico completo aparece aqui.</p>
-          <div class="row-btns"><a href="#" class="pill-btn btn-ghost" id="btnTicket2" target="_blank" rel="noopener">Abrir chamado</a></div>
-        </section>
-        <section class="p-card dark" style="flex:1 1 260px">
-          <span class="mono" style="font-size:12px;font-weight:600;letter-spacing:.6px;color:#D4AF37">PRECISA DE AJUDA?</span>
-          <span style="font-size:15px;line-height:1.5;color:#C5D3E0">Fale direto com a Axia, seg a sex, 9h às 17h.</span>
-          <a href="#" class="pill-btn cta-wa" style="height:44px;font-size:14px" data-wa="Olá, preciso de ajuda (Área do cliente)." target="_blank" rel="noopener">WhatsApp (11) 93088-5099</a>
-          <div style="height:4px;border-radius:99px;background:linear-gradient(90deg,#2BC4C4,#D4AF37);margin-top:auto"></div>
-        </section>
+      <div class="ch-bar">
+        <div class="cfg-tabs ch-visoes" role="tablist" aria-label="Visões de chamados">
+          <button type="button" role="tab" class="cfg-tab on" data-visao="fila">Minha fila <span class="cnt" id="cntFila"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="comigo">Comigo <span class="cnt" id="cntComigo"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="meus">Abertos por mim <span class="cnt" id="cntMeus"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="todos" data-gestor>Todos <span class="cnt" id="cntTodos"></span></button>
+        </div>
       </div>
+      <div class="cfg-filtros ch-filtros">
+        <select id="chEmpresa" aria-label="Empresa" hidden></select>
+        <input type="search" id="chBusca" placeholder="Buscar por número, título ou pessoa" aria-label="Buscar chamado">
+        <select id="chSituacao" aria-label="Situação">
+          <option value="abertos">Em aberto</option>
+          <option value="atrasados">Atrasados</option>
+          <option value="resolvidos">Resolvidos</option>
+          <option value="concluidos">Concluídos</option>
+          <option value="todos">Todos</option>
+        </select>
+        <select id="chDepartamento" aria-label="Departamento"><option value="">Todos os departamentos</option></select>
+        <div class="seg" role="group" aria-label="Modo de exibição">
+          <button type="button" class="seg-b on" data-modo="lista">Lista</button>
+          <button type="button" class="seg-b" data-modo="kanban">Quadro</button>
+        </div>
+      </div>
+      <p class="msg" id="chMsg" role="status" aria-live="polite"></p>
+      <section class="p-card ch-lista" id="chLista" aria-label="Lista de chamados"></section>
+      <section class="ch-kanban" id="chKanban" aria-label="Quadro de chamados" hidden></section>
+      <p class="muted small" style="margin:0">Dúvida urgente? <a href="#" data-wa="Olá, preciso de ajuda (Área do cliente)." target="_blank" rel="noopener">Fale com a Axia pelo WhatsApp</a>, seg a sex, 9h às 17h.</p>
     </section>
 
     <!-- ===== Configurações (administrador Axia e master do cliente) ===== -->
@@ -177,6 +192,7 @@
         <button type="button" role="tab" class="cfg-tab" data-cfg="unidades">Unidades</button>
         <button type="button" role="tab" class="cfg-tab" data-cfg="perfis">Perfis de acesso</button>
         <button type="button" role="tab" class="cfg-tab" data-cfg="historico">Histórico de acessos</button>
+        <button type="button" role="tab" class="cfg-tab" data-cfg="chamados">Chamados</button>
         <button type="button" role="tab" class="cfg-tab" data-cfg="empresas" data-admin>Empresas e catálogo</button>
       </div>
 
@@ -265,6 +281,37 @@
         </div>
         <p class="msg" id="hisMsg" role="status" aria-live="polite"></p>
       </section>
+
+      <!-- Configuração dos chamados -->
+      <div class="p-col" data-cfg-panel="chamados" hidden>
+        <section class="p-card">
+          <div class="cfg-head">
+            <div>
+              <h2>Departamentos</h2>
+              <p class="muted">Quem atende, quem pode abrir, e os assuntos de cada departamento com prioridade e prazo.</p>
+            </div>
+            <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoDep">+ Novo departamento</button>
+          </div>
+          <div class="tbl-wrap">
+            <table class="u-table">
+              <thead><tr><th>Departamento</th><th>Quem abre</th><th>Integrantes</th><th>Assuntos</th><th>Situação</th><th><span class="sr-only">Ações</span></th></tr></thead>
+              <tbody id="tbDeps"></tbody>
+            </table>
+          </div>
+          <p class="msg" id="depMsg" role="status" aria-live="polite"></p>
+        </section>
+        <section class="p-card">
+          <h2>Horário de atendimento</h2>
+          <p class="muted">Os prazos contam só dentro deste horário. Ex.: um prazo de 8 horas aberto às 17h de sexta vence às 15h de segunda.</p>
+          <form id="formHorario" class="inline-form" novalidate>
+            <div class="dias" id="hrDias" role="group" aria-label="Dias de atendimento"></div>
+            <label class="f-inline"><span class="muted small">Das</span><input type="time" id="hrInicio" value="08:00" required></label>
+            <label class="f-inline"><span class="muted small">às</span><input type="time" id="hrFim" value="18:00" required></label>
+            <button type="submit" class="pill-btn btn-ghost">Salvar horário</button>
+          </form>
+          <p class="msg" id="hrMsg" role="status" aria-live="polite"></p>
+        </section>
+      </div>
 
       <!-- Empresas e catálogo (só administrador Axia) -->
       <div class="p-row" data-cfg-panel="empresas" hidden>
@@ -424,6 +471,81 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261205d"></script>
+<!-- ===== Diálogo: novo chamado ===== -->
+<dialog class="p-dialog" id="dlgNovoChamado">
+  <form id="formNovoChamado" method="dialog" novalidate>
+    <h2>Abrir chamado</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Departamento</span><select id="ncDep" required></select></label>
+      <label class="f-field"><span>Assunto</span><select id="ncAssunto" required></select></label>
+      <label class="f-field" id="ncUnidadeBox"><span>Unidade</span><select id="ncUnidade"></select></label>
+      <label class="f-field" id="ncDataBox" hidden><span>Data planejada</span><input type="date" id="ncData"></label>
+      <p class="muted small f-span" id="ncInfo"></p>
+      <label class="f-field f-span"><span>Título</span><input type="text" id="ncTitulo" maxlength="120" required placeholder="Resumo do problema em uma linha"></label>
+      <label class="f-field f-span"><span>Descrição</span><textarea id="ncDescricao" rows="5" maxlength="5000" placeholder="O que aconteceu, desde quando, o que já foi tentado"></textarea></label>
+      <label class="f-field f-span"><span>Anexos (até 10 MB cada)</span><input type="file" id="ncAnexos" multiple></label>
+    </div>
+    <p class="msg" id="ncMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnAbrirChamado">Abrir chamado</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: chamado (detalhe e conversa) ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgChamado">
+  <div class="ch-det">
+    <div class="ch-det-head">
+      <div style="min-width:0">
+        <span class="mono muted small" id="cdNumero"></span>
+        <h2 id="cdTitulo"></h2>
+        <div class="tags" id="cdTags"></div>
+      </div>
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+    </div>
+    <dl class="ch-info" id="cdInfo"></dl>
+    <div class="row-btns ch-acoes" id="cdAcoes"></div>
+    <div class="ch-conversa" id="cdConversa" aria-live="polite"></div>
+    <form id="formResposta" class="ch-resp" novalidate>
+      <textarea id="crTexto" rows="3" maxlength="5000" placeholder="Escreva uma mensagem"></textarea>
+      <div class="ch-resp-bar">
+        <input type="file" id="crAnexos" multiple aria-label="Anexar arquivos">
+        <button type="submit" class="pill-btn btn-primary" id="btnResponder">Enviar</button>
+      </div>
+      <p class="msg" id="crMsg" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: departamento ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgDep">
+  <form id="formDep" method="dialog" novalidate>
+    <h2 id="dlgDepTitulo">Novo departamento</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Nome</span><input type="text" id="dpNome" maxlength="80" required placeholder="Ex.: 01. TI - Suporte Técnico"></label>
+      <label class="f-field"><span>Quem pode abrir chamado</span>
+        <select id="dpAberto"><option value="todos">Matriz e unidades</option><option value="unidades">Só as unidades</option><option value="matriz">Só a matriz</option></select>
+      </label>
+      <label class="f-check f-span"><input type="checkbox" id="dpAtivo" checked> Departamento ativo</label>
+    </div>
+    <fieldset class="f-sist">
+      <legend>Integrantes (atendem os chamados)</legend>
+      <div id="dpIntegrantes" class="chk-grid"></div>
+    </fieldset>
+    <fieldset class="f-sist">
+      <legend>Categorias e assuntos</legend>
+      <div id="dpCategorias" class="dp-cats"></div>
+      <button type="button" class="pill-btn btn-ghost" id="btnAddCat">+ Categoria</button>
+    </fieldset>
+    <p class="msg" id="dlgDepMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarDep">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="/portal/portal.js?v=20261205e"></script>
 </body>
 </html>

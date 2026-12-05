@@ -15,6 +15,7 @@
 // e só os sistemas listados em usuarios/{email}.sistemas.
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
+import { criarChamados } from "./chamados.js?v=20261205e";
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
@@ -128,6 +129,10 @@ function friendlyError(err) {
 }
 
 /* ---------- WhatsApp, tema, ano ---------- */
+$("btnTicket").addEventListener("click", () => {
+  if (location.hash !== "#chamados") location.hash = "chamados";
+  chamados.abrirNovo().catch((err) => setMsg($("chMsg"), "Não foi possível abrir: " + (err.code || err.message), true));
+});
 document.querySelectorAll("[data-wa]").forEach((a) => { a.href = waLink(a.getAttribute("data-wa")); });
 $("ano").textContent = new Date().getFullYear();
 const root = document.documentElement;
@@ -159,7 +164,7 @@ const {
 } = fbAuth;
 const {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, onSnapshot, query, where,
-  orderBy, limit, writeBatch, serverTimestamp, Timestamp
+  orderBy, limit, writeBatch, serverTimestamp, Timestamp, runTransaction
 } = fbStore;
 
 const app = initializeApp(firebaseConfig);
@@ -248,6 +253,7 @@ function mostrarPagina() {
   $("pageTitle").textContent = TITULOS[p];
   document.title = TITULOS[p] + " | Axia";
   if (p === "configuracoes") carregarConfiguracoes();
+  if (p === "chamados") chamados.entrar().catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
 }
 window.addEventListener("hashchange", () => { if (!$("view-app").hidden) mostrarPagina(); });
 
@@ -259,9 +265,16 @@ const estado = {
   modulos: new Set(MODULOS_PADRAO), perfilAcesso: null, unidades: [], sistemas: [], status: {}, metricas: {}
 };
 let unsubs = [];
+
+/* ---------- módulo de chamados (Etapa 2) ---------- */
+const chamados = criarChamados({
+  db, estado, el, $, setMsg, dataCurta, roboUrl: ROBO_URL,
+  fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, onSnapshot, query, where, orderBy, serverTimestamp, Timestamp, runTransaction, writeBatch }
+});
 let timerMetricas = null;
 
 function limparSessao() {
+  chamados.sair();
   unsubs.forEach((u) => { try { u(); } catch (e) {} });
   unsubs = [];
   if (timerMetricas) clearInterval(timerMetricas);
@@ -362,9 +375,6 @@ function entrarNoPortal() {
   });
   $("btnTicket").hidden = !podeVer("chamados");
 
-  const ticketUrl = emp.chamadosUrl || waLink("Olá, quero abrir um chamado. Empresa: " + (emp.nome || "") + ". Usuário: " + email);
-  ["btnTicket", "btnTicket2"].forEach((id) => { $(id).href = ticketUrl; });
-  if (emp.chamadosUrl) $("ticketsText").textContent = "Abra e acompanhe seus chamados no SigaTI.";
 
   show("view-app");
   mostrarPagina();
@@ -693,7 +703,7 @@ function renderConfiguracoes() {
   });
   if (cfg.aba === "empresas" && !estado.admin) cfg.aba = "acessos";
   document.querySelectorAll("[data-cfg-panel]").forEach((pnl) => { pnl.hidden = pnl.getAttribute("data-cfg-panel") !== cfg.aba; });
-  const usaCtx = estado.admin && ["unidades", "perfis", "historico"].includes(cfg.aba);
+  const usaCtx = estado.admin && ["unidades", "perfis", "historico", "chamados"].includes(cfg.aba);
   $("cfgCtx").hidden = !usaCtx;
   if (usaCtx) {
     const sel = $("cEmpresa");
@@ -705,6 +715,7 @@ function renderConfiguracoes() {
   renderAcessos();
   renderUnidades();
   renderPerfis();
+  if (cfg.aba === "chamados") chamados.renderConfig(cfg.empresaCtx, cfg.usuarios);
   if (estado.admin) renderEmpresasECatalogo();
 }
 

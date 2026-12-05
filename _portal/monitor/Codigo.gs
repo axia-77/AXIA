@@ -113,6 +113,7 @@ function doPost(e) {
   try {
     var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (b.acao === 'admin') return json_(adminAcao_(b));
+    if (b.acao === 'anexo') return json_(anexoAcao_(b));
     var chave = PropertiesService.getScriptProperties().getProperty('CHAVE_TELEMETRIA');
     if (!chave || b.k !== chave) return json_({ ok: false, erro: 'chave' });
     var sistemaId = String(b.s || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 60);
@@ -241,6 +242,88 @@ function verificarGestor_(idToken) {
   if (!perfil || perfil.ativo !== true) return null;
   if (perfil.papel !== 'admin' && perfil.papel !== 'master') return null;
   return { email: email, papel: perfil.papel, empresaId: perfil.empresaId || '' };
+}
+
+/* ============================================================
+ * 4) Anexos dos chamados (Etapa 2)
+ *    Os arquivos ficam PRIVADOS no Google Drive da conta dona do robô, numa pasta por empresa e por chamado.
+ *    Só quem participa do chamado (ou o master da empresa, ou a Axia) envia e baixa.
+ * ============================================================ */
+
+var ANX = { pastaRaiz: 'Axia Portal - Anexos de chamados', maxBytes: 10 * 1024 * 1024 };
+
+function anexoAcao_(b) {
+  var u = verificarUsuario_(String(b.idToken || ''));
+  if (!u) return { ok: false, erro: 'Faça login de novo no portal.' };
+  var empresaId = String(b.empresaId || '').replace(/[^a-z0-9_-]/gi, '');
+  var chamadoId = String(b.chamadoId || '').replace(/[^a-z0-9_-]/gi, '');
+  if (!empresaId || !chamadoId) return { ok: false, erro: 'Chamado inválido.' };
+  var chamado = fsGet_('empresas/' + empresaId + '/chamados/' + chamadoId);
+  if (!chamado) return { ok: false, erro: 'Chamado não encontrado.' };
+  var pode = u.papel === 'admin'
+    || (u.empresaId === empresaId && (u.papel === 'master' || (chamado.participantes || []).indexOf(u.email) !== -1));
+  if (!pode) return { ok: false, erro: 'Você não participa deste chamado.' };
+
+  if (b.op === 'enviar') {
+    var nome = String(b.nome || 'arquivo').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
+    var tipo = String(b.tipo || 'application/octet-stream').slice(0, 100);
+    var bytes = Utilities.base64Decode(String(b.dados || ''));
+    if (!bytes.length) return { ok: false, erro: 'Arquivo vazio.' };
+    if (bytes.length > ANX.maxBytes) return { ok: false, erro: 'Arquivo maior que 10 MB.' };
+    var pasta = pastaChamado_(empresaId, chamadoId);
+    var arq = pasta.createFile(Utilities.newBlob(bytes, tipo, nome));
+    arq.setDescription('axia:' + empresaId + '/' + chamadoId);
+    return { ok: true, anexo: { id: arq.getId(), nome: nome, tipo: tipo, tamanho: bytes.length } };
+  }
+
+  if (b.op === 'baixar') {
+    var id = String(b.arquivoId || '');
+    var f;
+    try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, erro: 'Arquivo não encontrado.' }; }
+    if (f.getDescription() !== 'axia:' + empresaId + '/' + chamadoId) return { ok: false, erro: 'Arquivo não pertence a este chamado.' };
+    var blob = f.getBlob();
+    return { ok: true, nome: f.getName(), tipo: blob.getContentType(), dados: Utilities.base64Encode(blob.getBytes()) };
+  }
+
+  return { ok: false, erro: 'Operação desconhecida.' };
+}
+
+/** Pasta do chamado: raiz > empresa > chamado (criadas na primeira vez). */
+function pastaChamado_(empresaId, chamadoId) {
+  return subpasta_(subpasta_(pastaRaizAnexos_(), empresaId), chamadoId);
+}
+function pastaRaizAnexos_() {
+  var props = PropertiesService.getScriptProperties();
+  var raizId = props.getProperty('PASTA_ANEXOS');
+  if (raizId) { try { return DriveApp.getFolderById(raizId); } catch (e) {} }
+  var raiz = DriveApp.createFolder(ANX.pastaRaiz);
+  props.setProperty('PASTA_ANEXOS', raiz.getId());
+  return raiz;
+}
+function subpasta_(pai, nome) {
+  var it = pai.getFoldersByName(nome);
+  return it.hasNext() ? it.next() : pai.createFolder(nome);
+}
+
+/** Confere o token de login e devolve { email, papel, empresaId } de qualquer usuário ativo do portal. */
+function verificarUsuario_(idToken) {
+  if (!idToken) return null;
+  var r = UrlFetchApp.fetch(ADM.idtk + 'accounts:lookup?key=' + ADM.apiKey, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ idToken: idToken })
+  });
+  if (r.getResponseCode() !== 200) return null;
+  var u = (JSON.parse(r.getContentText()).users || [])[0];
+  if (!u || !u.email || !u.emailVerified || u.disabled) return null;
+  var email = u.email.toLowerCase();
+  var perfil = fsGet_('usuarios/' + email);
+  if (!perfil || perfil.ativo !== true) return null;
+  return { email: email, papel: perfil.papel || 'usuario', empresaId: perfil.empresaId || '' };
+}
+
+/** Rode uma vez no editor depois de atualizar o robô, para autorizar o acesso ao Google Drive (anexos). */
+function autorizarDrive() {
+  Logger.log('Drive autorizado. Pasta de anexos: ' + pastaRaizAnexos_().getUrl());
 }
 
 function buscarConta_(email) {
