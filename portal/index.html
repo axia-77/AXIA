@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261205j">
+<link rel="stylesheet" href="/assets/portal.css?v=20261205k">
 </head>
 <body class="portal">
 
@@ -115,6 +115,7 @@
     <a href="#sistemas" class="p-nav" data-nav="sistemas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="nav-t" data-curto="Sistemas">Meus sistemas</span></a>
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
     <a href="#comunicados" class="p-nav" data-nav="comunicados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8.5a4 4 0 010 7M18.5 6a7.5 7.5 0 010 12"/></svg><span class="nav-t" data-curto="Avisos">Comunicados</span><span class="nav-cnt" id="cntComunicados" hidden></span></a>
+    <a href="#checklist" class="p-nav" data-nav="checklist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg><span class="nav-t" data-curto="Checklist">Checklist</span><span class="nav-cnt" id="ckCntAcoes" hidden></span></a>
     <a href="#configuracoes" class="p-nav" data-nav="configuracoes" id="navConfig" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="nav-t" data-curto="Config.">Configurações</span></a>
     <a href="#conta" class="p-nav" data-nav="conta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-t" data-curto="Conta">Minha conta</span></a>
     <div style="flex-grow:1"></div>
@@ -372,6 +373,32 @@
       </div>
       <p class="msg" id="coMsg" role="status" aria-live="polite"></p>
       <section class="co-lista" id="coLista" aria-label="Lista de comunicados"></section>
+    </section>
+
+    <!-- ===== Checklist (Etapa 6) ===== -->
+    <section class="p-page" data-page="checklist" aria-label="Checklist" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs" id="ckAbas" role="tablist" aria-label="Checklist">
+          <button type="button" role="tab" class="cfg-tab on" data-aba="aplicar">Aplicar</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="historico">Histórico</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="acoes">Plano de ação</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="modelos" data-gestor>Modelos</button>
+        </div>
+        <select id="ckEmpresa" aria-label="Empresa" hidden></select>
+      </div>
+      <div class="cfg-filtros ch-filtros" id="ckFiltros" hidden>
+        <select id="ckFModelo" aria-label="Checklist"></select>
+        <select id="ckFUnidade" aria-label="Unidade"></select>
+        <select id="ckFPeriodo" aria-label="Período">
+          <option value="30">Últimos 30 dias</option>
+          <option value="90" selected>Últimos 90 dias</option>
+          <option value="365">Último ano</option>
+          <option value="0">Desde o início</option>
+        </select>
+        <button type="button" class="pill-btn btn-ghost" id="btnCkCsv">Exportar CSV</button>
+      </div>
+      <p class="msg" id="ckMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="ckConteudo"></div>
     </section>
 
     <!-- ===== Minha conta ===== -->
@@ -665,6 +692,62 @@
   </form>
 </dialog>
 
+<!-- ===== Diálogo: aplicar checklist (tela cheia) ===== -->
+<dialog class="p-dialog ap-dlg" id="dlgAplicar" aria-labelledby="apTitulo">
+  <div class="ap-topo">
+    <div class="ap-topo-l">
+      <h2 id="apTitulo"></h2>
+      <span class="muted small" id="apSub"></span>
+    </div>
+    <button type="button" class="pill-btn btn-ghost" id="btnFecharAp">Sair e continuar depois</button>
+  </div>
+  <div class="ap-prog"><div class="ap-barra"><span id="apBarra"></span></div>
+    <span class="small" id="apProgresso"></span><span class="small" id="apNotaParcial"></span><span class="muted small" id="apSalvo"></span></div>
+  <div class="ap-corpo" id="apCorpo"></div>
+  <div class="ap-rodape">
+    <p class="msg" id="apMsg" role="status" aria-live="polite"></p>
+    <button type="button" class="pill-btn btn-primary" id="btnConcluirAp">Concluir</button>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: resultado do checklist ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgResultado" aria-labelledby="rsTitulo">
+  <div class="ch-det">
+    <div class="ch-det-head">
+      <div><span class="ch-num">Checklist</span><h2 id="rsTitulo"></h2></div>
+      <div class="row-btns">
+        <button type="button" class="pill-btn btn-primary" id="btnPdf">Gerar PDF</button>
+        <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      </div>
+    </div>
+    <p class="msg" id="rsMsg" role="status" aria-live="polite"></p>
+    <div id="rsCorpo"></div>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: modelo de checklist ===== -->
+<dialog class="p-dialog p-dialog-lg em-dlg" id="dlgModelo">
+  <form id="formModelo" method="dialog" novalidate>
+    <h2 id="emTitulo">Novo checklist</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Nome</span><input type="text" id="emNome" maxlength="100" placeholder="Ex.: Inspeção de loja básico" required></label>
+      <label class="f-field f-span"><span>Descrição (opcional)</span><input type="text" id="emDescricao" maxlength="200"></label>
+      <label class="f-field"><span>Vale para</span>
+        <select id="emAplica"><option value="unidades">Unidades (lojas)</option><option value="matriz">Matriz</option><option value="ambas">Matriz e unidades</option></select>
+      </label>
+      <label class="f-check" style="align-self:end"><input type="checkbox" id="emAtivo" checked> Ativo (pode ser aplicado)</label>
+    </div>
+    <div class="em-total"><b>Seções e questões</b><span class="muted small" id="emTotal"></span></div>
+    <div id="emSecoes" class="em-secoes"></div>
+    <button type="button" class="pill-btn btn-ghost" id="btnAddSecao">+ Seção</button>
+    <p class="msg" id="emMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarModelo">Salvar checklist</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ===== Diálogo: departamento ===== -->
 <dialog class="p-dialog p-dialog-lg" id="dlgDep">
   <form id="formDep" method="dialog" novalidate>
@@ -699,6 +782,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261205j"></script>
+<script type="module" src="/portal/portal.js?v=20261205k"></script>
 </body>
 </html>

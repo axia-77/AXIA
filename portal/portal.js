@@ -15,14 +15,15 @@
 // e só os sistemas listados em usuarios/{email}.sistemas.
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
-import { criarChamados } from "./chamados.js?v=20261205j";
-import { criarComunicados } from "./comunicados.js?v=20261205j";
+import { criarChamados } from "./chamados.js?v=20261205k";
+import { criarComunicados } from "./comunicados.js?v=20261205k";
+import { criarChecklist } from "./checklist.js?v=20261205k";
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
-const PAGES = ["painel", "sistemas", "chamados", "comunicados", "configuracoes", "conta"];
+const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "configuracoes", "conta"];
 const TITULOS = {
-  painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados",
+  painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados", checklist: "Checklist",
   configuracoes: "Configurações", conta: "Minha conta"
 };
 const PAPEIS = { admin: "Administrador Axia", master: "Master do cliente", usuario: "Usuário" };
@@ -32,9 +33,9 @@ const MODULOS = [
   { id: "sistemas", nome: "Meus sistemas", pronto: true },
   { id: "chamados", nome: "Chamados", pronto: true },
   { id: "comunicados", nome: "Comunicados", pronto: true },
-  { id: "checklist", nome: "Checklist", pronto: false }
+  { id: "checklist", nome: "Checklist", pronto: true }
 ];
-const MODULOS_PADRAO = ["painel", "sistemas", "chamados", "comunicados"]; // usuário sem perfil de acesso
+const MODULOS_PADRAO = ["painel", "sistemas", "chamados", "comunicados", "checklist"]; // usuário sem perfil de acesso
 const TIPOS_UNIDADE = { matriz: "Matriz", loja: "Loja / filial" };
 const SITUACOES = { ativa: "Ativa", implantacao: "Em implantação", desligada: "Desligada" };
 const TIPOS_PERFIL = { matriz: "Equipe da matriz", unidade: "Equipe das unidades" };
@@ -321,6 +322,7 @@ function mostrarPagina() {
   $("pageTitle").textContent = TITULOS[p];
   document.title = TITULOS[p] + " | Axia";
   if (p === "configuracoes") carregarConfiguracoes();
+  if (p === "checklist") checklist.entrar(parametrosHash()).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
   if (p === "comunicados") comunicados.entrar(parametrosHash()).catch((err) => setMsg($("coMsg"), "Não foi possível abrir os comunicados: " + (err.code || err.message), true));
   if (p === "chamados") chamados.entrar(parametrosHash()).catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
 }
@@ -345,11 +347,16 @@ const comunicados = criarComunicados({
   fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp },
   aoMudarNaoLidos: (n) => { const b = $("cntComunicados"); b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n); }
 });
+const checklist = criarChecklist({
+  db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
+  fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp }
+});
 let timerMetricas = null;
 
 function limparSessao() {
   chamados.sair();
   comunicados.sair();
+  checklist.sair();
   unsubs.forEach((u) => { try { u(); } catch (e) {} });
   unsubs = [];
   if (timerMetricas) clearInterval(timerMetricas);
@@ -930,7 +937,7 @@ function renderPerfis() {
   const tb = $("tbPerfis");
   tb.textContent = "";
   const { perfis } = ctx();
-  if (!perfis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "5", class: "muted", text: "Nenhum perfil criado. Usuários sem perfil veem o painel, os sistemas, os chamados e os comunicados." })]));
+  if (!perfis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "5", class: "muted", text: "Nenhum perfil criado. Usuários sem perfil veem o painel, os sistemas, os chamados, os comunicados e o checklist." })]));
   perfis.forEach((pe) => {
     const qtd = cfg.usuarios.filter((u) => u.empresaId === cfg.empresaCtx && u.perfilId === pe.id).length;
     const bEditar = el("button", { type: "button", class: "lnk-btn", text: "Editar" });

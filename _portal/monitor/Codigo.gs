@@ -288,6 +288,7 @@ function anexoAcao_(b) {
  * De onde é o anexo e quem pode mexer nele.
  *  - chamado: quem participa do chamado (ou o master da empresa, ou a Axia) envia e baixa.
  *  - comunicado (Etapa 5): só o master da empresa ou a Axia envia; baixa quem pode ler o comunicado.
+ *  - aplicacao (Etapa 6): fotos do checklist; envia e baixa quem participa (aplicador e responsáveis) e a gestão.
  */
 function alvoAnexo_(u, b, empresaId) {
   if (!empresaId) return { erro: 'Empresa inválida.' };
@@ -304,6 +305,19 @@ function alvoAnexo_(u, b, empresaId) {
       podeEnviar: gestor,
       descricao: 'axia:' + empresaId + '/com/' + comId,
       pasta: function () { return subpasta_(subpasta_(subpasta_(pastaRaizAnexos_(), empresaId), 'comunicados'), comId); }
+    };
+  }
+  if (b.alvo === 'aplicacao') {
+    var apId = String(b.aplicacaoId || '').replace(/[^a-z0-9_-]/gi, '');
+    if (!apId) return { erro: 'Checklist inválido.' };
+    var ap = fsGet_('empresas/' + empresaId + '/aplicacoes/' + apId);
+    if (!ap) return { erro: 'Checklist não encontrado.' };
+    var participa = u.empresaId === empresaId && (ap.participantes || []).indexOf(u.email) !== -1;
+    if (!gestor && !participa) return { erro: 'Você não participa deste checklist.' };
+    return {
+      podeEnviar: true,
+      descricao: 'axia:' + empresaId + '/chk/' + apId,
+      pasta: function () { return subpasta_(subpasta_(subpasta_(pastaRaizAnexos_(), empresaId), 'checklists'), apId); }
     };
   }
   var chamadoId = String(b.chamadoId || '').replace(/[^a-z0-9_-]/gi, '');

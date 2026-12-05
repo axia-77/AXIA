@@ -10,6 +10,7 @@ rules_version = '2';
 //     /acessos/{id}                -> { email, nome, evento, sistemaId?, quando, dispositivo }
 //     /departamentos/{id}, /chamadosConfig/geral, /contadores/chamados, /chamados/{id}/mensagens/{id} -> chamados
 //     /comunicados/{id}, /comunicados/{id}/leituras/{email} -> comunicados
+//     /checklists/{id} (modelos), /aplicacoes/{id} (checklists aplicados, com respostas e plano de ação)
 //   sistemas/{id}                  -> catálogo de sistemas
 //   status/{id}, metricas/{id}_{AAAAMMDD}, presenca/{...} -> gravados pelo robô Axia Monitor
 //
@@ -207,6 +208,41 @@ service cloud.firestore {
                 || myEmail() in comPublicado(empresaId, comId).destinatarios);
           allow update, delete: if false;
         }
+      }
+
+      // ---------- Checklist (Etapa 6) ----------
+      // Modelos (questionários): a empresa toda lê; master e administrador montam.
+      match /checklists/{modeloId} {
+        allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
+        allow write: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+      }
+      // Aplicações: quem aplica preenche enquanto é rascunho; depois de concluída, só o plano de ação muda
+      // (pelos participantes: aplicador e responsáveis das ações). Master e administrador veem e mexem em tudo.
+      match /aplicacoes/{apId} {
+        allow read: if isAdmin()
+          || (isActive() && myEmpresa() == empresaId
+              && (isMaster() || myEmail() in resource.data.participantes));
+        allow create: if (isAdmin() || (isActive() && myEmpresa() == empresaId))
+          && request.resource.data.aplicador.email == myEmail()
+          && request.resource.data.status == 'rascunho'
+          && request.resource.data.participantes == [myEmail()];
+        allow update: if isAdmin()
+          || (isMaster() && myEmpresa() == empresaId)
+          || (isActive() && myEmpresa() == empresaId
+              && resource.data.status == 'rascunho'
+              && resource.data.aplicador.email == myEmail()
+              && request.resource.data.aplicador.email == myEmail()
+              && request.resource.data.status in ['rascunho', 'concluida']
+              && myEmail() in request.resource.data.participantes)
+          || (isActive() && myEmpresa() == empresaId
+              && resource.data.status == 'concluida'
+              && myEmail() in resource.data.participantes
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acoes', 'atualizadoEm']));
+        allow delete: if isAdmin()
+          || (isMaster() && myEmpresa() == empresaId)
+          || (isActive() && myEmpresa() == empresaId
+              && resource.data.status == 'rascunho'
+              && resource.data.aplicador.email == myEmail());
       }
 
       // Histórico de acessos: cada um grava só o próprio registro; ninguém altera nem apaga.
