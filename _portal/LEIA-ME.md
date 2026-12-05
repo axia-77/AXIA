@@ -75,6 +75,12 @@ Arquivos em `_portal/monitor/` (`Codigo.gs` e `appsscript.json`).
 2. Configurações do projeto > marcar "Mostrar arquivo de manifesto appsscript.json" e colar o `appsscript.json`.
 3. Colar `Codigo.gs`. Executar `instalar` uma vez e autorizar. Ele cria a chave da telemetria e o gatilho de 5 em 5 min.
 4. Implantar > Nova implantação > App da Web (executar como eu, acesso: qualquer pessoa). Guardar a URL /exec.
+5. Anexos dos chamados (Etapa 2): executar `autorizarDrive` uma vez.
+6. Avisos de chamados por e-mail (Etapa 3): executar `instalarAlertasEmail` uma vez e autorizar o envio de e-mail.
+   Ele cria o gatilho `verificarPrazos` (15 em 15 min, só das 7h às 20h) e manda um e-mail de teste para contato@.
+
+Sempre que um escopo novo entrar no `appsscript.json`, rode a função de autorização no editor ANTES de publicar
+a nova versão (Implantar > Gerenciar implantações > editar > Nova versão). Senão o app da web para de responder.
 
 ## Telemetria nos sistemas (online e acessos)
 

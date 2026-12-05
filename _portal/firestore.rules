@@ -8,6 +8,7 @@ rules_version = '2';
 //     /unidades/{id}               -> { nome, tipo, cnpj, cidade, uf, situacao, email, telefone }
 //     /perfis/{id}                 -> { nome, tipo, modulos: [ids] }
 //     /acessos/{id}                -> { email, nome, evento, sistemaId?, quando, dispositivo }
+//     /departamentos/{id}, /chamadosConfig/geral, /contadores/chamados, /chamados/{id}/mensagens/{id} -> chamados
 //   sistemas/{id}                  -> catálogo de sistemas
 //   status/{id}, metricas/{id}_{AAAAMMDD}, presenca/{...} -> gravados pelo robô Axia Monitor
 //
@@ -88,9 +89,9 @@ service cloud.firestore {
             && resource.data.get('empresaId', '') == myEmpresa()
             && resource.data.get('papel', '') != 'admin'
             && masterPodeGravar(request.resource.data))
-        // O próprio usuário só pode marcar que já trocou a senha e registrar o último acesso.
+        // O próprio usuário só pode marcar que já trocou a senha, registrar o último acesso e ligar/desligar os avisos por e-mail.
         || (signedIn() && userEmail == myEmail()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trocarSenha', 'ultimoAcesso'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trocarSenha', 'ultimoAcesso', 'avisosEmail'])
             && request.resource.data.get('trocarSenha', false) == false);
       allow delete: if isAdmin();
     }
@@ -144,7 +145,18 @@ service cloud.firestore {
                'status', 'responsavel', 'departamentoId', 'departamentoNome', 'categoria', 'assunto',
                'prioridade', 'prazoEm', 'participantes', 'atualizadoEm', 'ultimaMensagemEm', 'ultimaMensagemPor',
                'resolvidoEm', 'concluidoEm', 'qtdMensagens', 'qtdAnexos'
-             ]);
+             ])
+          // Avaliação (Etapa 3): só o solicitante, só com o chamado concluído, uma vez, nota de 1 a 5.
+          || (isActive() && myEmpresa() == empresaId
+              && resource.data.solicitante.email == myEmail()
+              && resource.data.status == 'concluido'
+              && resource.data.get('avaliacao', 0) == 0
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avaliacao', 'avaliacaoComentario', 'avaliadoEm'])
+              && request.resource.data.avaliacao is int
+              && request.resource.data.avaliacao >= 1 && request.resource.data.avaliacao <= 5
+              && request.resource.data.get('avaliacaoComentario', '') is string
+              && request.resource.data.get('avaliacaoComentario', '').size() <= 1000
+              && request.resource.data.avaliadoEm == request.time);
         allow delete: if false;
 
         // Conversa e histórico do chamado: cada um escreve só em nome próprio; nada é apagado.

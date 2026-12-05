@@ -22,7 +22,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261205f">
+<link rel="stylesheet" href="/assets/portal.css?v=20261205g">
 </head>
 <body class="portal">
 
@@ -161,6 +161,7 @@
           <button type="button" role="tab" class="cfg-tab" data-visao="comigo">Comigo <span class="cnt" id="cntComigo"></span></button>
           <button type="button" role="tab" class="cfg-tab" data-visao="meus">Abertos por mim <span class="cnt" id="cntMeus"></span></button>
           <button type="button" role="tab" class="cfg-tab" data-visao="todos" data-gestor>Todos <span class="cnt" id="cntTodos"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="relatorios" data-gestor>Relatórios</button>
         </div>
       </div>
       <div class="cfg-filtros ch-filtros">
@@ -174,7 +175,16 @@
           <option value="todos">Todos</option>
         </select>
         <select id="chDepartamento" aria-label="Departamento"><option value="">Todos os departamentos</option></select>
-        <div class="seg" role="group" aria-label="Modo de exibição">
+        <select id="chPeriodo" aria-label="Período" hidden>
+          <option value="7">Últimos 7 dias</option>
+          <option value="30" selected>Últimos 30 dias</option>
+          <option value="90">Últimos 90 dias</option>
+          <option value="mes">Este mês</option>
+          <option value="ano">Este ano</option>
+          <option value="tudo">Desde o início</option>
+        </select>
+        <button type="button" class="pill-btn btn-ghost" id="btnRelCsv" hidden>Exportar CSV</button>
+        <div class="seg" role="group" aria-label="Modo de exibição" id="chModos">
           <button type="button" class="seg-b on" data-modo="lista">Lista</button>
           <button type="button" class="seg-b" data-modo="kanban">Quadro</button>
         </div>
@@ -182,6 +192,7 @@
       <p class="msg" id="chMsg" role="status" aria-live="polite"></p>
       <section class="p-card ch-lista" id="chLista" aria-label="Lista de chamados"></section>
       <section class="ch-kanban" id="chKanban" aria-label="Quadro de chamados" hidden></section>
+      <section class="ch-rel" id="chRelatorio" aria-label="Relatórios de chamados" hidden></section>
       <p class="muted small" style="margin:0">Dúvida urgente? <a href="#" data-wa="Olá, preciso de ajuda (Área do cliente)." target="_blank" rel="noopener">Fale com a Axia pelo WhatsApp</a>, seg a sex, 9h às 17h.</p>
     </section>
 
@@ -346,6 +357,8 @@
             <dt>Perfil de acesso</dt><dd id="acctPerfilAcesso">—</dd>
             <dt>Unidades</dt><dd id="acctUnidades">—</dd>
           </dl>
+          <label class="f-check" style="margin:4px 0 12px"><input type="checkbox" id="acctAvisos"> Receber avisos de chamados por e-mail</label>
+          <p class="msg" id="acctAvisosMsg" role="status" aria-live="polite"></p>
           <div class="row-btns"><button type="button" class="pill-btn btn-ghost" data-logout>Sair</button></div>
         </section>
         <section class="p-card" style="flex:1 1 340px">
@@ -479,6 +492,13 @@
       <label class="f-field"><span>Departamento</span><select id="ncDep" required></select></label>
       <label class="f-field"><span>Assunto</span><select id="ncAssunto" required></select></label>
       <label class="f-field" id="ncUnidadeBox"><span>Unidade</span><select id="ncUnidade"></select></label>
+      <div class="f-span" id="ncMassaBox" hidden>
+        <label class="f-check"><input type="checkbox" id="ncMassa"> Abrir um chamado igual para várias unidades</label>
+        <div id="ncMassaArea" hidden>
+          <div class="row-btns" style="margin:6px 0"><button type="button" class="lnk-btn" id="ncMassaTodas">Marcar todas</button><button type="button" class="lnk-btn" id="ncMassaNenhuma">Desmarcar</button></div>
+          <div id="ncMassaLista" class="chk-grid"></div>
+        </div>
+      </div>
       <label class="f-field" id="ncDataBox" hidden><span>Data planejada</span><input type="date" id="ncData"></label>
       <p class="muted small f-span" id="ncInfo"></p>
       <label class="f-field f-span"><span>Título</span><input type="text" id="ncTitulo" maxlength="120" required placeholder="Resumo do problema em uma linha"></label>
@@ -506,10 +526,12 @@
     </div>
     <dl class="ch-info" id="cdInfo"></dl>
     <div class="row-btns ch-acoes" id="cdAcoes"></div>
+    <div class="ch-aval" id="cdAvaliacao" hidden></div>
     <div class="ch-conversa" id="cdConversa" aria-live="polite"></div>
     <form id="formResposta" class="ch-resp" novalidate>
       <textarea id="crTexto" rows="3" maxlength="5000" placeholder="Escreva uma mensagem"></textarea>
       <div class="ch-resp-bar">
+        <select id="crModelo" aria-label="Inserir resposta pronta" hidden></select>
         <input type="file" id="crAnexos" multiple aria-label="Anexar arquivos">
         <button type="submit" class="pill-btn btn-primary" id="btnResponder">Enviar</button>
       </div>
@@ -538,6 +560,12 @@
       <div id="dpCategorias" class="dp-cats"></div>
       <button type="button" class="pill-btn btn-ghost" id="btnAddCat">+ Categoria</button>
     </fieldset>
+    <fieldset class="f-sist">
+      <legend>Respostas prontas</legend>
+      <p class="muted small" style="margin:0 0 8px">Textos que a equipe insere com um clique ao responder. Use {nome} para o primeiro nome do solicitante e {numero} para o número do chamado.</p>
+      <div id="dpModelos" class="dp-cats"></div>
+      <button type="button" class="pill-btn btn-ghost" id="btnAddModelo">+ Resposta pronta</button>
+    </fieldset>
     <p class="msg" id="dlgDepMsg" role="status" aria-live="polite"></p>
     <div class="row-btns dlg-btns">
       <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
@@ -546,6 +574,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261205e"></script>
+<script type="module" src="/portal/portal.js?v=20261205g"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@
 // e só os sistemas listados em usuarios/{email}.sistemas.
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
-import { criarChamados } from "./chamados.js?v=20261205e";
+import { criarChamados } from "./chamados.js?v=20261205g";
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
@@ -130,7 +130,7 @@ function friendlyError(err) {
 
 /* ---------- WhatsApp, tema, ano ---------- */
 $("btnTicket").addEventListener("click", () => {
-  if (location.hash !== "#chamados") location.hash = "chamados";
+  if (!location.hash.startsWith("#chamados")) location.hash = "chamados";
   chamados.abrirNovo().catch((err) => setMsg($("chMsg"), "Não foi possível abrir: " + (err.code || err.message), true));
 });
 document.querySelectorAll("[data-wa]").forEach((a) => { a.href = waLink(a.getAttribute("data-wa")); });
@@ -216,6 +216,22 @@ document.querySelectorAll("[data-logout]").forEach((b) => b.addEventListener("cl
   signOut(auth).then(() => { history.replaceState(null, "", "/portal/"); });
 }));
 
+/* ---------- avisos de chamados por e-mail (Minha conta) ---------- */
+$("acctAvisos").addEventListener("change", async () => {
+  const caixa = $("acctAvisos"), ligado = caixa.checked;
+  caixa.disabled = true;
+  try {
+    await updateDoc(doc(db, "usuarios", estado.email), { avisosEmail: ligado });
+    estado.perfil.avisosEmail = ligado;
+    setMsg($("acctAvisosMsg"), ligado ? "Você vai receber os avisos de chamados por e-mail." : "Avisos por e-mail desligados.");
+  } catch (err) {
+    caixa.checked = !ligado;
+    setMsg($("acctAvisosMsg"), "Não foi possível salvar: " + (err.code || err.message), true);
+  } finally {
+    caixa.disabled = false;
+  }
+});
+
 /* ---------- primeiro acesso: nova senha ---------- */
 $("formNovaSenha").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -242,9 +258,14 @@ function podeVer(p) {
   return estado.modulos.has(p);
 }
 function paginaAtual() {
-  const h = (location.hash || "").replace("#", "");
+  const h = (location.hash || "").replace("#", "").split("?")[0];
   if (PAGES.includes(h) && podeVer(h)) return h;
   return PAGES.find((p) => p !== "configuracoes" && podeVer(p)) || "conta";
+}
+/** Parâmetros depois do "?" no endereço (ex.: #chamados?id=abc&e=valpemec, vindo do link do e-mail). */
+function parametrosHash() {
+  const q = (location.hash || "").split("?")[1] || "";
+  return Object.fromEntries(new URLSearchParams(q));
 }
 function mostrarPagina() {
   const p = paginaAtual();
@@ -253,7 +274,7 @@ function mostrarPagina() {
   $("pageTitle").textContent = TITULOS[p];
   document.title = TITULOS[p] + " | Axia";
   if (p === "configuracoes") carregarConfiguracoes();
-  if (p === "chamados") chamados.entrar().catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
+  if (p === "chamados") chamados.entrar(parametrosHash()).catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
 }
 window.addEventListener("hashchange", () => { if (!$("view-app").hidden) mostrarPagina(); });
 
@@ -268,7 +289,7 @@ let unsubs = [];
 
 /* ---------- módulo de chamados (Etapa 2) ---------- */
 const chamados = criarChamados({
-  db, estado, el, $, setMsg, dataCurta, roboUrl: ROBO_URL,
+  db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
   fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, onSnapshot, query, where, orderBy, serverTimestamp, Timestamp, runTransaction, writeBatch }
 });
 let timerMetricas = null;
@@ -368,6 +389,8 @@ function entrarNoPortal() {
   $("acctPerfil").textContent = PAPEIS[u.papel] || "Usuário";
   $("acctPerfilAcesso").textContent = estado.gestor ? "Todos os módulos" : (estado.perfilAcesso ? estado.perfilAcesso.nome : "Padrão");
   $("acctUnidades").textContent = estado.unidades.length ? estado.unidades.map((x) => x.nome).join(", ") : "—";
+  $("acctAvisos").checked = u.avisosEmail !== false;
+  setMsg($("acctAvisosMsg"), "");
   $("navConfig").hidden = !estado.gestor;
   document.querySelectorAll(".p-nav[data-nav]").forEach((a) => {
     const p = a.getAttribute("data-nav");

@@ -114,6 +114,7 @@ function doPost(e) {
     var b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (b.acao === 'admin') return json_(adminAcao_(b));
     if (b.acao === 'anexo') return json_(anexoAcao_(b));
+    if (b.acao === 'notificar') return json_(notificarAcao_(b));
     var chave = PropertiesService.getScriptProperties().getProperty('CHAVE_TELEMETRIA');
     if (!chave || b.k !== chave) return json_({ ok: false, erro: 'chave' });
     var sistemaId = String(b.s || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 60);
@@ -318,12 +319,219 @@ function verificarUsuario_(idToken) {
   var email = u.email.toLowerCase();
   var perfil = fsGet_('usuarios/' + email);
   if (!perfil || perfil.ativo !== true) return null;
-  return { email: email, papel: perfil.papel || 'usuario', empresaId: perfil.empresaId || '' };
+  return { email: email, nome: perfil.nome || email, papel: perfil.papel || 'usuario', empresaId: perfil.empresaId || '' };
 }
 
 /** Rode uma vez no editor depois de atualizar o robô, para autorizar o acesso ao Google Drive (anexos). */
 function autorizarDrive() {
   Logger.log('Drive autorizado. Pasta de anexos: ' + pastaRaizAnexos_().getUrl());
+}
+
+/* ============================================================
+ * 5) E-mails dos chamados (Etapa 3)
+ *    Saem da conta dona do robô (contato@axiasuporte.com.br).
+ *    O portal só avisa "aconteceu tal evento no chamado X"; quem recebe é decidido aqui, lendo o chamado
+ *    no Firestore. Assim ninguém consegue usar o robô para mandar e-mail a quem não participa do chamado.
+ *    - novo / transferido: integrantes do departamento
+ *    - status / mensagem: o outro lado (solicitante <-> responsável; sem responsável, o departamento)
+ *    - prazo (gatilho de 15 min): faltando 2 h, avisa o responsável; vencido, avisa responsável e departamento
+ *    Cada usuário pode desligar os avisos em Minha conta (usuarios/{email}.avisosEmail = false).
+ * ============================================================ */
+
+var MAIL = {
+  remetente: 'Axia Suporte PME - Chamados',
+  conta: 'contato@axiasuporte.com.br',
+  portal: 'https://www.axiasuporte.com.br/portal/',
+  porUsuarioHora: 60,        // limite de avisos disparados por uma pessoa em 1 hora
+  mensagemMinutos: 10,       // no máximo 1 aviso de "nova mensagem" por chamado e destinatário nesse intervalo
+  avisoAntesHoras: 2,
+  janelaInicio: 7,           // alertas de prazo só entre 7h e 20h (Brasília)
+  janelaFim: 20
+};
+var CH_ABERTOS = ['novo', 'andamento', 'aguard_solicitante', 'aguard_responsavel'];
+var CH_STATUS = {
+  novo: 'Novo', andamento: 'Em andamento', aguard_solicitante: 'Aguardando solicitante',
+  aguard_responsavel: 'Aguardando responsável', resolvido: 'Resolvido', concluido: 'Concluído'
+};
+
+function notificarAcao_(b) {
+  var u = verificarUsuario_(String(b.idToken || ''));
+  if (!u) return { ok: false, erro: 'Faça login de novo no portal.' };
+  var empresaId = String(b.empresaId || '').replace(/[^a-z0-9_-]/gi, '');
+  var chamadoId = String(b.chamadoId || '').replace(/[^a-z0-9_-]/gi, '');
+  var evento = String(b.evento || '');
+  if (['novo', 'transferido', 'status', 'mensagem'].indexOf(evento) === -1) return { ok: false, erro: 'Evento inválido.' };
+  if (!empresaId || !chamadoId) return { ok: false, erro: 'Chamado inválido.' };
+  var caminho = 'empresas/' + empresaId + '/chamados/' + chamadoId;
+  var c = fsGet_(caminho);
+  if (!c) return { ok: false, erro: 'Chamado não encontrado.' };
+  var pode = u.papel === 'admin'
+    || (u.empresaId === empresaId && (u.papel === 'master' || (c.participantes || []).indexOf(u.email) !== -1));
+  if (!pode) return { ok: false, erro: 'Você não participa deste chamado.' };
+
+  var cache = CacheService.getScriptCache();
+  var kU = 'mailu:' + u.email;
+  var usados = Number(cache.get(kU) || 0);
+  if (usados >= MAIL.porUsuarioHora) return { ok: true, enviados: 0, limitado: true };
+  cache.put(kU, String(usados + 1), 3600);
+
+  var solic = (c.solicitante && c.solicitante.email) || '';
+  var resp = (c.responsavel && c.responsavel.email) || '';
+  var para;
+  if (evento === 'novo' || evento === 'transferido') para = integrantesDep_(empresaId, c.departamentoId);
+  else if (u.email === solic) para = resp ? [resp] : integrantesDep_(empresaId, c.departamentoId);
+  else para = [solic];
+  para = unicos_(para).filter(function (e) { return e && e !== u.email; });
+
+  if (evento === 'mensagem') {
+    para = para.filter(function (e) {
+      var k = 'mailc:' + chamadoId + ':' + e;
+      if (cache.get(k)) return false;
+      cache.put(k, '1', MAIL.mensagemMinutos * 60);
+      return true;
+    });
+  }
+  if (!para.length) return { ok: true, enviados: 0 };
+
+  var ultima = ultimaMensagem_(caminho);
+  var emp = fsGet_('empresas/' + empresaId) || {};
+  var titulos = {
+    novo: 'Novo chamado de ' + ((c.solicitante && c.solicitante.nome) || solic),
+    transferido: 'Chamado transferido para ' + (c.departamentoNome || 'o seu departamento'),
+    status: CH_STATUS[c.status] || 'Chamado atualizado',
+    mensagem: 'Nova mensagem de ' + u.nome
+  };
+  var linha = {
+    novo: 'Um chamado novo chegou na fila de ' + (c.departamentoNome || 'seu departamento') + '.',
+    transferido: 'Este chamado foi transferido e agora está na fila de ' + (c.departamentoNome || 'seu departamento') + '.',
+    status: ultima ? ultima.texto : 'A situação do chamado mudou.',
+    mensagem: u.nome + ' escreveu no chamado.'
+  };
+  var trecho = (evento === 'mensagem' || evento === 'novo') && ultima ? ultima.texto : '';
+  var n = enviarAviso_(para, empresaId, chamadoId, c, emp.nome || empresaId, titulos[evento], linha[evento], trecho);
+  return { ok: true, enviados: n };
+}
+
+/** Gatilho de 15 em 15 minutos: avisa prazos perto de vencer e vencidos (uma vez por prazo). */
+function verificarPrazos() {
+  var hora = Number(Utilities.formatDate(new Date(), MON.fuso, 'H'));
+  if (hora < MAIL.janelaInicio || hora >= MAIL.janelaFim) return;
+  var agora = Date.now();
+  fsList_('empresas').forEach(function (emp) {
+    var lista = fsQuery_('empresas/' + emp._id, {
+      from: [{ collectionId: 'chamados' }],
+      where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'IN',
+        value: { arrayValue: { values: CH_ABERTOS.map(function (s) { return { stringValue: s }; }) } } } }
+    });
+    lista.forEach(function (c) {
+      if (!c.prazoEm) return;
+      var p = new Date(c.prazoEm).getTime();
+      var al = c.alertas || {};
+      if (al.prazo !== c.prazoEm) al = { prazo: c.prazoEm };   // prazo mudou: alertas recomeçam
+      var tipo = null;
+      if (p < agora && !al.vencido) tipo = 'vencido';
+      else if (p >= agora && p - agora <= MAIL.avisoAntesHoras * 3600000 && !al.vence) tipo = 'vence';
+      if (!tipo) return;
+      al.vence = true;
+      if (tipo === 'vencido') al.vencido = true;
+      fsSet_('empresas/' + emp._id + '/chamados/' + c._id, { alertas: al }, true);
+
+      var resp = (c.responsavel && c.responsavel.email) || '';
+      var dep = integrantesDep_(emp._id, c.departamentoId);
+      var para = tipo === 'vence' ? (resp ? [resp] : dep) : [resp].concat(dep);
+      para = unicos_(para).filter(Boolean);
+      if (!para.length) return;
+      var quando = Utilities.formatDate(new Date(p), MON.fuso, 'dd/MM HH:mm');
+      enviarAviso_(para, emp._id, c._id, c, emp.nome || emp._id,
+        tipo === 'vence' ? 'Prazo vence às ' + quando : 'Prazo vencido',
+        tipo === 'vence'
+          ? 'O prazo deste chamado vence em menos de ' + MAIL.avisoAntesHoras + ' horas (' + quando + ').'
+          : 'O prazo deste chamado venceu em ' + quando + ' e ele ainda está em aberto.' + (resp ? '' : ' Ninguém assumiu ainda.'),
+        '');
+    });
+  });
+}
+
+/** Envia o aviso a quem está ativo e não desligou os avisos. Devolve quantos e-mails saíram. */
+function enviarAviso_(para, empresaId, chamadoId, c, empresaNome, titulo, linha, trecho) {
+  var link = MAIL.portal + '#chamados?id=' + encodeURIComponent(chamadoId) + '&e=' + encodeURIComponent(empresaId);
+  var prazo = c.prazoEm ? Utilities.formatDate(new Date(c.prazoEm), MON.fuso, 'dd/MM/yyyy HH:mm') : 'Sem prazo';
+  var linhaTab = function (t, v) {
+    return v ? '<tr><td style="padding:3px 12px 3px 0;color:#5B6B7B">' + esc_(t) + '</td><td style="padding:3px 0">' + esc_(v) + '</td></tr>' : '';
+  };
+  var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#0A1C2E;font-size:14px;line-height:1.5">'
+    + '<p style="margin:0;color:#5B6B7B;font-size:12px">' + esc_(empresaNome) + ' · Chamado #' + esc_(c.numero) + '</p>'
+    + '<h2 style="font-size:18px;margin:4px 0 4px">' + esc_(c.titulo) + '</h2>'
+    + '<p style="margin:0 0 12px;font-weight:bold">' + esc_(titulo) + '</p>'
+    + '<p style="margin:0 0 12px">' + esc_(linha) + '</p>'
+    + (trecho ? '<blockquote style="margin:0 0 12px;padding:8px 12px;border-left:3px solid #2BC4C4;background:#F2F7F9;white-space:pre-wrap">' + esc_(String(trecho).slice(0, 600)) + (String(trecho).length > 600 ? '…' : '') + '</blockquote>' : '')
+    + '<table style="border-collapse:collapse;font-size:13px;margin:0 0 16px">'
+    + linhaTab('Situação', CH_STATUS[c.status] || c.status)
+    + linhaTab('Departamento', c.departamentoNome)
+    + linhaTab('Assunto', [c.categoria, c.assunto].filter(Boolean).join(' › '))
+    + linhaTab('Unidade', c.unidadeNome)
+    + linhaTab('Solicitante', c.solicitante && c.solicitante.nome)
+    + linhaTab('Responsável', c.responsavel ? c.responsavel.nome : 'Na fila do departamento')
+    + linhaTab('Prazo', prazo)
+    + '</table>'
+    + '<p style="margin:0 0 20px"><a href="' + link + '" style="display:inline-block;background:#2BC4C4;color:#0A1C2E;padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Abrir o chamado</a></p>'
+    + '<p style="margin:0;color:#8A97A5;font-size:11px">Aviso automático da Área do cliente Axia. Para não receber mais, desmarque "Receber avisos de chamados por e-mail" em Minha conta.</p>'
+    + '</div>';
+  var assunto = '[Chamado #' + c.numero + '] ' + titulo + ': ' + String(c.titulo || '').slice(0, 80);
+  var enviados = 0;
+  para.forEach(function (email) {
+    var perfil = fsGet_('usuarios/' + email);
+    if (!perfil || perfil.ativo !== true || perfil.avisosEmail === false) return;
+    try {
+      MailApp.sendEmail({ to: email, subject: assunto, htmlBody: html, name: MAIL.remetente, noReply: true });
+      enviados++;
+    } catch (e) {
+      Logger.log('Falha ao enviar para ' + email + ': ' + e.message);
+    }
+  });
+  return enviados;
+}
+
+function integrantesDep_(empresaId, depId) {
+  if (!depId) return [];
+  var d = fsGet_('empresas/' + empresaId + '/departamentos/' + String(depId).replace(/[^a-z0-9_-]/gi, ''));
+  return (d && d.integrantes) || [];
+}
+
+function ultimaMensagem_(caminhoChamado) {
+  var r = fsQuery_(caminhoChamado, {
+    from: [{ collectionId: 'mensagens' }],
+    orderBy: [{ field: { fieldPath: 'quando' }, direction: 'DESCENDING' }],
+    limit: 1
+  });
+  return r[0] || null;
+}
+
+function unicos_(lista) {
+  var visto = {};
+  return (lista || []).filter(function (x) { if (!x || visto[x]) return false; visto[x] = true; return true; });
+}
+
+function esc_(t) {
+  return String(t === undefined || t === null ? '' : t)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/**
+ * Rode UMA vez no editor, ANTES de publicar a nova versão do robô:
+ * autoriza o envio de e-mails, cria o gatilho de prazos (15 em 15 min) e manda um e-mail de teste para a conta.
+ */
+function instalarAlertasEmail() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'verificarPrazos') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('verificarPrazos').timeBased().everyMinutes(15).create();
+  MailApp.sendEmail({
+    to: MAIL.conta, name: MAIL.remetente, noReply: true,
+    subject: 'Axia Portal: avisos de chamados por e-mail ativados',
+    htmlBody: '<p>Os avisos de chamados da Área do cliente Axia estão ativos. Este é só um teste.</p>'
+  });
+  Logger.log('Pronto. Gatilho de prazos criado. E-mails restantes hoje: ' + MailApp.getRemainingDailyQuota());
 }
 
 function buscarConta_(email) {
@@ -403,6 +611,20 @@ function fsList_(colecao) {
     token = j.nextPageToken || '';
   } while (token);
   return out;
+}
+
+/** Consulta (runQuery) numa subcoleção de "pai" (ex.: 'empresas/x'). Devolve objetos com _id. */
+function fsQuery_(pai, consulta) {
+  var r = UrlFetchApp.fetch(fsBase_() + '/' + pai + ':runQuery', {
+    method: 'post', contentType: 'application/json', headers: fsHeaders_(), muteHttpExceptions: true,
+    payload: JSON.stringify({ structuredQuery: consulta })
+  });
+  if (r.getResponseCode() !== 200) { Logger.log('runQuery ' + pai + ': ' + r.getContentText().slice(0, 300)); return []; }
+  return JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) {
+    var o = de_({ mapValue: { fields: x.document.fields || {} } });
+    o._id = decodeURIComponent(x.document.name.split('/').pop());
+    return o;
+  });
 }
 
 function fsGet_(caminho) {
