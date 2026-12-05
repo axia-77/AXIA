@@ -393,7 +393,10 @@ function renderPainel() {
   sistemas.forEach((s) => {
     const st = status[s.id];
     const mHoje = metricas[s.id + "_" + hoje] || {};
-    const temTelemetria = Object.keys(mHoje.usuarios || {}).length > 0 || soma(mHoje.acessos) > 0 || (st && st.online > 0);
+    // Telemetria instalada: marcada no catálogo (telemetria: true/false), ou sistema Apps Script sem marcação
+    // (padrão da Axia), ou uso registrado nas últimas 24 h. Sem uso hoje mostra 0, não "sem telemetria".
+    const uso24h = Object.keys(metricas).some((k) => k.startsWith(s.id + "_") && (Object.keys(metricas[k].usuarios || {}).length > 0 || soma(metricas[k].acessos) > 0));
+    const temTelemetria = s.telemetria === true || (s.telemetria !== false && s.plataforma === "Apps Script") || uso24h || (st && st.online > 0);
 
     let checks = 0, ups = 0;
     const barras = horas.map(({ dia, hora }) => {
