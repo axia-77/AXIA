@@ -80,6 +80,8 @@ Arquivos em `_portal/monitor/` (`Codigo.gs` e `appsscript.json`).
    Ele cria o gatilho `verificarPrazos` (15 em 15 min, só das 7h às 20h) e manda um e-mail de teste para contato@.
 7. Comunicados (Etapa 5): sem permissão nova. Os anexos ficam em "Axia Portal - Anexos de chamados/<empresa>/comunicados/<id>"
    e o e-mail sai pelo evento `comunicado` (uma vez por comunicado, campo `avisadoEm`).
+9. Alertas no celular: executar `autorizarAlertas` uma vez (permissão do Firebase Cloud Messaging) ANTES de publicar a versão.
+   A chave pública (VAPID) está em portal/portal.js; foi gerada no Console do Firebase > Configurações > Cloud Messaging.
 8. Checklist (Etapa 6): sem permissão nova. As fotos ficam em "Axia Portal - Anexos de chamados/<empresa>/checklists/<id>".
 
 Sempre que um escopo novo entrar no `appsscript.json`, rode a função de autorização no editor ANTES de publicar

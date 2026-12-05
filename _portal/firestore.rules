@@ -3,7 +3,8 @@ rules_version = '2';
 // Regras do Firestore da Área do cliente Axia (projeto axia-portal).
 // Coleções:
 //   usuarios/{email em minúsculas} -> { nome, empresaId, papel: "admin" | "master" | "usuario", ativo,
-//                                       sistemas: [ids], unidades: [ids], perfilId, trocarSenha, ultimoAcesso }
+//                                       sistemas: [ids], unidades: [ids], perfilId, modulos: [ids], trocarSenha,
+//                                       ultimoAcesso, avisosEmail, pushTokens: [tokens] }
 //   empresas/{empresaId}           -> { nome, chamadosUrl? }
 //     /unidades/{id}               -> { nome, tipo, cnpj, cidade, uf, situacao, email, telefone }
 //     /perfis/{id}                 -> { nome, tipo, modulos: [ids] }
@@ -71,10 +72,13 @@ service cloud.firestore {
     }
 
     // Dados que um master pode gravar num usuário da própria empresa.
+    // Módulos: master com liberação individual (lista "modulos") só repassa o que tem e não cria acesso sem lista.
     function masterPodeGravar(dados) {
       return dados.get('empresaId', '') == myEmpresa()
         && dados.get('papel', '') in ['master', 'usuario']
-        && dados.get('sistemas', []).hasOnly(mySistemas());
+        && dados.get('sistemas', []).hasOnly(mySistemas())
+        && (me().get('modulos', []).size() == 0
+            || (dados.get('modulos', []).size() > 0 && dados.get('modulos', []).hasOnly(me().get('modulos', []))));
     }
 
     function comPublicado(empresaId, comId) {
@@ -95,9 +99,11 @@ service cloud.firestore {
             && resource.data.get('empresaId', '') == myEmpresa()
             && resource.data.get('papel', '') != 'admin'
             && masterPodeGravar(request.resource.data))
-        // O próprio usuário só pode marcar que já trocou a senha, registrar o último acesso e ligar/desligar os avisos por e-mail.
+        // O próprio usuário só pode marcar que já trocou a senha, registrar o último acesso, ligar/desligar os avisos
+        // por e-mail e guardar os aparelhos que recebem alertas (pushTokens, até 8).
         || (signedIn() && userEmail == myEmail()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trocarSenha', 'ultimoAcesso', 'avisosEmail'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trocarSenha', 'ultimoAcesso', 'avisosEmail', 'pushTokens'])
+            && request.resource.data.get('pushTokens', []).size() <= 8
             && request.resource.data.get('trocarSenha', false) == false);
       allow delete: if isAdmin();
     }

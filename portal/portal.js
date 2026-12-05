@@ -15,9 +15,9 @@
 // e só os sistemas listados em usuarios/{email}.sistemas.
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
-import { criarChamados } from "./chamados.js?v=20261205k";
-import { criarComunicados } from "./comunicados.js?v=20261205k";
-import { criarChecklist } from "./checklist.js?v=20261205k";
+import { criarChamados } from "./chamados.js?v=20261205m";
+import { criarComunicados } from "./comunicados.js?v=20261205m";
+import { criarChecklist } from "./checklist.js?v=20261205m";
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
@@ -33,8 +33,17 @@ const MODULOS = [
   { id: "sistemas", nome: "Meus sistemas", pronto: true },
   { id: "chamados", nome: "Chamados", pronto: true },
   { id: "comunicados", nome: "Comunicados", pronto: true },
-  { id: "checklist", nome: "Checklist", pronto: true }
+  { id: "checklist", nome: "Checklist", pronto: true },
+  { id: "configuracoes", nome: "Configurações (só master)", pronto: true, gestor: true }
 ];
+const SUBTITULOS = {
+  painel: "Disponibilidade e uso dos sistemas", sistemas: "Os sistemas liberados para você",
+  chamados: "Abra, acompanhe e atenda chamados", comunicados: "Avisos da empresa para as equipes",
+  checklist: "Inspeções, notas e planos de ação", configuracoes: "Acessos, unidades, perfis e chamados",
+  conta: "Seus dados, senha e alertas"
+};
+// Chave pública de notificações (Firebase Cloud Messaging > Certificados push da Web). Pode ficar no site.
+const VAPID = "BJmmMbcjvjtDh0E9jg8UPRvEP7CGQeuEYkF41SU9wdNmnsBqWkix9S20vlEG7rNaAyiRd_iTDyYwLL1vJ_qOd9M";
 const MODULOS_PADRAO = ["painel", "sistemas", "chamados", "comunicados", "checklist"]; // usuário sem perfil de acesso
 const TIPOS_UNIDADE = { matriz: "Matriz", loja: "Loja / filial" };
 const SITUACOES = { ativa: "Ativa", implantacao: "Em implantação", desligada: "Desligada" };
@@ -280,6 +289,86 @@ $("bnAppFechar").addEventListener("click", () => {
 });
 atualizarApp();
 
+/* ---------- alertas no celular (notificações) ---------- */
+const alertasSuportados = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+async function tokenDoAparelho(pedir) {
+  if (!alertasSuportados()) throw new Error(ehIOS && !appInstalado() ? "No iPhone, instale o app (Compartilhar → Adicionar à Tela de Início) e ative os alertas por ele." : "Este navegador não recebe alertas.");
+  let perm = Notification.permission;
+  if (perm !== "granted" && pedir) perm = await Notification.requestPermission();
+  if (perm !== "granted") throw new Error(perm === "denied" ? "Os alertas estão bloqueados para este site nas configurações do navegador." : "Permissão não concedida.");
+  const reg = await navigator.serviceWorker.register("/portal/sw.js", { scope: "/portal/" });
+  await navigator.serviceWorker.ready;
+  const fm = await import(SDK + "firebase-messaging.js");
+  if (!(await fm.isSupported())) throw new Error("Este navegador não recebe alertas.");
+  return fm.getToken(fm.getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
+}
+async function guardarToken(token) {
+  const atuais = Array.isArray(estado.perfil.pushTokens) ? estado.perfil.pushTokens : [];
+  if (atuais.includes(token)) return;
+  const novos = [token].concat(atuais).slice(0, 8);
+  await updateDoc(doc(db, "usuarios", estado.email), { pushTokens: novos });
+  estado.perfil.pushTokens = novos;
+}
+function atualizarAlertasUI() {
+  const ok = alertasSuportados() && Notification.permission === "granted" && store("axia-push") === "1";
+  $("acctPushStatus").textContent = ok ? "Alertas ativos neste aparelho." : "Receba um aviso no celular ou no computador quando chegar chamado para você ou para o seu departamento.";
+  $("btnAlertas").textContent = ok ? "Testar alertas" : "Ativar alertas neste aparelho";
+}
+async function prepararAlertas() {
+  atualizarAlertasUI();
+  // Renova em silêncio o registro do aparelho que já tinha ativado.
+  if (alertasSuportados() && Notification.permission === "granted" && store("axia-push") === "1") {
+    tokenDoAparelho(false).then(guardarToken).catch(() => {});
+  }
+}
+$("btnAlertas").addEventListener("click", async () => {
+  const b = $("btnAlertas"), msg = $("acctPushMsg");
+  b.disabled = true;
+  try {
+    const token = await tokenDoAparelho(true);
+    await guardarToken(token);
+    store("axia-push", "1");
+    const reg = await navigator.serviceWorker.ready;
+    reg.showNotification("Alertas da Axia ativos", { body: "Você vai receber aqui os avisos de chamados.", icon: "/portal/icone-192.png", badge: "/portal/icone-192.png", tag: "axia-teste" });
+    setMsg(msg, "Pronto. Os alertas chegam neste aparelho mesmo com o portal fechado.");
+  } catch (err) {
+    setMsg(msg, err.message || String(err), true);
+  } finally {
+    b.disabled = false;
+    atualizarAlertasUI();
+  }
+});
+
+/* ---------- cabeçalho: relógio, menu do usuário e menu lateral compacto ---------- */
+const DIAS_SEMANA = ["DOMINGO", "SEGUNDA-FEIRA", "TERÇA-FEIRA", "QUARTA-FEIRA", "QUINTA-FEIRA", "SEXTA-FEIRA", "SÁBADO"];
+const MESES = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
+function tique() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: FUSO, weekday: "short", year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date()).map((x) => [x.type, x.value]));
+  const dia = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday);
+  const h = Number(p.hour);
+  $("rlDia").textContent = DIAS_SEMANA[dia] || "";
+  $("rlData").textContent = String(p.day).padStart(2, "0") + " DE " + MESES[Number(p.month) - 1] + " DE " + p.year;
+  $("rlHora").textContent = p.hour + ":" + p.minute + ":" + p.second;
+  $("rlSaud").textContent = h < 5 ? "BOA NOITE" : h < 12 ? "BOM DIA" : h < 18 ? "BOA TARDE" : "BOA NOITE";
+}
+tique();
+setInterval(tique, 1000);
+$("tuBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const m = $("tuMenu");
+  m.hidden = !m.hidden;
+  $("tuBtn").setAttribute("aria-expanded", String(!m.hidden));
+});
+document.addEventListener("click", (e) => { if (!$("tuMenu").hidden && !$("tuMenu").contains(e.target)) { $("tuMenu").hidden = true; $("tuBtn").setAttribute("aria-expanded", "false"); } });
+$("tuMenu").addEventListener("click", (e) => { if (e.target.closest("a,button")) $("tuMenu").hidden = true; });
+$("tuTema").addEventListener("click", () => $("themeBtn").click());
+if (store("axia-side") === "compacta") document.body.classList.add("side-compacta");
+$("btnSide").addEventListener("click", () => {
+  const c = document.body.classList.toggle("side-compacta");
+  store("axia-side", c ? "compacta" : null);
+});
+
 /* ---------- primeiro acesso: nova senha ---------- */
 $("formNovaSenha").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -302,7 +391,7 @@ $("formNovaSenha").addEventListener("submit", async (e) => {
  * ============================================================ */
 function podeVer(p) {
   if (p === "conta") return true;
-  if (p === "configuracoes") return estado.gestor;
+  if (p === "configuracoes") return estado.gestor && (estado.admin || estado.modulos.has("configuracoes"));
   return estado.modulos.has(p);
 }
 function paginaAtual() {
@@ -320,6 +409,8 @@ function mostrarPagina() {
   document.querySelectorAll(".p-page").forEach((s) => { s.hidden = s.getAttribute("data-page") !== p; });
   document.querySelectorAll(".p-nav").forEach((a) => a.classList.toggle("on", a.getAttribute("data-nav") === p));
   $("pageTitle").textContent = TITULOS[p];
+  $("pageSub").textContent = SUBTITULOS[p] || "";
+  $("pageCrumb").textContent = ((estado.empresa && estado.empresa.nome) || "Portal") + " / " + TITULOS[p];
   document.title = TITULOS[p] + " | Axia";
   if (p === "configuracoes") carregarConfiguracoes();
   if (p === "checklist") checklist.entrar(parametrosHash()).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
@@ -405,7 +496,12 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 
-/** Módulos liberados: administrador e master veem tudo; usuário vê os do perfil de acesso (ou o padrão). */
+/**
+ * Módulos liberados:
+ *  - administrador Axia: tudo;
+ *  - lista "modulos" gravada no usuário (liberação individual): vale para master e usuário, por cima do perfil;
+ *  - sem lista: master vê tudo; usuário vê os do perfil de acesso (ou o padrão).
+ */
 async function carregarPermissoes(u) {
   estado.perfilAcesso = null;
   estado.unidades = [];
@@ -413,7 +509,9 @@ async function carregarPermissoes(u) {
     const pSnap = await getDoc(doc(db, "empresas", u.empresaId, "perfis", u.perfilId)).catch(() => null);
     if (pSnap && pSnap.exists()) estado.perfilAcesso = Object.assign({ id: pSnap.id }, pSnap.data());
   }
-  if (estado.gestor) estado.modulos = new Set(MODULOS.map((m) => m.id));
+  if (estado.admin) estado.modulos = new Set(MODULOS.map((m) => m.id));
+  else if (Array.isArray(u.modulos) && u.modulos.length) estado.modulos = new Set(u.modulos);
+  else if (estado.gestor) estado.modulos = new Set(MODULOS.map((m) => m.id));
   else if (estado.perfilAcesso) estado.modulos = new Set(estado.perfilAcesso.modulos || []);
   else estado.modulos = new Set(MODULOS_PADRAO);
   const ids = Array.isArray(u.unidades) ? u.unidades.slice(0, 30) : [];
@@ -448,16 +546,30 @@ function entrarNoPortal() {
   $("acctEmail").textContent = email;
   $("acctCompany").textContent = emp.nome || "—";
   $("acctPerfil").textContent = PAPEIS[u.papel] || "Usuário";
-  $("acctPerfilAcesso").textContent = estado.gestor ? "Todos os módulos" : (estado.perfilAcesso ? estado.perfilAcesso.nome : "Padrão");
+  $("acctPerfilAcesso").textContent = Array.isArray(u.modulos) && u.modulos.length && !estado.admin
+    ? "Liberação individual: " + u.modulos.map((m) => (MODULOS.find((x) => x.id === m) || { nome: m }).nome).join(", ")
+    : estado.gestor ? "Todos os módulos" : (estado.perfilAcesso ? estado.perfilAcesso.nome : "Padrão");
   $("acctUnidades").textContent = estado.unidades.length ? estado.unidades.map((x) => x.nome).join(", ") : "—";
   $("acctAvisos").checked = u.avisosEmail !== false;
   setMsg($("acctAvisosMsg"), "");
-  $("navConfig").hidden = !estado.gestor;
+  $("navConfig").hidden = !podeVer("configuracoes");
+  $("sideLabel").textContent = estado.admin ? "PORTAL DE GESTÃO" : "PORTAL DO CLIENTE";
+  // Cabeçalho: iniciais, nome e e-mail
+  const partes = nome.trim().split(/\s+/);
+  $("tuAvatar").textContent = ((partes[0] || "?")[0] + (partes.length > 1 ? partes[partes.length - 1][0] : (partes[0] || "?")[1] || "")).toUpperCase();
+  $("tuNome").textContent = partes[0] || nome;
+  $("tuEmail").textContent = email;
   document.querySelectorAll(".p-nav[data-nav]").forEach((a) => {
     const p = a.getAttribute("data-nav");
     if (p !== "configuracoes") a.hidden = !podeVer(p);
   });
   $("btnTicket").hidden = !podeVer("chamados");
+  // Separadores do menu somem quando o grupo inteiro está escondido.
+  document.querySelectorAll(".p-side-sep").forEach((sep) => {
+    const grupo = (sep.getAttribute("data-grupo") || "").split(",");
+    sep.hidden = !grupo.some((g) => { const a = document.querySelector('.p-nav[data-nav="' + g + '"]'); return a && !a.hidden; });
+  });
+  prepararAlertas();
 
 
   show("view-app");
@@ -865,7 +977,7 @@ function renderUnidades() {
     bEditar.addEventListener("click", () => abrirUnidade(un));
     const sit = un.situacao || "ativa";
     tb.appendChild(el("tr", { class: sit === "desligada" ? "off" : "" }, [
-      el("td", {}, [el("b", { text: un.nome }), un.email ? el("span", { class: "muted small td-sub", text: un.email }) : null]),
+      el("td", {}, [el("b", { text: un.nome }), un.razaoSocial ? el("span", { class: "muted small td-sub", text: un.razaoSocial }) : null, un.email ? el("span", { class: "muted small td-sub", text: un.email }) : null]),
       el("td", { text: TIPOS_UNIDADE[un.tipo] || "—" }),
       el("td", { class: "small mono", text: un.cnpj || "—" }),
       el("td", { text: un.cidade ? un.cidade + (un.uf ? "/" + un.uf : "") : "—" }),
@@ -890,6 +1002,7 @@ function abrirUnidade(un) {
   $("unTipo").value = un ? un.tipo || "loja" : (ctx().unidades.some((x) => x.tipo === "matriz") ? "loja" : "matriz");
   $("unSituacao").value = un ? un.situacao || "ativa" : "ativa";
   $("unCnpj").value = un ? un.cnpj || "" : "";
+  $("unRazao").value = un ? un.razaoSocial || "" : "";
   $("unTelefone").value = un ? un.telefone || "" : "";
   $("unCidade").value = un ? un.cidade || "" : "";
   $("unUf").value = un ? un.uf || "" : "";
@@ -910,6 +1023,7 @@ $("formUnidade").addEventListener("submit", async (e) => {
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg(msg, "E-mail da unidade inválido.", true);
   const dados = {
     nome, tipo: $("unTipo").value, situacao: $("unSituacao").value, cnpj: formatarCnpj($("unCnpj").value),
+    razaoSocial: $("unRazao").value.trim(),
     telefone: $("unTelefone").value.trim(), cidade: $("unCidade").value.trim(), uf, email, atualizadoEm: serverTimestamp()
   };
   $("btnSalvarUnidade").disabled = true;
@@ -1127,10 +1241,27 @@ async function preencherUnidadesEPerfis(empresaId, unidadesMarcadas, perfilId, p
   selP.disabled = gestorPapel;
 }
 
+/** Liberação individual de módulos. Vazio = segue o papel / perfil de acesso. O master só libera o que ele tem. */
+function preencherModulos(marcados, papel) {
+  const box = $("uModulos");
+  box.textContent = "";
+  const individual = Array.isArray(marcados) && marcados.length > 0;
+  $("uModulosInd").checked = individual;
+  const disponiveis = MODULOS.filter((m) => (estado.admin || estado.modulos.has(m.id)) && (!m.gestor || papel === "master" || papel === "admin"));
+  disponiveis.forEach((m) => {
+    const cb = el("input", { type: "checkbox", value: m.id, checked: individual ? marcados.includes(m.id) : true });
+    box.appendChild(el("label", { class: "f-check" }, [cb, " " + m.nome]));
+  });
+  box.hidden = !individual;
+  $("boxModulos").hidden = papel === "admin";
+}
+$("uModulosInd").addEventListener("change", () => { $("uModulos").hidden = !$("uModulosInd").checked; });
+
 function lerMarcados(box) { return [...box.querySelectorAll("input:checked")].map((i) => i.value); }
 
 $("uPapel").addEventListener("change", () => {
   preencherSistemas(lerMarcados($("uSistemas")), $("uPapel").value);
+  preencherModulos($("uModulosInd").checked ? lerMarcados($("uModulos")) : [], $("uPapel").value);
   preencherUnidadesEPerfis($("uEmpresa").value, lerMarcados($("uUnidades")), $("uPerfil").value, $("uPapel").value);
 });
 $("uEmpresa").addEventListener("change", () => {
@@ -1155,6 +1286,7 @@ function abrirUsuario(u) {
   $("uTrocar").checked = u ? !!u.trocarSenha : true;
   $("uAtivo").checked = u ? u.ativo !== false : true;
   preencherSistemas(u ? u.sistemas : [], $("uPapel").value);
+  preencherModulos(u ? u.modulos : (estado.admin ? [] : [...estado.modulos].filter((m) => m !== "configuracoes")), $("uPapel").value);
   preencherUnidadesEPerfis(empresaPadrao, u ? u.unidades : [], u ? u.perfilId : "", $("uPapel").value);
   setMsg($("dlgUsuarioMsg"), "");
   $("dlgUsuario").showModal();
@@ -1172,7 +1304,13 @@ $("formUsuario").addEventListener("submit", async (e) => {
   const sistemas = papel === "admin" ? [] : lerMarcados($("uSistemas"));
   const unidades = lerMarcados($("uUnidades"));
   const perfilId = papel === "usuario" ? $("uPerfil").value : "";
+  const modulos = papel !== "admin" && $("uModulosInd").checked ? lerMarcados($("uModulos")) : [];
   const msg = $("dlgUsuarioMsg");
+  if (papel !== "admin" && $("uModulosInd").checked && !modulos.length) return setMsg(msg, "Marque pelo menos um módulo na liberação individual.", true);
+  // Master com liberação individual não pode criar acesso "sem limite" (vazio = tudo para um master).
+  if (!estado.admin && !modulos.length && Array.isArray(estado.perfil.modulos) && estado.perfil.modulos.length) {
+    return setMsg(msg, "Marque a liberação individual de módulos: o seu acesso também é limitado.", true);
+  }
   if (!nome) return setMsg(msg, "Informe o nome do usuário.", true);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg(msg, "Informe um e-mail válido.", true);
   if (!empresaId) return setMsg(msg, "Escolha a empresa.", true);
@@ -1192,7 +1330,7 @@ $("formUsuario").addEventListener("submit", async (e) => {
     } else if ((editando.ativo !== false) !== ativo) {
       await chamarRobo({ op: "ativo", email, ativo });
     }
-    const dados = { nome, empresaId, papel, sistemas, unidades, perfilId, ativo, trocarSenha: $("uTrocar").checked, atualizadoEm: serverTimestamp() };
+    const dados = { nome, empresaId, papel, sistemas, unidades, perfilId, modulos, ativo, trocarSenha: $("uTrocar").checked, atualizadoEm: serverTimestamp() };
     if (!editando) dados.criadoEm = serverTimestamp();
     await setDoc(doc(db, "usuarios", email), dados, { merge: true });
     $("dlgUsuario").close();

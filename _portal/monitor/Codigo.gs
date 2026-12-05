@@ -524,9 +524,13 @@ function enviarAviso_(para, empresaId, chamadoId, c, empresaNome, titulo, linha,
     + '</div>';
   var assunto = '[Chamado #' + c.numero + '] ' + titulo + ': ' + String(c.titulo || '').slice(0, 80);
   var enviados = 0;
+  var linkPush = '/portal/#chamados?id=' + encodeURIComponent(chamadoId) + '&e=' + encodeURIComponent(empresaId);
   para.forEach(function (email) {
     var perfil = fsGet_('usuarios/' + email);
-    if (!perfil || perfil.ativo !== true || perfil.avisosEmail === false) return;
+    if (!perfil || perfil.ativo !== true) return;
+    // Alerta no aparelho (quem ativou em Minha conta)
+    enviarPush_(email, perfil, '#' + c.numero + ' ' + titulo, String(c.titulo || '').slice(0, 120), linkPush, 'ch-' + chamadoId);
+    if (perfil.avisosEmail === false) return;
     try {
       MailApp.sendEmail({ to: email, subject: assunto, htmlBody: html, name: MAIL.remetente, noReply: true });
       enviados++;
@@ -558,6 +562,12 @@ function avisarComunicado_(u, b) {
     where: { fieldFilter: { field: { fieldPath: 'empresaId' }, op: 'EQUAL', value: { stringValue: empresaId } } }
   });
   var alvo = com.publico === 'todos' ? null : (com.destinatarios || []);
+  usuarios.forEach(function (p) {
+    if (p.ativo === true && p._id !== u.email && (!alvo || alvo.indexOf(p._id) !== -1)) {
+      enviarPush_(p._id, p, 'Comunicado: ' + String(com.titulo || '').slice(0, 80), String(com.texto || '').slice(0, 140),
+        '/portal/#comunicados?id=' + encodeURIComponent(comId) + '&e=' + encodeURIComponent(empresaId), 'com-' + comId);
+    }
+  });
   var para = usuarios.filter(function (p) {
     return p.ativo === true && p.avisosEmail !== false && p._id !== u.email && (!alvo || alvo.indexOf(p._id) !== -1);
   }).map(function (p) { return p._id; });
@@ -581,6 +591,47 @@ function avisarComunicado_(u, b) {
     catch (e) { Logger.log('Falha ao enviar comunicado para ' + email + ': ' + e.message); }
   });
   return { ok: true, enviados: enviados };
+}
+
+/**
+ * Alerta no aparelho pelo Firebase Cloud Messaging (API v1), para cada aparelho que a pessoa ativou.
+ * Mensagem só de dados: o service worker do portal monta a notificação. Aparelhos que não existem mais saem da lista.
+ */
+function enviarPush_(email, perfil, titulo, corpo, link, tag) {
+  var tokens = (perfil && perfil.pushTokens || []).slice(0, 8);
+  if (!tokens.length) return 0;
+  var url = 'https://fcm.googleapis.com/v1/projects/' + MON.projectId + '/messages:send';
+  var validos = [], n = 0;
+  tokens.forEach(function (t) {
+    var r;
+    try {
+      r = UrlFetchApp.fetch(url, {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+        payload: JSON.stringify({ message: { token: t,
+          data: { titulo: String(titulo || ''), corpo: String(corpo || ''), link: String(link || '/portal/'), tag: String(tag || '') },
+          webpush: { headers: { Urgency: 'high', TTL: '86400' } } } })
+      });
+    } catch (e) { validos.push(t); return; }
+    var cod = r.getResponseCode();
+    if (cod === 200) { n++; validos.push(t); return; }
+    var txt = r.getContentText();
+    if (cod === 404 || /UNREGISTERED|registration-token-not-registered|INVALID_ARGUMENT/.test(txt)) return; // aparelho saiu
+    Logger.log('Push ' + email + ' ' + cod + ': ' + txt.slice(0, 200));
+    validos.push(t);
+  });
+  if (validos.length !== tokens.length) fsSet_('usuarios/' + email, { pushTokens: validos }, true);
+  return n;
+}
+
+/** Rode uma vez no editor, ANTES de publicar a versão com alertas: autoriza o envio de notificações (Firebase Cloud Messaging). */
+function autorizarAlertas() {
+  var r = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + MON.projectId + '/messages:send', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    payload: JSON.stringify({ validate_only: true, message: { topic: 'teste', data: { teste: '1' } } })
+  });
+  Logger.log('Alertas autorizados. Teste do Firebase Cloud Messaging: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
 }
 
 function integrantesDep_(empresaId, depId) {

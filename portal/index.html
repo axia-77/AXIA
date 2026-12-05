@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261205k">
+<link rel="stylesheet" href="/assets/portal.css?v=20261205m">
 </head>
 <body class="portal">
 
@@ -110,12 +110,14 @@
         <span class="logo-sub" style="font-size:7px;color:#2BC4C4">SUPORTE PME</span>
       </span>
     </a>
-    <span class="p-side-label">PORTAL DO CLIENTE</span>
+    <span class="p-side-label" id="sideLabel">PORTAL DO CLIENTE</span>
     <a href="#painel" class="p-nav" data-nav="painel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg><span class="nav-t" data-curto="Painel">Painel de monitoramento</span></a>
     <a href="#sistemas" class="p-nav" data-nav="sistemas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="nav-t" data-curto="Sistemas">Meus sistemas</span></a>
+    <span class="p-side-sep" data-grupo="chamados,comunicados,checklist">ATENDIMENTO</span>
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
     <a href="#comunicados" class="p-nav" data-nav="comunicados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8.5a4 4 0 010 7M18.5 6a7.5 7.5 0 010 12"/></svg><span class="nav-t" data-curto="Avisos">Comunicados</span><span class="nav-cnt" id="cntComunicados" hidden></span></a>
     <a href="#checklist" class="p-nav" data-nav="checklist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg><span class="nav-t" data-curto="Checklist">Checklist</span><span class="nav-cnt" id="ckCntAcoes" hidden></span></a>
+    <span class="p-side-sep" data-grupo="configuracoes,conta">CONTA</span>
     <a href="#configuracoes" class="p-nav" data-nav="configuracoes" id="navConfig" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="nav-t" data-curto="Config.">Configurações</span></a>
     <a href="#conta" class="p-nav" data-nav="conta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-t" data-curto="Conta">Minha conta</span></a>
     <div style="flex-grow:1"></div>
@@ -124,17 +126,39 @@
   </nav>
 
   <main class="p-main" id="conteudo">
-    <div class="p-top">
-      <div style="flex-grow:1;min-width:0">
-        <div class="muted" style="font-size:13px" id="topSub">Olá, <span id="userName">—</span> · <span id="companyName">—</span></div>
+    <header class="p-top">
+      <button type="button" class="p-menu-btn" id="btnSide" aria-label="Recolher ou abrir o menu lateral" title="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </button>
+      <div class="p-top-tit">
+        <span class="p-crumb" id="pageCrumb">Portal</span>
         <h1 class="p-title" id="pageTitle">Painel de monitoramento</h1>
+        <span class="p-sub" id="pageSub"></span>
+        <span class="sr-only" id="topSub">Olá, <span id="userName">—</span> · <span id="companyName">—</span></span>
       </div>
+      <div class="p-relogio" aria-label="Data e hora de Brasília">
+        <div class="rl-l"><span class="rl-dia" id="rlDia"></span><span class="rl-data" id="rlData"></span></div>
+        <span class="rl-sep" aria-hidden="true"></span>
+        <div class="rl-r"><b id="rlHora">--:--:--</b><span class="rl-saud" id="rlSaud"></span></div>
+      </div>
+      <button type="button" class="pill-btn btn-primary sq-btn" id="btnTicket"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Abrir chamado</span></button>
       <button type="button" class="theme-btn sq" id="themeBtn" aria-label="Alternar tema claro/escuro">
         <svg class="ico-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
         <svg class="ico-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
       </button>
-      <button type="button" class="pill-btn btn-primary sq-btn" id="btnTicket"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abrir chamado</button>
-    </div>
+      <div class="p-user">
+        <button type="button" class="tu-btn" id="tuBtn" aria-haspopup="menu" aria-expanded="false">
+          <span class="tu-av" id="tuAvatar">?</span>
+          <span class="tu-txt"><b id="tuNome">—</b><span id="tuEmail">—</span></span>
+          <svg class="tu-seta" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="tu-menu" id="tuMenu" role="menu" hidden>
+          <a href="#conta" role="menuitem">Minha conta</a>
+          <button type="button" role="menuitem" id="tuTema">Trocar tema claro/escuro</button>
+          <button type="button" role="menuitem" data-logout>Sair</button>
+        </div>
+      </div>
+    </header>
 
     <div class="app-banner" id="bnApp" hidden>
       <img src="/portal/icone-192.png" alt="" width="40" height="40">
@@ -415,6 +439,12 @@
             <dt>Unidades</dt><dd id="acctUnidades">—</dd>
           </dl>
           <label class="f-check" style="margin:4px 0 12px"><input type="checkbox" id="acctAvisos"> Receber avisos de chamados por e-mail</label>
+          <div class="acct-alertas">
+            <b>Alertas no celular e no computador</b>
+            <span class="muted small" id="acctPushStatus"></span>
+            <div class="row-btns"><button type="button" class="pill-btn btn-ghost" id="btnAlertas">Ativar alertas neste aparelho</button></div>
+            <p class="msg" id="acctPushMsg" role="status" aria-live="polite"></p>
+          </div>
           <p class="msg" id="acctAvisosMsg" role="status" aria-live="polite"></p>
           <div class="row-btns"><button type="button" class="pill-btn btn-ghost" data-logout>Sair</button></div>
         </section>
@@ -448,7 +478,14 @@
       </div>
     </section>
 
-    <footer class="p-foot small muted">© <span id="ano">2026</span> Axia Suporte PME. Todos os direitos reservados. · <a href="https://www.axiasuporte.com.br/">axiasuporte.com.br</a></footer>
+    <footer class="p-rodape">
+      <span class="rd-logo" aria-hidden="true">
+        <svg viewBox="335 170 340 280" width="26" height="22"><defs><linearGradient id="rdg" x1="345" y1="0" x2="665" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2BC4C4"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><g fill="url(#rdg)"><polygon points="345,445 393,401 416,425 416,437"/><polygon points="424,436 424,328 488,276 488,424"/><polygon points="505,421 505,243 575,181 575,409"/><polygon points="593,406 593,314 665,393"/></g></svg>
+        <svg viewBox="172 478 686 214" width="58" height="18"><g fill="none" stroke="currentColor" stroke-width="30"><path d="M190 677L285 515L380 677M232 612H338"/><path d="M372 488L528 677M528 488L372 677"/><path d="M587 485V677"/><path d="M650 677L745 515L840 677M692 612H798"/></g></svg>
+      </span>
+      <span class="rd-sep" aria-hidden="true"></span>
+      <span>© <span id="ano">2026</span> Axia Suporte PME · Todos os direitos reservados · <a href="https://www.axiasuporte.com.br/" target="_blank" rel="noopener">axiasuporte.com.br</a></span>
+    </footer>
   </main>
 </div>
 
@@ -479,6 +516,12 @@
     <fieldset class="f-sist">
       <legend>Unidades</legend>
       <div id="uUnidades" class="chk-grid"></div>
+    </fieldset>
+    <fieldset class="f-sist" id="boxModulos">
+      <legend>Módulos do portal</legend>
+      <label class="f-check"><input type="checkbox" id="uModulosInd"> Liberar só os módulos marcados abaixo (vale no computador e no app)</label>
+      <p class="muted small" style="margin:4px 0 8px">Desmarcado: segue o papel (master vê tudo) ou o perfil de acesso.</p>
+      <div id="uModulos" class="chk-grid" hidden></div>
     </fieldset>
     <fieldset class="f-sist">
       <legend>Sistemas liberados</legend>
@@ -515,6 +558,7 @@
     <h2 id="dlgUnidadeTitulo">Nova unidade</h2>
     <div class="f-grid">
       <label class="f-field f-span"><span>Nome da unidade</span><input type="text" id="unNome" required maxlength="120" placeholder="Ex.: Loja Jacareí"></label>
+      <label class="f-field f-span"><span>Empresa do grupo (razão social)</span><input type="text" id="unRazao" maxlength="120" placeholder="Ex.: Mogipemec Peças e Serviços Ltda."></label>
       <label class="f-field"><span>Tipo</span>
         <select id="unTipo"><option value="loja">Loja / filial</option><option value="matriz">Matriz</option></select>
       </label>
@@ -782,6 +826,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261205k"></script>
+<script type="module" src="/portal/portal.js?v=20261205m"></script>
 </body>
 </html>
