@@ -274,3 +274,4 @@ button.btn-ghost{background:transparent;font-family:inherit}
   .dp-ass{grid-template-columns:1fr 1fr}
   .msg-b{max-width:100%}
 }
+.ch-resp[hidden]{display:none}
