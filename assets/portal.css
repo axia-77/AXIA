@@ -573,3 +573,8 @@ body.side-compacta .p-nav .nav-cnt{position:absolute;top:2px;right:2px}
   .rd-sep{display:none}
 }
 [data-theme="dark"] .p-side{background:#06121F;box-shadow:10px 0 36px rgba(0,0,0,.55),1px 0 0 rgba(43,196,196,.08)}
+/* logo e título do menu lateral centralizados */
+.p-side-logo{justify-content:center;padding:10px 8px 18px}
+.p-side-logo .logo-words{gap:5px!important}
+.p-side-label{text-align:center;font-size:12.5px;letter-spacing:.14em;color:#A9BCCD;padding:6px 12px 18px;margin-bottom:6px;border-bottom:1px solid #1D3B55}
+body.side-compacta .p-side-logo > svg{height:34px!important}
