@@ -4,6 +4,7 @@
  * Não altera nada no funcionamento do sistema: se o Axia Monitor estiver fora, o envio falha em silêncio.
  *
  * Ajuste SISTEMA_ID para o mesmo id cadastrado na coleção "sistemas" do Firestore.
+ * Com a AxiaAuth v2 instalada, o usuário que abriu pelo portal aparece com o e-mail real no painel.
  */
 var AXIA_TELEMETRIA = {
   SISTEMA_ID: 'id-do-sistema',
@@ -11,11 +12,19 @@ var AXIA_TELEMETRIA = {
   CHAVE: 'COLE_AQUI_A_CHAVE_DA_TELEMETRIA'
 };
 
-/** Chamado pelo navegador a cada 60 s: google.script.run.axiaPing(sessao, novo) */
-function axiaPing(sessao, novo) {
+/** Chamado pelo navegador a cada 60 s: google.script.run.axiaPing(sessao, novo, axiaSid) */
+function axiaPing(sessao, novo, axiaSid) {
   try {
     var email = '';
-    try { email = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+    // 1) Login do portal (AxiaAuth v2)
+    if (axiaSid && typeof AxiaAuth !== 'undefined' && AxiaAuth.emailDaSessao) {
+      try { email = AxiaAuth.emailDaSessao(axiaSid) || ''; } catch (e) {}
+    }
+    // 2) Conta Google (sistemas publicados como "usuário que acessa")
+    if (!email) {
+      try { email = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+    }
+    // 3) Função própria do sistema, se existir
     if (!email && typeof axiaUsuarioAtual === 'function') {
       try { email = axiaUsuarioAtual() || ''; } catch (e) {}
     }

@@ -461,7 +461,9 @@ function renderPainel() {
  * Meus sistemas
  * ============================================================ */
 async function openSystem(sys) {
-  let url = urlAbrir(sys.url);
+  // Com login do portal, o sistema é publicado para "Qualquer pessoa" e abre pelo link normal
+  // (o link pelo domínio só serve para sistemas que dependem da conta Google).
+  let url = sys.auth ? String(sys.url || "") : urlAbrir(sys.url);
   if (sys.auth) {
     const token = await estado.user.getIdToken(true);
     url += (url.includes("?") ? "&" : "?") + "axia_token=" + encodeURIComponent(token);
@@ -584,9 +586,38 @@ function renderConfiguracoes() {
   const lc = $("listaCatalogo");
   lc.textContent = "";
   estado.sistemas.forEach((s) => {
-    lc.appendChild(el("li", {}, [el("b", { text: s.nome }), el("span", { class: "muted small", text: (s.plataforma || "") + (s.descricao ? " · " + s.descricao : "") })]));
+    const info = el("div", { class: "cat-info" }, [el("b", { text: s.nome }), el("span", { class: "muted small", text: (s.plataforma || "") + (s.descricao ? " · " + s.descricao : "") })]);
+    const kids = [info];
+    if (s.plataforma === "Apps Script") {
+      const btn = el("button", {
+        type: "button",
+        class: "auth-toggle" + (s.auth ? " on" : ""),
+        title: s.auth
+          ? "Ligado: o portal abre o sistema com o login do usuário (requer AxiaAuth v2 no sistema)."
+          : "Desligado: o portal abre o sistema pelo link normal.",
+        text: s.auth ? "Login do portal: ligado" : "Login do portal: desligado"
+      });
+      btn.addEventListener("click", () => alternarAuth(s, btn));
+      kids.push(btn);
+    }
+    lc.appendChild(el("li", {}, kids));
   });
   $("seedBox").hidden = estado.sistemas.length > 0;
+}
+
+/* ---------- login do portal por sistema (AxiaAuth) ---------- */
+async function alternarAuth(s, botao) {
+  const ligar = !s.auth;
+  botao.disabled = true;
+  try {
+    await updateDoc(doc(db, "sistemas", s.id), { auth: ligar });
+    s.auth = ligar;
+    setMsg($("seedMsg"), "Login do portal " + (ligar ? "ligado" : "desligado") + " em " + s.nome + ".");
+    renderConfiguracoes();
+  } catch (err) {
+    setMsg($("seedMsg"), "Não foi possível alterar: " + (err.code || err.message), true);
+    botao.disabled = false;
+  }
 }
 
 $("fBusca").addEventListener("input", () => cfg.carregado && renderConfiguracoes());

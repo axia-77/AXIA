@@ -21,31 +21,35 @@ Sistemas em Apps Script validam o acesso com a biblioteca `AxiaAuth.gs`.
 4. Firestore Database > Criar banco > modo de produção > local `southamerica-east1` (São Paulo).
 5. Firestore > Regras > colar `firestore.rules` > Publicar.
 6. Configurações do projeto > Seus apps > Web (`</>`) > apelido "Portal" > copiar `apiKey`, `messagingSenderId` e `appId` para `portal/firebase-config.js`.
-7. Copiar a mesma `apiKey` para `AXIA_CONFIG.apiKey` em `AxiaAuth.gs`.
+7. Copiar a mesma `apiKey` para `AXIA_AUTH_CONFIG.apiKey` em `AxiaAuth.gs`.
 
-## Cadastro (pelo console do Firestore, até existir o painel admin)
+## Login do portal nos sistemas (AxiaAuth v2)
 
-Coleção `usuarios`, ID do documento = e-mail em minúsculas:
+Quem libera os sistemas é a tela Configurações do portal: cada usuário tem a lista `sistemas` em `usuarios/{email}`.
+Administrador da Axia acessa tudo. A AxiaAuth segue a mesma regra.
 
-```
-contato@axiasuporte.com.br  { nome: "Leonardo", empresaId: "axia", papel: "admin", ativo: true }
-fulano@cliente.com.br       { nome: "Fulano", empresaId: "cliente-x", papel: "cliente", ativo: true }
-```
+Para ligar o login do portal num sistema Apps Script:
 
-Coleção `empresas`, ID do documento = `empresaId`:
+1. Copiar `AxiaAuth.gs` para o projeto do sistema (arquivo inteiro).
+2. No `doGet(e)`, envolver a saída que já existe (veja `Exemplo_Codigo.gs`):
+   ```
+   var acesso = AxiaAuth.exigirAcesso(e, 'id-do-sistema');
+   if (!acesso.ok) return acesso.pagina;
+   var saida = ...como antes...;
+   return AxiaAuth.anexarSessao(saida, acesso.sessao);
+   ```
+3. Atualizar `AxiaTelemetria.gs` e o trecho de `AxiaTelemetria.html` para a versão nova (passa o login para o painel).
+4. Publicar nova versão na mesma implantação (Executar como "Eu", acesso "Qualquer pessoa").
+5. No portal, Configurações > Catálogo de sistemas > **Login do portal: ligado**.
 
-```
-cliente-x {
-  nome: "Cliente X Ltda",
-  chamadosUrl: "",                       // opcional: URL do SigaTI do cliente
-  sistemas: [
-    { id: "sigati", nome: "SigaTI", descricao: "Chamados e inventário",
-      url: "https://script.google.com/macros/s/.../exec", cor: "#2BC4C4", auth: true }
-  ]
-}
-```
+Modos em `AXIA_AUTH_CONFIG.modo`:
 
-`auth: true` só para sistemas que já usam a AxiaAuth. Sistemas sem ela abrem pelo link normal.
+| Modo | Quem abre pelo portal | Quem abre pelo link antigo |
+| --- | --- | --- |
+| `opcional` (padrão) | Entra identificado, com nome no painel | Entra como anônimo, como hoje |
+| `exigir` | Entra se o sistema estiver liberado para ele | Vê a tela "Acesso pela Área do cliente" |
+
+Comece em `opcional`. Passe para `exigir` quando todos os usuários do sistema já tiverem acesso no portal.
 
 ## Painel de monitoramento (/portal/painel/)
 

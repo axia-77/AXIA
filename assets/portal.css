@@ -149,6 +149,10 @@ button.btn-ghost{background:transparent;font-family:inherit}
 .emp-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .emp-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px;color:var(--hd)}
 .emp-list li:last-child{border-bottom:0}
+.emp-list li .cat-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.auth-toggle{flex:0 0 auto;align-self:center;border:1px solid var(--bd);background:transparent;color:var(--mu);border-radius:999px;padding:6px 12px;font:600 12px/1 Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.auth-toggle.on{background:#2BC4C4;border-color:#2BC4C4;color:#0A1C2E}
+.auth-toggle:disabled{opacity:.6;cursor:wait}
 .inline-form{display:flex;gap:10px;flex-wrap:wrap}
 .inline-form input{flex:1 1 200px}
 .inline-form .pill-btn{height:42px;padding:0 18px;font-size:14px;cursor:pointer}

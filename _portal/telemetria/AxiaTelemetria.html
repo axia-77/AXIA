@@ -4,12 +4,14 @@
   if (typeof google === 'undefined' || !google.script || !google.script.run) return;
   var sessao = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   var primeiro = true;
+  function axiaSid() { return (window.AXIA && window.AXIA.sid) || ''; } // vem da AxiaAuth v2 (login do portal)
   function ping() {
     if (document.hidden) return; // só conta quem está com o sistema aberto na tela
-    google.script.run.withFailureHandler(function () {}).axiaPing(sessao, primeiro);
+    google.script.run.withFailureHandler(function () {}).axiaPing(sessao, primeiro, axiaSid());
     primeiro = false;
   }
-  ping();
+  // espera o window.AXIA, que a AxiaAuth anexa no fim da página
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ping); else ping();
   setInterval(ping, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) ping(); });
 })();
