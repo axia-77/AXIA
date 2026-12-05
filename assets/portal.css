@@ -176,3 +176,20 @@ button.btn-ghost{background:transparent;font-family:inherit}
 .dlg-btns .pill-btn{height:42px}
 @media (max-width:600px){.f-grid{grid-template-columns:1fr}}
 .row-btns[hidden],.p-foot[hidden],.f-check[hidden]{display:none}
+
+/* Etapa 1: abas de configurações, contexto de empresa, filtros de data e etiquetas */
+.cfg-tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--bd);padding-bottom:2px}
+.cfg-tab{background:transparent;border:0;border-bottom:3px solid transparent;padding:10px 14px;color:var(--mu);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;border-radius:8px 8px 0 0}
+.cfg-tab:hover{color:var(--hd)}
+.cfg-tab.on{color:var(--hd);border-bottom-color:#2BC4C4}
+.cfg-tab[hidden]{display:none}
+.cfg-ctx{display:flex;align-items:center;gap:10px}
+.cfg-ctx[hidden]{display:none}
+.cfg-ctx select{height:42px;border-radius:10px;border:1px solid var(--bd2);background:var(--bg);color:var(--hd);padding:0 12px;font:400 14px Inter,system-ui,sans-serif;min-width:240px}
+[data-cfg-panel][hidden]{display:none}
+.f-inline{display:flex;align-items:center;gap:6px}
+.f-inline input{flex:0 0 auto !important;min-width:150px}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--alt);border:1px solid var(--bd);color:var(--hd);white-space:nowrap}
+.b-impl{background:#3A2F0B;color:#F2D27A}
+[data-theme="light"] .b-impl{background:#FDF3D7;color:#7A5A00}

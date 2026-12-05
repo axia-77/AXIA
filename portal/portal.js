@@ -3,12 +3,16 @@
 //
 // Firestore:
 //   usuarios/{email}  -> { nome, empresaId, papel: "admin" | "master" | "usuario", ativo, sistemas: [ids],
-//                         trocarSenha, ultimoAcesso, criadoEm, atualizadoEm }
+//                         unidades: [ids], perfilId, trocarSenha, ultimoAcesso, criadoEm, atualizadoEm }
 //   empresas/{id}     -> { nome, chamadosUrl? }
+//     /unidades/{id}  -> { nome, tipo: "matriz" | "loja", cnpj, cidade, uf, situacao, email, telefone }
+//     /perfis/{id}    -> { nome, tipo: "matriz" | "unidade", modulos: [ids] }
+//     /acessos/{id}   -> { email, nome, evento: "login" | "sistema", sistemaId?, quando, dispositivo }
 //   sistemas/{id}     -> catálogo { nome, descricao, url, cor, icone, plataforma, ordem, ativo, monitorar, auth }
 //   status/{id}       -> última verificação do robô Axia Monitor
 //   metricas/{id}_{AAAAMMDD} -> contagens por hora (robô + telemetria)
-// O administrador vê tudo. O cliente vê só os sistemas listados em usuarios/{email}.sistemas.
+// O administrador vê tudo. O master gerencia a própria empresa. O usuário vê os módulos do perfil de acesso
+// e só os sistemas listados em usuarios/{email}.sistemas.
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
 
@@ -20,6 +24,18 @@ const TITULOS = {
   configuracoes: "Configurações", conta: "Minha conta"
 };
 const PAPEIS = { admin: "Administrador Axia", master: "Master do cliente", usuario: "Usuário" };
+// Módulos que um perfil de acesso pode liberar. "pronto: false" = aparece no perfil, mas a tela ainda não existe.
+const MODULOS = [
+  { id: "painel", nome: "Painel de monitoramento", pronto: true },
+  { id: "sistemas", nome: "Meus sistemas", pronto: true },
+  { id: "chamados", nome: "Chamados", pronto: true },
+  { id: "comunicados", nome: "Comunicados", pronto: false },
+  { id: "checklist", nome: "Checklist", pronto: false }
+];
+const MODULOS_PADRAO = ["painel", "sistemas", "chamados"]; // usuário sem perfil de acesso
+const TIPOS_UNIDADE = { matriz: "Matriz", loja: "Loja / filial" };
+const SITUACOES = { ativa: "Ativa", implantacao: "Em implantação", desligada: "Desligada" };
+const TIPOS_PERFIL = { matriz: "Equipe da matriz", unidade: "Equipe das unidades" };
 const FUSO = "America/Sao_Paulo";
 const DEFAULT_ICON = "M4 5h16v14H4zM4 9h16";
 
@@ -142,8 +158,8 @@ const {
   sendPasswordResetEmail, updatePassword, setPersistence, browserLocalPersistence
 } = fbAuth;
 const {
-  getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, onSnapshot, query, where,
-  writeBatch, serverTimestamp
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, onSnapshot, query, where,
+  orderBy, limit, writeBatch, serverTimestamp, Timestamp
 } = fbStore;
 
 const app = initializeApp(firebaseConfig);
@@ -215,11 +231,15 @@ $("formNovaSenha").addEventListener("submit", async (e) => {
 /* ============================================================
  * Navegação
  * ============================================================ */
+function podeVer(p) {
+  if (p === "conta") return true;
+  if (p === "configuracoes") return estado.gestor;
+  return estado.modulos.has(p);
+}
 function paginaAtual() {
   const h = (location.hash || "").replace("#", "");
-  if (!PAGES.includes(h)) return "painel";
-  if (h === "configuracoes" && !estado.admin) return "painel";
-  return h;
+  if (PAGES.includes(h) && podeVer(h)) return h;
+  return PAGES.find((p) => p !== "configuracoes" && podeVer(p)) || "conta";
 }
 function mostrarPagina() {
   const p = paginaAtual();
@@ -234,7 +254,10 @@ window.addEventListener("hashchange", () => { if (!$("view-app").hidden) mostrar
 /* ============================================================
  * Estado da sessão
  * ============================================================ */
-const estado = { user: null, email: "", perfil: null, empresa: null, admin: false, sistemas: [], status: {}, metricas: {} };
+const estado = {
+  user: null, email: "", perfil: null, empresa: null, admin: false, master: false, gestor: false,
+  modulos: new Set(MODULOS_PADRAO), perfilAcesso: null, unidades: [], sistemas: [], status: {}, metricas: {}
+};
 let unsubs = [];
 let timerMetricas = null;
 
@@ -269,8 +292,11 @@ onAuthStateChanged(auth, async (user) => {
     }
     estado.perfil = u;
     estado.admin = u.papel === "admin";
+    estado.master = u.papel === "master";
+    estado.gestor = estado.admin || estado.master;
     const eSnap = await getDoc(doc(db, "empresas", u.empresaId)).catch(() => null);
     estado.empresa = eSnap && eSnap.exists() ? Object.assign({ id: u.empresaId }, eSnap.data()) : { id: u.empresaId, nome: u.empresaId };
+    await carregarPermissoes(u);
     updateDoc(doc(db, "usuarios", email), { ultimoAcesso: serverTimestamp() }).catch(() => {});
 
     if (u.trocarSenha && (user.providerData || []).some((p) => p.providerId === "password")) {
@@ -284,6 +310,40 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 
+/** Módulos liberados: administrador e master veem tudo; usuário vê os do perfil de acesso (ou o padrão). */
+async function carregarPermissoes(u) {
+  estado.perfilAcesso = null;
+  estado.unidades = [];
+  if (u.perfilId) {
+    const pSnap = await getDoc(doc(db, "empresas", u.empresaId, "perfis", u.perfilId)).catch(() => null);
+    if (pSnap && pSnap.exists()) estado.perfilAcesso = Object.assign({ id: pSnap.id }, pSnap.data());
+  }
+  if (estado.gestor) estado.modulos = new Set(MODULOS.map((m) => m.id));
+  else if (estado.perfilAcesso) estado.modulos = new Set(estado.perfilAcesso.modulos || []);
+  else estado.modulos = new Set(MODULOS_PADRAO);
+  const ids = Array.isArray(u.unidades) ? u.unidades.slice(0, 30) : [];
+  const lidas = await Promise.all(ids.map((id) => getDoc(doc(db, "empresas", u.empresaId, "unidades", id)).catch(() => null)));
+  estado.unidades = lidas.filter((d) => d && d.exists()).map((d) => Object.assign({ id: d.id }, d.data()));
+}
+
+/** Histórico de acessos: entrada no portal (uma vez por sessão do navegador) e sistemas abertos. */
+function dispositivo() {
+  const ua = navigator.userAgent || "";
+  const so = /Android/i.test(ua) ? "Android" : /iPhone|iPad/i.test(ua) ? "iOS" : /Windows/i.test(ua) ? "Windows" : /Mac OS/i.test(ua) ? "Mac" : /Linux/i.test(ua) ? "Linux" : "Outro";
+  const nav = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Navegador";
+  return nav + " · " + so;
+}
+function registrarAcesso(evento, sistemaId) {
+  if (!estado.perfil || !estado.empresa) return;
+  if (evento === "login") {
+    const chave = "axia-acesso-" + estado.email;
+    try { if (sessionStorage.getItem(chave)) return; sessionStorage.setItem(chave, "1"); } catch (e) {}
+  }
+  const dados = { email: estado.email, nome: estado.perfil.nome || estado.email, evento, quando: serverTimestamp(), dispositivo: dispositivo() };
+  if (sistemaId) dados.sistemaId = sistemaId;
+  addDoc(collection(db, "empresas", estado.empresa.id, "acessos"), dados).catch(() => {});
+}
+
 function entrarNoPortal() {
   const u = estado.perfil, user = estado.user, email = estado.email, emp = estado.empresa;
   const nome = u.nome || user.displayName || email;
@@ -293,7 +353,14 @@ function entrarNoPortal() {
   $("acctEmail").textContent = email;
   $("acctCompany").textContent = emp.nome || "—";
   $("acctPerfil").textContent = PAPEIS[u.papel] || "Usuário";
-  $("navConfig").hidden = !estado.admin;
+  $("acctPerfilAcesso").textContent = estado.gestor ? "Todos os módulos" : (estado.perfilAcesso ? estado.perfilAcesso.nome : "Padrão");
+  $("acctUnidades").textContent = estado.unidades.length ? estado.unidades.map((x) => x.nome).join(", ") : "—";
+  $("navConfig").hidden = !estado.gestor;
+  document.querySelectorAll(".p-nav[data-nav]").forEach((a) => {
+    const p = a.getAttribute("data-nav");
+    if (p !== "configuracoes") a.hidden = !podeVer(p);
+  });
+  $("btnTicket").hidden = !podeVer("chamados");
 
   const ticketUrl = emp.chamadosUrl || waLink("Olá, quero abrir um chamado. Empresa: " + (emp.nome || "") + ". Usuário: " + email);
   ["btnTicket", "btnTicket2"].forEach((id) => { $(id).href = ticketUrl; });
@@ -302,6 +369,7 @@ function entrarNoPortal() {
   show("view-app");
   mostrarPagina();
   iniciarDados();
+  registrarAcesso("login");
 }
 
 /* ============================================================
@@ -472,6 +540,7 @@ async function openSystem(sys) {
     const token = await estado.user.getIdToken(true);
     url += (url.includes("?") ? "&" : "?") + "axia_token=" + encodeURIComponent(token);
   }
+  registrarAcesso("sistema", sys.id);
   window.open(url, "_blank", "noopener");
 }
 
@@ -510,9 +579,12 @@ $("formTrocaSenha").addEventListener("submit", async (e) => {
 });
 
 /* ============================================================
- * Configurações (administrador)
+ * Configurações (administrador Axia e master do cliente)
  * ============================================================ */
-const cfg = { usuarios: [], empresas: [], carregado: false, editando: null, senhaDe: null };
+const cfg = {
+  usuarios: [], empresas: [], carregado: false, editando: null, senhaDe: null,
+  aba: "acessos", empresaCtx: "", porEmpresa: {}, acessos: [], editUnidade: null, editPerfil: null
+};
 
 async function chamarRobo(dados) {
   if (!ROBO_URL) throw new Error("Endereço do robô não configurado.");
@@ -523,33 +595,128 @@ async function chamarRobo(dados) {
   return j;
 }
 
+function csvCelula(v) {
+  const t = String(v === undefined || v === null ? "" : v);
+  return /[";\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+function baixarCsv(nome, linhas) {
+  const blob = new Blob(["﻿" + linhas.map((l) => l.map(csvCelula).join(";")).join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: nome });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- carga ---------- */
 async function carregarConfiguracoes() {
-  if (!estado.admin) return;
+  if (!estado.gestor) return;
   try {
-    const [us, es] = await Promise.all([getDocs(collection(db, "usuarios")), getDocs(collection(db, "empresas"))]);
-    cfg.usuarios = us.docs.map((d) => Object.assign({ email: d.id }, d.data()));
-    cfg.empresas = es.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+    if (estado.admin) {
+      const [us, es] = await Promise.all([getDocs(collection(db, "usuarios")), getDocs(collection(db, "empresas"))]);
+      cfg.usuarios = us.docs.map((d) => Object.assign({ email: d.id }, d.data()));
+      cfg.empresas = es.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+    } else {
+      const us = await getDocs(query(collection(db, "usuarios"), where("empresaId", "==", estado.empresa.id)));
+      cfg.usuarios = us.docs.map((d) => Object.assign({ email: d.id }, d.data()));
+      cfg.empresas = [estado.empresa];
+    }
+    if (!cfg.empresaCtx || !cfg.empresas.some((e) => e.id === cfg.empresaCtx)) {
+      cfg.empresaCtx = estado.admin ? (cfg.empresas.find((e) => e.id !== estado.empresa.id) || cfg.empresas[0] || {}).id || "" : estado.empresa.id;
+    }
+    cfg.porEmpresa = {};
+    await carregarEmpresaCtx(cfg.empresaCtx);
     cfg.carregado = true;
     renderConfiguracoes();
+    if (cfg.aba === "historico") carregarHistorico();
   } catch (err) {
     setMsg($("cfgMsg"), "Não foi possível carregar os acessos: " + (err.code || err.message), true);
   }
 }
 
+/** Unidades e perfis de uma empresa (com cache por empresa). */
+async function carregarEmpresaCtx(empresaId, forcar) {
+  if (!empresaId) return { unidades: [], perfis: [] };
+  if (cfg.porEmpresa[empresaId] && !forcar) return cfg.porEmpresa[empresaId];
+  const [un, pe] = await Promise.all([
+    getDocs(collection(db, "empresas", empresaId, "unidades")),
+    getDocs(collection(db, "empresas", empresaId, "perfis"))
+  ]);
+  const ordemTipo = { matriz: 0, loja: 1 };
+  const dados = {
+    unidades: un.docs.map((d) => Object.assign({ id: d.id }, d.data()))
+      .sort((a, b) => (ordemTipo[a.tipo] ?? 2) - (ordemTipo[b.tipo] ?? 2) || String(a.nome).localeCompare(String(b.nome))),
+    perfis: pe.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(a.nome).localeCompare(String(b.nome)))
+  };
+  cfg.porEmpresa[empresaId] = dados;
+  return dados;
+}
+function ctx() { return cfg.porEmpresa[cfg.empresaCtx] || { unidades: [], perfis: [] }; }
+
 function nomeEmpresa(id) {
   const e = cfg.empresas.find((x) => x.id === id);
   return e ? e.nome : (id || "—");
 }
+function nomesUnidades(u) {
+  const dados = cfg.porEmpresa[u.empresaId];
+  const ids = u.unidades || [];
+  if (!ids.length) return "—";
+  if (!dados) return ids.length + (ids.length === 1 ? " unidade" : " unidades");
+  return ids.map((id) => (dados.unidades.find((x) => x.id === id) || {}).nome).filter(Boolean).join(", ") || "—";
+}
+function nomePerfil(u) {
+  if (u.papel === "admin" || u.papel === "master") return "Todos os módulos";
+  if (!u.perfilId) return "Padrão";
+  const dados = cfg.porEmpresa[u.empresaId];
+  const p = dados && dados.perfis.find((x) => x.id === u.perfilId);
+  return p ? p.nome : "—";
+}
+
+/* ---------- abas ---------- */
+document.querySelectorAll(".cfg-tab").forEach((b) => b.addEventListener("click", () => {
+  cfg.aba = b.getAttribute("data-cfg");
+  renderConfiguracoes();
+  if (cfg.aba === "historico") carregarHistorico();
+}));
+
+$("cEmpresa").addEventListener("change", async () => {
+  cfg.empresaCtx = $("cEmpresa").value;
+  await carregarEmpresaCtx(cfg.empresaCtx).catch(() => {});
+  renderConfiguracoes();
+  if (cfg.aba === "historico") carregarHistorico();
+});
 
 function renderConfiguracoes() {
-  // filtro de empresas
+  if (!cfg.carregado) return;
+  // abas e contexto
+  document.querySelectorAll(".cfg-tab").forEach((b) => {
+    if (b.hasAttribute("data-admin")) b.hidden = !estado.admin;
+    b.classList.toggle("on", b.getAttribute("data-cfg") === cfg.aba);
+  });
+  if (cfg.aba === "empresas" && !estado.admin) cfg.aba = "acessos";
+  document.querySelectorAll("[data-cfg-panel]").forEach((pnl) => { pnl.hidden = pnl.getAttribute("data-cfg-panel") !== cfg.aba; });
+  const usaCtx = estado.admin && ["unidades", "perfis", "historico"].includes(cfg.aba);
+  $("cfgCtx").hidden = !usaCtx;
+  if (usaCtx) {
+    const sel = $("cEmpresa");
+    sel.textContent = "";
+    cfg.empresas.forEach((e) => sel.appendChild(el("option", { value: e.id, text: e.nome })));
+    sel.value = cfg.empresaCtx;
+  }
+
+  renderAcessos();
+  renderUnidades();
+  renderPerfis();
+  if (estado.admin) renderEmpresasECatalogo();
+}
+
+/* ---------- aba Acessos ---------- */
+function renderAcessos() {
   const fEmp = $("fEmpresa"), atual = fEmp.value;
+  fEmp.hidden = !estado.admin;
   fEmp.textContent = "";
   fEmp.appendChild(el("option", { value: "", text: "Todas as empresas" }));
   cfg.empresas.forEach((e) => fEmp.appendChild(el("option", { value: e.id, text: e.nome })));
   fEmp.value = atual;
 
-  // tabela de usuários
   const busca = $("fBusca").value.trim().toLowerCase();
   const tb = $("tbUsuarios");
   tb.textContent = "";
@@ -557,100 +724,321 @@ function renderConfiguracoes() {
     .filter((u) => !fEmp.value || u.empresaId === fEmp.value)
     .filter((u) => !busca || (u.email + " " + (u.nome || "")).toLowerCase().includes(busca))
     .sort((a, b) => nomeEmpresa(a.empresaId).localeCompare(nomeEmpresa(b.empresaId)) || String(a.nome || a.email).localeCompare(String(b.nome || b.email)));
-  if (!lista.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "7", class: "muted", text: "Nenhum acesso encontrado." })]));
+  if (!lista.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "8", class: "muted", text: "Nenhum acesso encontrado." })]));
   lista.forEach((u) => {
-    const nSis = u.papel === "admin" ? "Todos" : String((u.sistemas || []).length);
     const ativo = u.ativo !== false;
-    const bEditar = el("button", { type: "button", class: "lnk-btn", text: "Editar" });
-    const bSenha = el("button", { type: "button", class: "lnk-btn", text: "Senha" });
-    const bAtivo = el("button", { type: "button", class: "lnk-btn" + (ativo ? " danger" : ""), text: ativo ? "Desativar" : "Ativar" });
-    bEditar.addEventListener("click", () => abrirUsuario(u));
-    bSenha.addEventListener("click", () => abrirSenha(u));
-    bAtivo.addEventListener("click", () => alternarAtivo(u, bAtivo));
+    const podeMexer = estado.admin || u.papel !== "admin";
+    const acoes = [];
+    if (podeMexer) {
+      const bEditar = el("button", { type: "button", class: "lnk-btn", text: "Editar" });
+      const bSenha = el("button", { type: "button", class: "lnk-btn", text: "Senha" });
+      const bAtivo = el("button", { type: "button", class: "lnk-btn" + (ativo ? " danger" : ""), text: ativo ? "Desativar" : "Ativar" });
+      bEditar.addEventListener("click", () => abrirUsuario(u));
+      bSenha.addEventListener("click", () => abrirSenha(u));
+      bAtivo.addEventListener("click", () => alternarAtivo(u, bAtivo));
+      acoes.push(bEditar, bSenha, bAtivo);
+    }
     tb.appendChild(el("tr", { class: ativo ? "" : "off" }, [
       el("td", {}, [el("b", { text: u.nome || "—" }), el("span", { class: "muted small td-sub", text: u.email })]),
       el("td", { text: nomeEmpresa(u.empresaId) }),
       el("td", { text: PAPEIS[u.papel] || "Usuário" }),
-      el("td", { text: nSis }),
+      el("td", { text: nomePerfil(u) }),
+      el("td", { class: "small", text: nomesUnidades(u) }),
       el("td", { class: "small", text: dataCurta(u.ultimoAcesso) }),
       el("td", {}, [el("span", { class: "badge " + (ativo ? "b-ok" : "b-fora"), text: ativo ? "Ativo" : "Desativado" })]),
-      el("td", { class: "td-acoes" }, [bEditar, bSenha, bAtivo])
+      el("td", { class: "td-acoes" }, acoes)
     ]));
   });
-
-  // empresas
-  const le = $("listaEmpresas");
-  le.textContent = "";
-  cfg.empresas.forEach((e) => {
-    const qtd = cfg.usuarios.filter((u) => u.empresaId === e.id).length;
-    le.appendChild(el("li", {}, [el("b", { text: e.nome }), el("span", { class: "muted small", text: e.id + " · " + qtd + (qtd === 1 ? " acesso" : " acessos") })]));
-  });
-
-  // catálogo
-  const lc = $("listaCatalogo");
-  lc.textContent = "";
-  estado.sistemas.forEach((s) => {
-    const info = el("div", { class: "cat-info" }, [el("b", { text: s.nome }), el("span", { class: "muted small", text: (s.plataforma || "") + (s.descricao ? " · " + s.descricao : "") })]);
-    const kids = [info];
-    if (s.plataforma === "Apps Script") {
-      const btn = el("button", {
-        type: "button",
-        class: "auth-toggle" + (s.auth ? " on" : ""),
-        title: s.auth
-          ? "Ligado: o portal abre o sistema com o login do usuário (requer AxiaAuth v2 no sistema)."
-          : "Desligado: o portal abre o sistema pelo link normal.",
-        text: s.auth ? "Login do portal: ligado" : "Login do portal: desligado"
-      });
-      btn.addEventListener("click", () => alternarAuth(s, btn));
-      kids.push(btn);
-    }
-    lc.appendChild(el("li", {}, kids));
-  });
-  $("seedBox").hidden = estado.sistemas.length > 0;
 }
 
-/* ---------- login do portal por sistema (AxiaAuth) ---------- */
-async function alternarAuth(s, botao) {
-  const ligar = !s.auth;
-  botao.disabled = true;
+$("fBusca").addEventListener("input", () => cfg.carregado && renderAcessos());
+$("fEmpresa").addEventListener("change", async () => {
+  if ($("fEmpresa").value) await carregarEmpresaCtx($("fEmpresa").value).catch(() => {});
+  renderAcessos();
+});
+
+/* ---------- aba Unidades ---------- */
+function renderUnidades() {
+  const tb = $("tbUnidades");
+  tb.textContent = "";
+  const { unidades } = ctx();
+  if (!unidades.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "7", class: "muted", text: "Nenhuma unidade cadastrada ainda. Comece pela matriz." })]));
+  unidades.forEach((un) => {
+    const qtd = cfg.usuarios.filter((u) => u.empresaId === cfg.empresaCtx && (u.unidades || []).includes(un.id)).length;
+    const bEditar = el("button", { type: "button", class: "lnk-btn", text: "Editar" });
+    bEditar.addEventListener("click", () => abrirUnidade(un));
+    const sit = un.situacao || "ativa";
+    tb.appendChild(el("tr", { class: sit === "desligada" ? "off" : "" }, [
+      el("td", {}, [el("b", { text: un.nome }), un.email ? el("span", { class: "muted small td-sub", text: un.email }) : null]),
+      el("td", { text: TIPOS_UNIDADE[un.tipo] || "—" }),
+      el("td", { class: "small mono", text: un.cnpj || "—" }),
+      el("td", { text: un.cidade ? un.cidade + (un.uf ? "/" + un.uf : "") : "—" }),
+      el("td", {}, [el("span", { class: "badge " + (sit === "ativa" ? "b-ok" : sit === "implantacao" ? "b-impl" : "b-fora"), text: SITUACOES[sit] || sit })]),
+      el("td", { text: String(qtd) }),
+      el("td", { class: "td-acoes" }, [bEditar])
+    ]));
+  });
+}
+
+function formatarCnpj(v) {
+  const d = String(v || "").replace(/\D/g, "").slice(0, 14);
+  if (d.length !== 14) return String(v || "").trim();
+  return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+}
+
+function abrirUnidade(un) {
+  if (!cfg.empresaCtx) { setMsg($("uniMsg"), "Escolha a empresa primeiro.", true); return; }
+  cfg.editUnidade = un || null;
+  $("dlgUnidadeTitulo").textContent = un ? "Editar unidade" : "Nova unidade · " + nomeEmpresa(cfg.empresaCtx);
+  $("unNome").value = un ? un.nome || "" : "";
+  $("unTipo").value = un ? un.tipo || "loja" : (ctx().unidades.some((x) => x.tipo === "matriz") ? "loja" : "matriz");
+  $("unSituacao").value = un ? un.situacao || "ativa" : "ativa";
+  $("unCnpj").value = un ? un.cnpj || "" : "";
+  $("unTelefone").value = un ? un.telefone || "" : "";
+  $("unCidade").value = un ? un.cidade || "" : "";
+  $("unUf").value = un ? un.uf || "" : "";
+  $("unEmail").value = un ? un.email || "" : "";
+  setMsg($("dlgUnidadeMsg"), "");
+  $("dlgUnidade").showModal();
+}
+$("btnNovaUnidade").addEventListener("click", () => abrirUnidade(null));
+
+$("formUnidade").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("dlgUnidadeMsg");
+  const nome = $("unNome").value.trim();
+  const uf = $("unUf").value.trim().toUpperCase();
+  const email = $("unEmail").value.trim().toLowerCase();
+  if (!nome) return setMsg(msg, "Informe o nome da unidade.", true);
+  if (uf && !/^[A-Z]{2}$/.test(uf)) return setMsg(msg, "UF com 2 letras, ex.: SP.", true);
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg(msg, "E-mail da unidade inválido.", true);
+  const dados = {
+    nome, tipo: $("unTipo").value, situacao: $("unSituacao").value, cnpj: formatarCnpj($("unCnpj").value),
+    telefone: $("unTelefone").value.trim(), cidade: $("unCidade").value.trim(), uf, email, atualizadoEm: serverTimestamp()
+  };
+  $("btnSalvarUnidade").disabled = true;
+  setMsg(msg, "Salvando...");
   try {
-    await updateDoc(doc(db, "sistemas", s.id), { auth: ligar });
-    s.auth = ligar;
-    setMsg($("seedMsg"), "Login do portal " + (ligar ? "ligado" : "desligado") + " em " + s.nome + ".");
+    if (cfg.editUnidade) {
+      await setDoc(doc(db, "empresas", cfg.empresaCtx, "unidades", cfg.editUnidade.id), dados, { merge: true });
+    } else {
+      dados.criadoEm = serverTimestamp();
+      await addDoc(collection(db, "empresas", cfg.empresaCtx, "unidades"), dados);
+    }
+    $("dlgUnidade").close();
+    setMsg($("uniMsg"), "Unidade " + nome + (cfg.editUnidade ? " atualizada." : " cadastrada."));
+    await carregarEmpresaCtx(cfg.empresaCtx, true);
     renderConfiguracoes();
   } catch (err) {
-    setMsg($("seedMsg"), "Não foi possível alterar: " + (err.code || err.message), true);
+    setMsg(msg, "Não foi possível salvar: " + (err.code || err.message), true);
+  } finally {
+    $("btnSalvarUnidade").disabled = false;
+  }
+});
+
+/* ---------- aba Perfis de acesso ---------- */
+function renderPerfis() {
+  const tb = $("tbPerfis");
+  tb.textContent = "";
+  const { perfis } = ctx();
+  if (!perfis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "5", class: "muted", text: "Nenhum perfil criado. Usuários sem perfil veem o painel, os sistemas e os chamados." })]));
+  perfis.forEach((pe) => {
+    const qtd = cfg.usuarios.filter((u) => u.empresaId === cfg.empresaCtx && u.perfilId === pe.id).length;
+    const bEditar = el("button", { type: "button", class: "lnk-btn", text: "Editar" });
+    const bExcluir = el("button", { type: "button", class: "lnk-btn danger", text: "Excluir", disabled: qtd > 0, title: qtd ? "Tire o perfil dos acessos antes de excluir." : "" });
+    bEditar.addEventListener("click", () => abrirPerfil(pe));
+    bExcluir.addEventListener("click", () => excluirPerfil(pe, bExcluir));
+    const tags = el("div", { class: "tags" }, (pe.modulos || []).map((m) => el("span", { class: "tag", text: (MODULOS.find((x) => x.id === m) || { nome: m }).nome })));
+    tb.appendChild(el("tr", {}, [
+      el("td", {}, [el("b", { text: pe.nome })]),
+      el("td", { text: TIPOS_PERFIL[pe.tipo] || "—" }),
+      el("td", {}, [tags]),
+      el("td", { text: String(qtd) }),
+      el("td", { class: "td-acoes" }, [bEditar, bExcluir])
+    ]));
+  });
+}
+
+function abrirPerfil(pe) {
+  if (!cfg.empresaCtx) { setMsg($("perMsg"), "Escolha a empresa primeiro.", true); return; }
+  cfg.editPerfil = pe || null;
+  $("dlgPerfilTitulo").textContent = pe ? "Editar perfil de acesso" : "Novo perfil de acesso · " + nomeEmpresa(cfg.empresaCtx);
+  $("peNome").value = pe ? pe.nome || "" : "";
+  $("peTipo").value = pe ? pe.tipo || "matriz" : "matriz";
+  const box = $("peModulos");
+  box.textContent = "";
+  const marcados = pe ? pe.modulos || [] : MODULOS_PADRAO;
+  MODULOS.forEach((m) => {
+    const cb = el("input", { type: "checkbox", value: m.id, checked: marcados.includes(m.id) });
+    box.appendChild(el("label", { class: "f-check" }, [cb, " " + m.nome + (m.pronto ? "" : " (em breve)")]));
+  });
+  setMsg($("dlgPerfilMsg"), "");
+  $("dlgPerfil").showModal();
+}
+$("btnNovoPerfil").addEventListener("click", () => abrirPerfil(null));
+
+$("formPerfil").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("dlgPerfilMsg");
+  const nome = $("peNome").value.trim();
+  const modulos = [...$("peModulos").querySelectorAll("input:checked")].map((i) => i.value);
+  if (!nome) return setMsg(msg, "Informe o nome do perfil.", true);
+  if (!modulos.length) return setMsg(msg, "Marque pelo menos um módulo.", true);
+  const dados = { nome, tipo: $("peTipo").value, modulos, atualizadoEm: serverTimestamp() };
+  $("btnSalvarPerfil").disabled = true;
+  setMsg(msg, "Salvando...");
+  try {
+    if (cfg.editPerfil) {
+      await setDoc(doc(db, "empresas", cfg.empresaCtx, "perfis", cfg.editPerfil.id), dados, { merge: true });
+    } else {
+      dados.criadoEm = serverTimestamp();
+      await addDoc(collection(db, "empresas", cfg.empresaCtx, "perfis"), dados);
+    }
+    $("dlgPerfil").close();
+    setMsg($("perMsg"), "Perfil " + nome + (cfg.editPerfil ? " atualizado." : " criado."));
+    await carregarEmpresaCtx(cfg.empresaCtx, true);
+    renderConfiguracoes();
+  } catch (err) {
+    setMsg(msg, "Não foi possível salvar: " + (err.code || err.message), true);
+  } finally {
+    $("btnSalvarPerfil").disabled = false;
+  }
+});
+
+async function excluirPerfil(pe, botao) {
+  botao.disabled = true;
+  try {
+    await deleteDoc(doc(db, "empresas", cfg.empresaCtx, "perfis", pe.id));
+    setMsg($("perMsg"), "Perfil " + pe.nome + " excluído.");
+    await carregarEmpresaCtx(cfg.empresaCtx, true);
+    renderConfiguracoes();
+  } catch (err) {
+    setMsg($("perMsg"), "Não foi possível excluir: " + (err.code || err.message), true);
     botao.disabled = false;
   }
 }
 
-$("fBusca").addEventListener("input", () => cfg.carregado && renderConfiguracoes());
-$("fEmpresa").addEventListener("change", () => cfg.carregado && renderConfiguracoes());
+/* ---------- aba Histórico de acessos ---------- */
+const EVENTOS = { login: "Entrou no portal", sistema: "Abriu o sistema" };
+
+async function carregarHistorico() {
+  const msg = $("hisMsg");
+  if (!cfg.empresaCtx) { setMsg(msg, "Escolha a empresa.", true); return; }
+  setMsg(msg, "Carregando...");
+  try {
+    const conds = [orderBy("quando", "desc")];
+    const de = $("hDe").value, ate = $("hAte").value;
+    if (de) conds.push(where("quando", ">=", Timestamp.fromDate(new Date(de + "T00:00:00-03:00"))));
+    if (ate) conds.push(where("quando", "<=", Timestamp.fromDate(new Date(ate + "T23:59:59-03:00"))));
+    conds.push(limit(500));
+    const snap = await getDocs(query(collection(db, "empresas", cfg.empresaCtx, "acessos"), ...conds));
+    cfg.acessos = snap.docs.map((d) => d.data());
+    setMsg(msg, cfg.acessos.length === 500 ? "Mostrando os 500 mais recentes. Use as datas para ver outros períodos." : "");
+    renderHistorico();
+  } catch (err) {
+    setMsg(msg, "Não foi possível carregar o histórico: " + (err.code || err.message), true);
+  }
+}
+
+function linhasHistorico() {
+  const pessoa = $("hPessoa").value;
+  return cfg.acessos.filter((a) => !pessoa || a.email === pessoa);
+}
+function descricaoEvento(a) {
+  if (a.evento === "sistema") {
+    const s = estado.sistemas.find((x) => x.id === a.sistemaId);
+    return EVENTOS.sistema + " " + (s ? s.nome : a.sistemaId || "");
+  }
+  return EVENTOS[a.evento] || a.evento;
+}
+
+function renderHistorico() {
+  const sel = $("hPessoa"), atual = sel.value;
+  const pessoas = {};
+  cfg.acessos.forEach((a) => { pessoas[a.email] = a.nome || a.email; });
+  sel.textContent = "";
+  sel.appendChild(el("option", { value: "", text: "Todas as pessoas" }));
+  Object.keys(pessoas).sort((a, b) => pessoas[a].localeCompare(pessoas[b])).forEach((e) => sel.appendChild(el("option", { value: e, text: pessoas[e] })));
+  sel.value = pessoas[atual] ? atual : "";
+
+  const tb = $("tbAcessos");
+  tb.textContent = "";
+  const lista = linhasHistorico();
+  if (!lista.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "4", class: "muted", text: "Nenhum acesso no período." })]));
+  lista.forEach((a) => {
+    tb.appendChild(el("tr", {}, [
+      el("td", { class: "small", text: dataCurta(a.quando) }),
+      el("td", {}, [el("b", { text: a.nome || a.email }), el("span", { class: "muted small td-sub", text: a.email })]),
+      el("td", { text: descricaoEvento(a) }),
+      el("td", { class: "small muted", text: a.dispositivo || "—" })
+    ]));
+  });
+}
+
+$("hPessoa").addEventListener("change", renderHistorico);
+$("hDe").addEventListener("change", carregarHistorico);
+$("hAte").addEventListener("change", carregarHistorico);
+$("btnExportarAcessos").addEventListener("click", () => {
+  const linhas = [["Quando", "Nome", "E-mail", "O que fez", "Dispositivo"]].concat(
+    linhasHistorico().map((a) => [dataCurta(a.quando), a.nome || "", a.email, descricaoEvento(a), a.dispositivo || ""])
+  );
+  baixarCsv("acessos-" + cfg.empresaCtx + ".csv", linhas);
+});
 
 /* ---------- diálogo de usuário ---------- */
 document.querySelectorAll("dialog [data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
 
 function preencherEmpresas(sel, valor) {
   sel.textContent = "";
-  sel.appendChild(el("option", { value: "", text: "Escolha a empresa" }));
+  if (estado.admin) sel.appendChild(el("option", { value: "", text: "Escolha a empresa" }));
   cfg.empresas.forEach((e) => sel.appendChild(el("option", { value: e.id, text: e.nome })));
-  sel.value = valor || "";
+  sel.value = valor || (estado.admin ? "" : estado.empresa.id);
+  sel.disabled = !estado.admin;
 }
 
 function preencherSistemas(marcados, papel) {
   const box = $("uSistemas");
   box.textContent = "";
   const todos = papel === "admin";
-  estado.sistemas.forEach((s) => {
+  // O master só libera sistemas que ele mesmo tem.
+  const disponiveis = estado.admin ? estado.sistemas : estado.sistemas.filter((s) => (estado.perfil.sistemas || []).includes(s.id));
+  disponiveis.forEach((s) => {
     const cb = el("input", { type: "checkbox", value: s.id, checked: todos || (marcados || []).includes(s.id), disabled: todos });
     box.appendChild(el("label", { class: "f-check" }, [cb, " " + s.nome]));
   });
   if (todos) box.appendChild(el("p", { class: "muted small f-span", text: "Administradores da Axia veem todos os sistemas." }));
+  if (!disponiveis.length) box.appendChild(el("p", { class: "muted small f-span", text: "Nenhum sistema disponível para liberar." }));
 }
 
+async function preencherUnidadesEPerfis(empresaId, unidadesMarcadas, perfilId, papel) {
+  const boxU = $("uUnidades"), selP = $("uPerfil");
+  boxU.textContent = ""; selP.textContent = "";
+  if (!empresaId) {
+    boxU.appendChild(el("p", { class: "muted small f-span", text: "Escolha a empresa para ver as unidades." }));
+    selP.appendChild(el("option", { value: "", text: "Escolha a empresa" }));
+    return;
+  }
+  const dados = await carregarEmpresaCtx(empresaId).catch(() => ({ unidades: [], perfis: [] }));
+  dados.unidades.forEach((un) => {
+    const cb = el("input", { type: "checkbox", value: un.id, checked: (unidadesMarcadas || []).includes(un.id) });
+    boxU.appendChild(el("label", { class: "f-check" }, [cb, " " + un.nome + (un.situacao === "desligada" ? " (desligada)" : "")]));
+  });
+  if (!dados.unidades.length) boxU.appendChild(el("p", { class: "muted small f-span", text: "Nenhuma unidade cadastrada nesta empresa." }));
+  const gestorPapel = papel === "admin" || papel === "master";
+  selP.appendChild(el("option", { value: "", text: gestorPapel ? "Todos os módulos (papel de gestor)" : "Padrão: painel, sistemas e chamados" }));
+  dados.perfis.forEach((pe) => selP.appendChild(el("option", { value: pe.id, text: pe.nome })));
+  selP.value = perfilId && dados.perfis.some((x) => x.id === perfilId) ? perfilId : "";
+  selP.disabled = gestorPapel;
+}
+
+function lerMarcados(box) { return [...box.querySelectorAll("input:checked")].map((i) => i.value); }
+
 $("uPapel").addEventListener("change", () => {
-  const marcados = [...$("uSistemas").querySelectorAll("input:checked")].map((i) => i.value);
-  preencherSistemas(marcados, $("uPapel").value);
+  preencherSistemas(lerMarcados($("uSistemas")), $("uPapel").value);
+  preencherUnidadesEPerfis($("uEmpresa").value, lerMarcados($("uUnidades")), $("uPerfil").value, $("uPapel").value);
+});
+$("uEmpresa").addEventListener("change", () => {
+  preencherUnidadesEPerfis($("uEmpresa").value, [], "", $("uPapel").value);
 });
 $("btnGerar").addEventListener("click", () => { $("uSenha").value = gerarSenha(); });
 $("btnGerar2").addEventListener("click", () => { $("sNova").value = gerarSenha(); });
@@ -661,13 +1049,17 @@ function abrirUsuario(u) {
   $("uNome").value = u ? (u.nome || "") : "";
   $("uEmail").value = u ? u.email : "";
   $("uEmail").readOnly = !!u;
-  preencherEmpresas($("uEmpresa"), u ? u.empresaId : ($("fEmpresa").value || ""));
-  $("uPapel").value = u ? (u.papel || "usuario") : "master";
+  const empresaPadrao = u ? u.empresaId : (estado.admin ? ($("fEmpresa").value || "") : estado.empresa.id);
+  preencherEmpresas($("uEmpresa"), empresaPadrao);
+  // Master não cria administradores da Axia.
+  $("uPapel").querySelector('option[value="admin"]').hidden = !estado.admin;
+  $("uPapel").value = u ? (u.papel || "usuario") : (estado.admin ? "master" : "usuario");
   $("boxSenhaInicial").hidden = !!u;
   $("uSenha").value = u ? "" : gerarSenha();
   $("uTrocar").checked = u ? !!u.trocarSenha : true;
   $("uAtivo").checked = u ? u.ativo !== false : true;
   preencherSistemas(u ? u.sistemas : [], $("uPapel").value);
+  preencherUnidadesEPerfis(empresaPadrao, u ? u.unidades : [], u ? u.perfilId : "", $("uPapel").value);
   setMsg($("dlgUsuarioMsg"), "");
   $("dlgUsuario").showModal();
 }
@@ -678,18 +1070,21 @@ $("formUsuario").addEventListener("submit", async (e) => {
   const editando = cfg.editando;
   const nome = $("uNome").value.trim();
   const email = $("uEmail").value.trim().toLowerCase();
-  const empresaId = $("uEmpresa").value;
+  const empresaId = estado.admin ? $("uEmpresa").value : estado.empresa.id;
   const papel = $("uPapel").value;
   const senha = $("uSenha").value.trim();
-  const sistemas = papel === "admin" ? [] : [...$("uSistemas").querySelectorAll("input:checked")].map((i) => i.value);
+  const sistemas = papel === "admin" ? [] : lerMarcados($("uSistemas"));
+  const unidades = lerMarcados($("uUnidades"));
+  const perfilId = papel === "usuario" ? $("uPerfil").value : "";
   const msg = $("dlgUsuarioMsg");
   if (!nome) return setMsg(msg, "Informe o nome do usuário.", true);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg(msg, "Informe um e-mail válido.", true);
   if (!empresaId) return setMsg(msg, "Escolha a empresa.", true);
+  if (!estado.admin && papel === "admin") return setMsg(msg, "Papel não permitido.", true);
   if (!editando && senha.length < 8) return setMsg(msg, "A senha inicial precisa ter pelo menos 8 caracteres.", true);
   if (!editando && cfg.usuarios.some((u) => u.email === email)) return setMsg(msg, "Já existe um acesso com esse e-mail. Use Editar.", true);
-  if (editando && editando.email === estado.email && (papel !== "admin" || !$("uAtivo").checked)) {
-    return setMsg(msg, "Você não pode tirar o seu próprio perfil de administrador nem se desativar.", true);
+  if (editando && editando.email === estado.email && (papel !== estado.perfil.papel || !$("uAtivo").checked)) {
+    return setMsg(msg, "Você não pode mudar o seu próprio papel nem se desativar.", true);
   }
 
   $("btnSalvarUsuario").disabled = true;
@@ -697,16 +1092,16 @@ $("formUsuario").addEventListener("submit", async (e) => {
   try {
     const ativo = $("uAtivo").checked;
     if (!editando) {
-      await chamarRobo({ op: "criar", email, senha, nome });
+      await chamarRobo({ op: "criar", email, senha, nome, empresaId });
     } else if ((editando.ativo !== false) !== ativo) {
       await chamarRobo({ op: "ativo", email, ativo });
     }
-    const dados = { nome, empresaId, papel, sistemas, ativo, trocarSenha: $("uTrocar").checked, atualizadoEm: serverTimestamp() };
+    const dados = { nome, empresaId, papel, sistemas, unidades, perfilId, ativo, trocarSenha: $("uTrocar").checked, atualizadoEm: serverTimestamp() };
     if (!editando) dados.criadoEm = serverTimestamp();
     await setDoc(doc(db, "usuarios", email), dados, { merge: true });
     $("dlgUsuario").close();
     if (!editando) {
-      setMsg($("cfgMsg"), "Acesso criado para " + email + ". Senha inicial: " + senha + " (envie ao cliente; ele troca no primeiro acesso).");
+      setMsg($("cfgMsg"), "Acesso criado para " + email + ". Senha inicial: " + senha + " (envie à pessoa; ela troca no primeiro acesso).");
     } else {
       setMsg($("cfgMsg"), "Acesso de " + email + " atualizado.");
     }
@@ -766,6 +1161,52 @@ async function alternarAtivo(u, botao) {
     await carregarConfiguracoes();
   } catch (err) {
     setMsg($("cfgMsg"), "Não foi possível alterar: " + (err.message || err.code), true);
+    botao.disabled = false;
+  }
+}
+
+/* ---------- aba Empresas e catálogo (só administrador Axia) ---------- */
+function renderEmpresasECatalogo() {
+  const le = $("listaEmpresas");
+  le.textContent = "";
+  cfg.empresas.forEach((e) => {
+    const qtd = cfg.usuarios.filter((u) => u.empresaId === e.id).length;
+    le.appendChild(el("li", {}, [el("b", { text: e.nome }), el("span", { class: "muted small", text: e.id + " · " + qtd + (qtd === 1 ? " acesso" : " acessos") })]));
+  });
+
+  const lc = $("listaCatalogo");
+  lc.textContent = "";
+  estado.sistemas.forEach((s) => {
+    const info = el("div", { class: "cat-info" }, [el("b", { text: s.nome }), el("span", { class: "muted small", text: (s.plataforma || "") + (s.descricao ? " · " + s.descricao : "") })]);
+    const kids = [info];
+    if (s.plataforma === "Apps Script") {
+      const btn = el("button", {
+        type: "button",
+        class: "auth-toggle" + (s.auth ? " on" : ""),
+        title: s.auth
+          ? "Ligado: o portal abre o sistema com o login do usuário (requer AxiaAuth v2 no sistema)."
+          : "Desligado: o portal abre o sistema pelo link normal.",
+        text: s.auth ? "Login do portal: ligado" : "Login do portal: desligado"
+      });
+      btn.addEventListener("click", () => alternarAuth(s, btn));
+      kids.push(btn);
+    }
+    lc.appendChild(el("li", {}, kids));
+  });
+  $("seedBox").hidden = estado.sistemas.length > 0;
+}
+
+/* ---------- login do portal por sistema (AxiaAuth) ---------- */
+async function alternarAuth(s, botao) {
+  const ligar = !s.auth;
+  botao.disabled = true;
+  try {
+    await updateDoc(doc(db, "sistemas", s.id), { auth: ligar });
+    s.auth = ligar;
+    setMsg($("seedMsg"), "Login do portal " + (ligar ? "ligado" : "desligado") + " em " + s.nome + ".");
+    renderConfiguracoes();
+  } catch (err) {
+    setMsg($("seedMsg"), "Não foi possível alterar: " + (err.code || err.message), true);
     botao.disabled = false;
   }
 }

@@ -160,11 +160,24 @@ var ADM = {
 };
 
 function adminAcao_(b) {
-  var admin = verificarAdmin_(String(b.idToken || ''));
-  if (!admin) return { ok: false, erro: 'Sem permissão de administrador.' };
+  var gestor = verificarGestor_(String(b.idToken || ''));
+  if (!gestor) return { ok: false, erro: 'Sem permissão para gerenciar acessos.' };
   var email = String(b.email || '').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, erro: 'E-mail inválido.' };
   var op = String(b.op || '');
+
+  // Master do cliente: só mexe em contas da própria empresa e nunca em administradores da Axia.
+  if (gestor.papel === 'master') {
+    var alvo = fsGet_('usuarios/' + email);
+    if (op === 'criar') {
+      if (String(b.empresaId || '') !== gestor.empresaId) return { ok: false, erro: 'Você só pode criar acessos da sua empresa.' };
+      if (alvo && alvo.empresaId !== gestor.empresaId) return { ok: false, erro: 'Esse e-mail já tem acesso em outra empresa. Fale com a Axia.' };
+      if (!alvo && buscarConta_(email)) return { ok: false, erro: 'Esse e-mail já tem uma conta. Fale com a Axia para liberar.' };
+    } else {
+      if (!alvo || alvo.empresaId !== gestor.empresaId) return { ok: false, erro: 'Esse acesso não é da sua empresa.' };
+    }
+    if (alvo && alvo.papel === 'admin') return { ok: false, erro: 'Sem permissão sobre administradores da Axia.' };
+  }
 
   if (op === 'criar') {
     var senha = String(b.senha || '');
@@ -193,7 +206,7 @@ function adminAcao_(b) {
 
   if (op === 'ativo') {
     if (!conta) return { ok: true, semConta: true };
-    if (conta.email === admin) return { ok: false, erro: 'Você não pode desativar a própria conta.' };
+    if (conta.email === gestor.email) return { ok: false, erro: 'Você não pode desativar a própria conta.' };
     idtk_('accounts:update', { localId: conta.localId, disableUser: !b.ativo });
     return { ok: true };
   }
@@ -210,8 +223,11 @@ function adminAcao_(b) {
   return { ok: false, erro: 'Operação desconhecida.' };
 }
 
-/** Confere o token de login (Firebase) e se o e-mail é administrador ativo no Firestore. Devolve o e-mail. */
-function verificarAdmin_(idToken) {
+/**
+ * Confere o token de login (Firebase) e se o e-mail é administrador da Axia ou master de um cliente, ativo
+ * no Firestore. Devolve { email, papel, empresaId } ou null.
+ */
+function verificarGestor_(idToken) {
   if (!idToken) return null;
   var r = UrlFetchApp.fetch(ADM.idtk + 'accounts:lookup?key=' + ADM.apiKey, {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -222,8 +238,9 @@ function verificarAdmin_(idToken) {
   if (!u || !u.email || !u.emailVerified || u.disabled) return null;
   var email = u.email.toLowerCase();
   var perfil = fsGet_('usuarios/' + email);
-  if (!perfil || perfil.papel !== 'admin' || perfil.ativo !== true) return null;
-  return email;
+  if (!perfil || perfil.ativo !== true) return null;
+  if (perfil.papel !== 'admin' && perfil.papel !== 'master') return null;
+  return { email: email, papel: perfil.papel, empresaId: perfil.empresaId || '' };
 }
 
 function buscarConta_(email) {

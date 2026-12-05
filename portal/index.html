@@ -22,7 +22,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261205b">
+<link rel="stylesheet" href="/assets/portal.css?v=20261205c">
 </head>
 <body class="portal">
 
@@ -170,13 +170,27 @@
       </div>
     </section>
 
-    <!-- ===== Configurações (administrador) ===== -->
+    <!-- ===== Configurações (administrador Axia e master do cliente) ===== -->
     <section class="p-page" data-page="configuracoes" aria-label="Configurações" hidden>
-      <section class="p-card">
+      <div class="cfg-tabs" role="tablist" aria-label="Seções de configurações">
+        <button type="button" role="tab" class="cfg-tab on" data-cfg="acessos">Acessos</button>
+        <button type="button" role="tab" class="cfg-tab" data-cfg="unidades">Unidades</button>
+        <button type="button" role="tab" class="cfg-tab" data-cfg="perfis">Perfis de acesso</button>
+        <button type="button" role="tab" class="cfg-tab" data-cfg="historico">Histórico de acessos</button>
+        <button type="button" role="tab" class="cfg-tab" data-cfg="empresas" data-admin>Empresas e catálogo</button>
+      </div>
+
+      <div class="cfg-ctx" id="cfgCtx" hidden>
+        <label for="cEmpresa" class="muted small">Empresa</label>
+        <select id="cEmpresa" aria-label="Empresa"></select>
+      </div>
+
+      <!-- Acessos -->
+      <section class="p-card" data-cfg-panel="acessos">
         <div class="cfg-head">
           <div>
             <h2>Acessos ao portal</h2>
-            <p class="muted">Contas master de cada cliente e demais usuários: senha inicial, troca de senha, ativação e sistemas liberados.</p>
+            <p class="muted">Quem entra no portal, em qual empresa e unidades, com qual perfil e quais sistemas.</p>
           </div>
           <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoAcesso">+ Novo acesso</button>
         </div>
@@ -186,14 +200,74 @@
         </div>
         <div class="tbl-wrap">
           <table class="u-table">
-            <thead><tr><th>Usuário</th><th>Empresa</th><th>Perfil</th><th>Sistemas</th><th>Último acesso</th><th>Status</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <thead><tr><th>Usuário</th><th>Empresa</th><th>Papel</th><th>Perfil de acesso</th><th>Unidades</th><th>Último acesso</th><th>Status</th><th><span class="sr-only">Ações</span></th></tr></thead>
             <tbody id="tbUsuarios"></tbody>
           </table>
         </div>
         <p class="msg" id="cfgMsg" role="status" aria-live="polite"></p>
       </section>
 
-      <div class="p-row">
+      <!-- Unidades -->
+      <section class="p-card" data-cfg-panel="unidades" hidden>
+        <div class="cfg-head">
+          <div>
+            <h2>Unidades</h2>
+            <p class="muted">Matriz e lojas da empresa. Cada acesso pode ser ligado a uma ou mais unidades.</p>
+          </div>
+          <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovaUnidade">+ Nova unidade</button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="u-table">
+            <thead><tr><th>Unidade</th><th>Tipo</th><th>CNPJ</th><th>Cidade</th><th>Situação</th><th>Acessos</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody id="tbUnidades"></tbody>
+          </table>
+        </div>
+        <p class="msg" id="uniMsg" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Perfis de acesso -->
+      <section class="p-card" data-cfg-panel="perfis" hidden>
+        <div class="cfg-head">
+          <div>
+            <h2>Perfis de acesso</h2>
+            <p class="muted">Cada perfil define os módulos que aparecem no menu. Masters e administradores veem tudo.</p>
+          </div>
+          <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoPerfil">+ Novo perfil</button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="u-table">
+            <thead><tr><th>Perfil</th><th>Para</th><th>Módulos</th><th>Acessos</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody id="tbPerfis"></tbody>
+          </table>
+        </div>
+        <p class="msg" id="perMsg" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Histórico de acessos -->
+      <section class="p-card" data-cfg-panel="historico" hidden>
+        <div class="cfg-head">
+          <div>
+            <h2>Histórico de acessos</h2>
+            <p class="muted">Entradas no portal e sistemas abertos pelo portal, dos mais recentes para os mais antigos.</p>
+          </div>
+          <button type="button" class="pill-btn btn-ghost sq-btn" id="btnExportarAcessos">Exportar CSV</button>
+        </div>
+        <div class="cfg-filtros">
+          <select id="hPessoa" aria-label="Filtrar por pessoa"><option value="">Todas as pessoas</option></select>
+          <label class="f-inline"><span class="muted small">De</span><input type="date" id="hDe" aria-label="Data inicial"></label>
+          <label class="f-inline"><span class="muted small">Até</span><input type="date" id="hAte" aria-label="Data final"></label>
+        </div>
+        <div class="tbl-wrap">
+          <table class="u-table">
+            <thead><tr><th>Quando</th><th>Pessoa</th><th>O que fez</th><th>Dispositivo</th></tr></thead>
+            <tbody id="tbAcessos"></tbody>
+          </table>
+        </div>
+        <p class="msg" id="hisMsg" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Empresas e catálogo (só administrador Axia) -->
+      <div class="p-row" data-cfg-panel="empresas" hidden>
         <section class="p-card" style="flex:1 1 340px">
           <h2>Empresas (clientes)</h2>
           <ul class="emp-list" id="listaEmpresas"></ul>
@@ -221,7 +295,9 @@
             <dt>Nome</dt><dd id="acctName">—</dd>
             <dt>E-mail</dt><dd id="acctEmail">—</dd>
             <dt>Empresa</dt><dd id="acctCompany">—</dd>
-            <dt>Perfil</dt><dd id="acctPerfil">—</dd>
+            <dt>Papel</dt><dd id="acctPerfil">—</dd>
+            <dt>Perfil de acesso</dt><dd id="acctPerfilAcesso">—</dd>
+            <dt>Unidades</dt><dd id="acctUnidades">—</dd>
           </dl>
           <div class="row-btns"><button type="button" class="pill-btn btn-ghost" data-logout>Sair</button></div>
         </section>
@@ -251,12 +327,15 @@
       <label class="f-field"><span>Nome do usuário</span><input type="text" id="uNome" required maxlength="120"></label>
       <label class="f-field"><span>E-mail (login)</span><input type="email" id="uEmail" required autocomplete="off"></label>
       <label class="f-field"><span>Empresa</span><select id="uEmpresa" required></select></label>
-      <label class="f-field"><span>Perfil</span>
+      <label class="f-field"><span>Papel</span>
         <select id="uPapel">
           <option value="master">Master do cliente</option>
           <option value="usuario">Usuário</option>
           <option value="admin">Administrador Axia</option>
         </select>
+      </label>
+      <label class="f-field f-span"><span>Perfil de acesso (define o menu dos usuários)</span>
+        <select id="uPerfil"></select>
       </label>
       <label class="f-field f-span" id="boxSenhaInicial"><span>Senha inicial</span>
         <span class="f-pass"><input type="text" id="uSenha" minlength="8" autocomplete="off" spellcheck="false"><button type="button" class="pill-btn btn-ghost" id="btnGerar">Gerar</button></span>
@@ -264,6 +343,10 @@
       <label class="f-check f-span"><input type="checkbox" id="uTrocar" checked> Pedir troca de senha no primeiro acesso</label>
       <label class="f-check f-span"><input type="checkbox" id="uAtivo" checked> Acesso ativo</label>
     </div>
+    <fieldset class="f-sist">
+      <legend>Unidades</legend>
+      <div id="uUnidades" class="chk-grid"></div>
+    </fieldset>
     <fieldset class="f-sist">
       <legend>Sistemas liberados</legend>
       <div id="uSistemas" class="chk-grid"></div>
@@ -293,6 +376,54 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261205b"></script>
+<!-- ===== Diálogo: unidade ===== -->
+<dialog class="p-dialog" id="dlgUnidade">
+  <form id="formUnidade" method="dialog" novalidate>
+    <h2 id="dlgUnidadeTitulo">Nova unidade</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Nome da unidade</span><input type="text" id="unNome" required maxlength="120" placeholder="Ex.: Loja Jacareí"></label>
+      <label class="f-field"><span>Tipo</span>
+        <select id="unTipo"><option value="loja">Loja / filial</option><option value="matriz">Matriz</option></select>
+      </label>
+      <label class="f-field"><span>Situação</span>
+        <select id="unSituacao"><option value="ativa">Ativa</option><option value="implantacao">Em implantação</option><option value="desligada">Desligada</option></select>
+      </label>
+      <label class="f-field"><span>CNPJ</span><input type="text" id="unCnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00"></label>
+      <label class="f-field"><span>Telefone</span><input type="tel" id="unTelefone" maxlength="20"></label>
+      <label class="f-field"><span>Cidade</span><input type="text" id="unCidade" maxlength="80"></label>
+      <label class="f-field"><span>UF</span><input type="text" id="unUf" maxlength="2" style="text-transform:uppercase"></label>
+      <label class="f-field f-span"><span>E-mail da unidade</span><input type="email" id="unEmail" maxlength="120"></label>
+    </div>
+    <p class="msg" id="dlgUnidadeMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarUnidade">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: perfil de acesso ===== -->
+<dialog class="p-dialog" id="dlgPerfil">
+  <form id="formPerfil" method="dialog" novalidate>
+    <h2 id="dlgPerfilTitulo">Novo perfil de acesso</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Nome do perfil</span><input type="text" id="peNome" required maxlength="60" placeholder="Ex.: Atendimento"></label>
+      <label class="f-field"><span>Para</span>
+        <select id="peTipo"><option value="matriz">Equipe da matriz</option><option value="unidade">Equipe das unidades</option></select>
+      </label>
+    </div>
+    <fieldset class="f-sist">
+      <legend>Módulos liberados</legend>
+      <div id="peModulos" class="chk-grid"></div>
+    </fieldset>
+    <p class="msg" id="dlgPerfilMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarPerfil">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="/portal/portal.js?v=20261205c"></script>
 </body>
 </html>

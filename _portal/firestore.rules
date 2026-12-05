@@ -3,13 +3,20 @@ rules_version = '2';
 // Regras do Firestore da Área do cliente Axia (projeto axia-portal).
 // Coleções:
 //   usuarios/{email em minúsculas} -> { nome, empresaId, papel: "admin" | "master" | "usuario", ativo,
-//                                       sistemas: [ids], trocarSenha, ultimoAcesso }
+//                                       sistemas: [ids], unidades: [ids], perfilId, trocarSenha, ultimoAcesso }
 //   empresas/{empresaId}           -> { nome, chamadosUrl? }
+//     /unidades/{id}               -> { nome, tipo, cnpj, cidade, uf, situacao, email, telefone }
+//     /perfis/{id}                 -> { nome, tipo, modulos: [ids] }
+//     /acessos/{id}                -> { email, nome, evento, sistemaId?, quando, dispositivo }
 //   sistemas/{id}                  -> catálogo de sistemas
 //   status/{id}, metricas/{id}_{AAAAMMDD}, presenca/{...} -> gravados pelo robô Axia Monitor
+//
+// Papéis:
+//   admin   = equipe Axia: lê e escreve tudo.
+//   master  = administrador do cliente: gerencia usuários, unidades e perfis da PRÓPRIA empresa,
+//             e só pode liberar os sistemas que ele mesmo tem.
+//   usuario = usa os módulos liberados pelo perfil.
 // Só quem fez login com e-mail verificado lê alguma coisa.
-// Administrador da Axia lê e escreve tudo. Cliente lê o próprio cadastro, a própria empresa
-// e apenas os sistemas liberados para ele (catálogo, status e métricas).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -44,6 +51,14 @@ service cloud.firestore {
       return isActive() && me().get('papel', '') == 'admin';
     }
 
+    function isMaster() {
+      return isActive() && me().get('papel', '') == 'master';
+    }
+
+    function myEmpresa() {
+      return me().get('empresaId', '');
+    }
+
     function mySistemas() {
       return me().get('sistemas', []);
     }
@@ -52,19 +67,59 @@ service cloud.firestore {
       return isAdmin() || (isActive() && sistemaId in mySistemas());
     }
 
+    // Dados que um master pode gravar num usuário da própria empresa.
+    function masterPodeGravar(dados) {
+      return dados.get('empresaId', '') == myEmpresa()
+        && dados.get('papel', '') in ['master', 'usuario']
+        && dados.get('sistemas', []).hasOnly(mySistemas());
+    }
+
     match /usuarios/{userEmail} {
-      allow read: if signedIn() && (userEmail == myEmail() || isAdmin());
-      allow create, delete: if isAdmin();
-      // O próprio usuário só pode marcar que já trocou a senha e registrar o último acesso.
+      allow read: if signedIn() && (
+        userEmail == myEmail()
+        || isAdmin()
+        // Comparação direta do campo: é o que permite ao master listar os usuários da empresa
+        // (consulta where empresaId == a dele).
+        || (isMaster() && resource.data.empresaId == myEmpresa())
+      );
+      allow create: if isAdmin() || (isMaster() && masterPodeGravar(request.resource.data));
       allow update: if isAdmin()
+        || (isMaster()
+            && resource.data.get('empresaId', '') == myEmpresa()
+            && resource.data.get('papel', '') != 'admin'
+            && masterPodeGravar(request.resource.data))
+        // O próprio usuário só pode marcar que já trocou a senha e registrar o último acesso.
         || (signedIn() && userEmail == myEmail()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trocarSenha', 'ultimoAcesso'])
             && request.resource.data.get('trocarSenha', false) == false);
+      allow delete: if isAdmin();
     }
 
     match /empresas/{empresaId} {
-      allow read: if isAdmin() || (isActive() && me().empresaId == empresaId);
+      allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
       allow create, update, delete: if isAdmin();
+
+      // Unidades (matriz e lojas) e perfis de acesso: leitura pela empresa, gestão pelo master dela.
+      match /unidades/{unidadeId} {
+        allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
+        allow write: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+      }
+      match /perfis/{perfilId} {
+        allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
+        allow write: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+      }
+
+      // Histórico de acessos: cada um grava só o próprio registro; ninguém altera nem apaga.
+      match /acessos/{acessoId} {
+        allow create: if isActive()
+          && myEmpresa() == empresaId
+          && request.resource.data.get('email', '') == myEmail()
+          && request.resource.data.keys().hasOnly(['email', 'nome', 'evento', 'sistemaId', 'quando', 'dispositivo'])
+          && request.resource.data.get('evento', '') in ['login', 'sistema']
+          && request.resource.data.quando == request.time;
+        allow read: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+        allow update, delete: if false;
+      }
     }
 
     match /sistemas/{sistemaId} {
