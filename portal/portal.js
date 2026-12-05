@@ -612,11 +612,11 @@ async function carregarConfiguracoes() {
   try {
     if (estado.admin) {
       const [us, es] = await Promise.all([getDocs(collection(db, "usuarios")), getDocs(collection(db, "empresas"))]);
-      cfg.usuarios = us.docs.map((d) => Object.assign({ email: d.id }, d.data()));
+      cfg.usuarios = us.docs.map((d) => Object.assign({ email: d.id }, d.data({ serverTimestamps: "estimate" })));
       cfg.empresas = es.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
     } else {
       const us = await getDocs(query(collection(db, "usuarios"), where("empresaId", "==", estado.empresa.id)));
-      cfg.usuarios = us.docs.map((d) => Object.assign({ email: d.id }, d.data()));
+      cfg.usuarios = us.docs.map((d) => Object.assign({ email: d.id }, d.data({ serverTimestamps: "estimate" })));
       cfg.empresas = [estado.empresa];
     }
     if (!cfg.empresaCtx || !cfg.empresas.some((e) => e.id === cfg.empresaCtx)) {
@@ -932,7 +932,7 @@ async function carregarHistorico() {
     if (ate) conds.push(where("quando", "<=", Timestamp.fromDate(new Date(ate + "T23:59:59-03:00"))));
     conds.push(limit(500));
     const snap = await getDocs(query(collection(db, "empresas", cfg.empresaCtx, "acessos"), ...conds));
-    cfg.acessos = snap.docs.map((d) => d.data());
+    cfg.acessos = snap.docs.map((d) => d.data({ serverTimestamps: "estimate" }));
     setMsg(msg, cfg.acessos.length === 500 ? "Mostrando os 500 mais recentes. Use as datas para ver outros períodos." : "");
     renderHistorico();
   } catch (err) {
