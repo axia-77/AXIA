@@ -15,7 +15,7 @@
 // e só os sistemas listados em usuarios/{email}.sistemas.
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
-import { criarChamados } from "./chamados.js?v=20261205g";
+import { criarChamados } from "./chamados.js?v=20261205h";
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
@@ -231,6 +231,46 @@ $("acctAvisos").addEventListener("change", async () => {
     caixa.disabled = false;
   }
 });
+
+/* ---------- aplicativo no celular (Etapa 4) ---------- */
+const pwa = { prompt: null };
+const ehIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const ehCelular = ehIOS || /Android|Mobile/i.test(navigator.userAgent);
+const appInstalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/portal/sw.js", { scope: "/portal/" }).catch(() => {});
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pwa.prompt = e; atualizarApp(); });
+window.addEventListener("appinstalled", () => { pwa.prompt = null; atualizarApp(); });
+function atualizarApp() {
+  const inst = appInstalado();
+  let fechado = false;
+  try { fechado = localStorage.getItem("axia-app-banner") === "fechado"; } catch (e) {}
+  $("btnInstalarApp").hidden = inst || !pwa.prompt;
+  $("appPassosIos").hidden = inst || !ehIOS;
+  $("appPassosAndroid").hidden = inst || ehIOS || !!pwa.prompt;
+  $("appStatus").textContent = inst
+    ? "Você está usando o app instalado. Para atualizar, basta fechar e abrir de novo."
+    : "A Área do cliente pode ficar na tela inicial do celular, como um aplicativo, e abre em tela cheia.";
+  $("bnApp").hidden = inst || fechado || !ehCelular || !(pwa.prompt || ehIOS);
+  $("bnAppInstalar").hidden = !pwa.prompt;
+  $("bnAppTxt").textContent = pwa.prompt
+    ? "Abra os chamados direto da tela inicial do celular."
+    : "No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.";
+}
+async function instalarApp() {
+  if (!pwa.prompt) return;
+  const p = pwa.prompt;
+  pwa.prompt = null;
+  p.prompt();
+  await p.userChoice.catch(() => null);
+  atualizarApp();
+}
+$("btnInstalarApp").addEventListener("click", instalarApp);
+$("bnAppInstalar").addEventListener("click", instalarApp);
+$("bnAppFechar").addEventListener("click", () => {
+  try { localStorage.setItem("axia-app-banner", "fechado"); } catch (e) {}
+  atualizarApp();
+});
+atualizarApp();
 
 /* ---------- primeiro acesso: nova senha ---------- */
 $("formNovaSenha").addEventListener("submit", async (e) => {

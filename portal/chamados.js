@@ -1,4 +1,4 @@
-// Área do cliente Axia: módulo de Chamados (Etapas 2 e 3).
+// Área do cliente Axia: módulo de Chamados (Etapas 2, 3 e 4).
 //
 // Firestore (por empresa):
 //   empresas/{e}/chamadosConfig/geral -> { horario: { dias: [1..5], inicio: "08:00", fim: "18:00" } }
@@ -76,7 +76,8 @@ export function criarChamados(ctx) {
   const st = {
     empresaId: "", empresas: [], deps: [], horario: HORARIO_PADRAO, chamados: [], visao: "fila", modo: "lista",
     unsub: null, unsubMsg: null, aberto: null, mensagens: [], iniciado: false,
-    unidadesEmp: [], abrirAoCarregar: "", nota: 0
+    unidadesEmp: [], abrirAoCarregar: "", nota: 0,
+    fotos: { nc: [], cr: [] }
   };
 
   const ehGestor = () => estado.admin || estado.master;
@@ -109,9 +110,52 @@ export function criarChamados(ctx) {
       fr.readAsDataURL(arquivo);
     });
   }
+  /** Fotos grandes (câmera do celular) viram JPEG de até 1920 px antes de subir. Outros arquivos seguem como estão. */
+  async function reduzirImagem(arq) {
+    if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(arq.type || "") || arq.size < 1.2 * 1024 * 1024) return arq;
+    try {
+      const bmp = await createImageBitmap(arq);
+      const k = Math.min(1, 1920 / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+      cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+      const blob = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.82));
+      if (!blob || blob.size >= arq.size) return arq;
+      return new File([blob], arq.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+    } catch (e) {
+      return arq;
+    }
+  }
+
+  /** Foto tirada na hora pela câmera (botão "Tirar foto"): fica numa lista com miniatura até enviar. */
+  function adicionarFoto(chave, input) {
+    const f = input.files && input.files[0];
+    input.value = "";
+    if (!f) return;
+    const ext = ((f.type || "image/jpeg").split("/")[1] || "jpg").replace("jpeg", "jpg");
+    const nome = "foto-" + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "") + "." + ext;
+    st.fotos[chave].push(new File([f], nome, { type: f.type || "image/jpeg" }));
+    renderFotos(chave);
+  }
+  function renderFotos(chave) {
+    const box = $(chave === "nc" ? "ncFotos" : "crFotos");
+    box.textContent = "";
+    st.fotos[chave].forEach((f, i) => {
+      const url = URL.createObjectURL(f);
+      const img = el("img", { src: url, alt: f.name });
+      img.addEventListener("load", () => URL.revokeObjectURL(url));
+      const rm = el("button", { type: "button", class: "anx-rm", "aria-label": "Remover " + f.name, text: "×" });
+      rm.addEventListener("click", () => { st.fotos[chave].splice(i, 1); renderFotos(chave); });
+      box.appendChild(el("span", { class: "anx-item" }, [img, rm]));
+    });
+  }
+  function limparFotos(chave) { st.fotos[chave] = []; renderFotos(chave); }
+
   async function enviarAnexos(chamadoId, arquivos, msgEl) {
     const out = [];
-    for (const a of arquivos) {
+    for (const original of arquivos) {
+      setMsg(msgEl, "Preparando " + original.name + "...");
+      const a = await reduzirImagem(original);
       if (a.size > MAX_ANEXO) throw new Error(a.name + " passa de 10 MB.");
       setMsg(msgEl, "Enviando " + a.name + "...");
       const j = await robo({ op: "enviar", empresaId: st.empresaId, chamadoId, nome: a.name, tipo: a.type || "application/octet-stream", dados: await lerBase64(a) });
@@ -191,6 +235,10 @@ export function criarChamados(ctx) {
     }
     document.querySelectorAll("[data-visao][data-gestor]").forEach((b) => { b.hidden = !ehGestor(); });
     await iniciarEmpresa();
+    if (params.novo) {
+      history.replaceState(null, "", location.pathname + location.search + "#chamados");
+      abrirNovo();
+    }
   }
 
   async function iniciarEmpresa() {
@@ -566,7 +614,7 @@ export function criarChamados(ctx) {
     lista.textContent = "";
     if (massa) unis.forEach((u) => lista.appendChild(el("label", { class: "f-check" }, [el("input", { type: "checkbox", value: u.id }), " " + u.nome])));
     ["ncTitulo", "ncDescricao", "ncData"].forEach((id) => { $(id).value = ""; });
-    $("ncAnexos").value = "";
+    $("ncAnexos").value = ""; limparFotos("nc");
     setMsg($("ncMsg"), deps.length ? "" : "Não há departamentos abertos para você. Fale com o master da sua empresa.", !deps.length);
     $("dlgNovoChamado").showModal();
   }
@@ -590,14 +638,14 @@ export function criarChamados(ctx) {
     const unidadeId = $("ncUnidade").value;
     const emMassa = !$("ncMassaBox").hidden && $("ncMassa").checked;
     const alvos = emMassa ? [...$("ncMassaLista").querySelectorAll("input:checked")].map((i) => i.value) : [unidadeId];
-    const arquivos = [...$("ncAnexos").files];
+    const arquivos = [...$("ncAnexos").files, ...st.fotos.nc];
     if (!dep) return setMsg(msg, "Escolha o departamento.", true);
     if (!ass) return setMsg(msg, "Escolha o assunto.", true);
     if (!titulo) return setMsg(msg, "Escreva um título.", true);
     if (emMassa && alvos.length < 2) return setMsg(msg, "Marque pelo menos duas unidades (ou desmarque a abertura em massa).", true);
     if (!emMassa && !$("ncUnidadeBox").hidden && !unidadeId) return setMsg(msg, "Escolha a unidade.", true);
     if (emMassa && arquivos.length) return setMsg(msg, "Na abertura em massa não dá para anexar arquivos. Anexe depois, em cada chamado.", true);
-    if (arquivos.some((a) => a.size > MAX_ANEXO)) return setMsg(msg, "Cada anexo pode ter até 10 MB.", true);
+    if (arquivos.some((a) => a.size > MAX_ANEXO && !/^image\//.test(a.type || ""))) return setMsg(msg, "Cada anexo pode ter até 10 MB.", true);
     let prazoEm = null;
     if (ass.prioridade === "planejada") {
       const d = $("ncData").value;
@@ -657,7 +705,7 @@ export function criarChamados(ctx) {
       st.mensagens = snap.docs.map((d) => d.data({ serverTimestamps: "estimate" }));
       renderConversa();
     }, (err) => setMsg($("crMsg"), "Não foi possível carregar a conversa: " + (err.code || err.message), true));
-    $("crTexto").value = ""; $("crAnexos").value = ""; setMsg($("crMsg"), "");
+    $("crTexto").value = ""; $("crAnexos").value = ""; limparFotos("cr"); setMsg($("crMsg"), "");
     $("cdAvaliacao").dataset.chamado = ""; $("crModelo").dataset.dep = "";
     renderDetalhe();
     if (!$("dlgChamado").open) $("dlgChamado").showModal();
@@ -878,7 +926,7 @@ export function criarChamados(ctx) {
     e.preventDefault();
     const c = st.aberto, msg = $("crMsg");
     const texto = $("crTexto").value.trim();
-    const arquivos = [...$("crAnexos").files];
+    const arquivos = [...$("crAnexos").files, ...st.fotos.cr];
     if (!texto && !arquivos.length) return setMsg(msg, "Escreva uma mensagem ou anexe um arquivo.", true);
     $("btnResponder").disabled = true;
     setMsg(msg, "Enviando...");
@@ -895,7 +943,7 @@ export function criarChamados(ctx) {
       if (c.status === "aguard_solicitante" && c.solicitante.email === estado.email) extra.status = "andamento";
       await updateDoc(doc(db, "empresas", st.empresaId, "chamados", c.id), extra);
       avisar("mensagem", c.id);
-      $("crTexto").value = ""; $("crAnexos").value = "";
+      $("crTexto").value = ""; $("crAnexos").value = ""; limparFotos("cr");
       setMsg(msg, "");
     } catch (err) {
       setMsg(msg, "Não foi possível enviar: " + (err.code || err.message), true);
@@ -920,6 +968,8 @@ export function criarChamados(ctx) {
     $("formNovoChamado").addEventListener("submit", criarChamado);
     $("formResposta").addEventListener("submit", responder);
     $("crModelo").addEventListener("change", usarModelo);
+    $("ncFoto").addEventListener("change", () => adicionarFoto("nc", $("ncFoto")));
+    $("crFoto").addEventListener("change", () => adicionarFoto("cr", $("crFoto")));
     $("ncMassa").addEventListener("change", alternarMassa);
     $("ncMassaTodas").addEventListener("click", () => $("ncMassaLista").querySelectorAll("input").forEach((i) => { i.checked = true; }));
     $("ncMassaNenhuma").addEventListener("click", () => $("ncMassaLista").querySelectorAll("input").forEach((i) => { i.checked = false; }));
