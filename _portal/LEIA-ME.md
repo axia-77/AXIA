@@ -39,8 +39,10 @@ Para ligar o login do portal num sistema Apps Script:
    return AxiaAuth.anexarSessao(saida, acesso.sessao);
    ```
 3. Atualizar `AxiaTelemetria.gs` e o trecho de `AxiaTelemetria.html` para a versão nova (passa o login para o painel).
-4. Publicar nova versão na mesma implantação (Executar como "Eu", acesso "Qualquer pessoa").
-5. No portal, Configurações > Catálogo de sistemas > **Login do portal: ligado**.
+4. No editor, escolher a função `axiaAutorizar` e clicar em **Executar** uma vez, aprovando as permissões.
+   Sem isso o Google bloqueia as chamadas externas e o sistema segue como anônimo (o log mostra "servico_indisponivel").
+5. Publicar nova versão na mesma implantação (Executar como "Eu", acesso "Qualquer pessoa").
+6. No portal, Configurações > Catálogo de sistemas > **Login do portal: ligado**.
 
 Modos em `AXIA_AUTH_CONFIG.modo`:
 

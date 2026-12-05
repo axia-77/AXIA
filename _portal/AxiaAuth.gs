@@ -23,6 +23,12 @@
  * Depois cria uma sessão curta (sid) que o HTML recebe em window.AXIA.sid para as chamadas google.script.run.
  */
 
+/** Rode uma vez no editor (Executar) para autorizar as chamadas externas que a AxiaAuth e a telemetria usam. */
+function axiaAutorizar() {
+  var r = UrlFetchApp.fetch('https://www.axiasuporte.com.br/robots.txt', { muteHttpExceptions: true });
+  console.log('AxiaAuth autorizada. Teste de conexao: HTTP ' + r.getResponseCode());
+}
+
 var AXIA_AUTH_CONFIG = {
   apiKey: 'AIzaSyCsrERYytM4fnt98Cgzf0sHrnQJrdnNygk', // Web API Key do projeto Firebase axia-portal
   projectId: 'axia-portal',
@@ -49,7 +55,7 @@ var AxiaAuth = (function () {
         { method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: token }), muteHttpExceptions: true }
       );
     } catch (err) {
-      return { ok: false, motivo: 'servico_indisponivel' };
+      return { ok: false, motivo: 'servico_indisponivel', erro: String(err && err.message || err).slice(0, 200) };
     }
     if (resp.getResponseCode() !== 200) return { ok: false, motivo: 'token_invalido' };
     var conta = (JSON.parse(resp.getContentText()).users || [])[0];
@@ -99,7 +105,7 @@ var AxiaAuth = (function () {
     var r = verificar(e, sistemaId);
     if (r.ok) return { ok: true, sessao: r };
     if (CFG.modo !== 'exigir') {
-      if (r.motivo !== 'sem_token') console.warn('AxiaAuth: acesso anônimo (' + r.motivo + ') ' + (r.email || ''));
+      if (r.motivo !== 'sem_token') console.warn('AxiaAuth: acesso anônimo (' + r.motivo + ') ' + (r.email || '') + (r.erro ? ' ' + r.erro : ''));
       return { ok: true, sessao: null, anonimo: true, motivo: r.motivo };
     }
     return { ok: false, motivo: r.motivo, pagina: paginaNegada_(r.motivo, r.email) };
