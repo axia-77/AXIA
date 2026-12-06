@@ -106,3 +106,23 @@ Comunicados, Checklist, Configurações e Minha conta, e só deixa entrar quem t
 
 Rode sempre que mudar `portal/index.html`, `portal/sw.js` ou `portal/offline.html`. A marca (SVG da abelha e
 das logos) fica em `_portal/apis-marca/`.
+
+## Etapa A2 — SigaTI com login do portal (produto de TI separado, integrado ao APIS)
+
+Arquivos em `_portal/sigati/` (arquivos inteiros, prontos para colar no projeto Apps Script do SigaTI):
+
+| Arquivo | O que fazer |
+|---|---|
+| `AxiaPortal.gs` | **Novo**: criar no projeto com este nome e colar. Traz a AxiaAuth e o `axiaChamar`. |
+| `Seguranca.gs` | Substituir. `sigatiUsuarioAtual_()` passa a aceitar o e-mail do portal; admin da Axia = ADMIN. |
+| `Código.gs` | Substituir. `doGet` aceita `?axia_token=`; telemetria usa o e-mail do portal. |
+| `Index.html` | Substituir. No topo, o envelope que manda as chamadas por `axiaChamar` quando há sessão do portal. |
+
+Passos:
+1. Colar os 4 arquivos e salvar. Rodar `axiaAutorizar` uma vez (autoriza o acesso ao Firebase).
+2. Implantar → Gerenciar implantações → Editar → Nova versão.
+3. No portal (Configurações → Catálogo), no sistema `sigati`, ligar "Login do portal".
+4. Usuários de fora do domínio: cadastrar o e-mail na aba `DB_Usuarios` do SigaTI (perfil e unidades continuam lá).
+
+Sem token (link antigo / conta Google do domínio) o SigaTI funciona exatamente como antes.
+Limite conhecido: links diretos de QR (`?ativo=`) abertos fora do portal continuam usando a conta Google.
