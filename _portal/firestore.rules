@@ -81,6 +81,29 @@ service cloud.firestore {
             || (dados.get('modulos', []).size() > 0 && dados.get('modulos', []).hasOnly(me().get('modulos', []))));
     }
 
+    // ---------- Módulos liberados (Etapa A4) ----------
+    // Mesma regra das telas: lista "modulos" do usuário (liberação individual) > master vê tudo > perfil de acesso > padrão.
+    function modulosPadrao() {
+      return ['painel', 'sistemas', 'chamados', 'comunicados', 'checklist'];
+    }
+    function perfilPath() {
+      return /databases/$(database)/documents/empresas/$(myEmpresa())/perfis/$(me().get('perfilId', '-'));
+    }
+    function meusModulos() {
+      return me().get('modulos', []).size() > 0 ? me().get('modulos', [])
+        : isMaster() ? modulosPadrao().concat(['configuracoes'])
+        : (me().get('perfilId', '') != '' && exists(perfilPath())) ? get(perfilPath()).data.get('modulos', [])
+        : modulosPadrao();
+    }
+    // Ativo, da empresa e com o módulo liberado.
+    function naEmpresaCom(empresaId, modulo) {
+      return isActive() && myEmpresa() == empresaId && modulo in meusModulos();
+    }
+    // Master da empresa com o módulo liberado.
+    function gestorCom(empresaId, modulo) {
+      return isMaster() && myEmpresa() == empresaId && modulo in meusModulos();
+    }
+
     function comPublicado(empresaId, comId) {
       return get(/databases/$(database)/documents/empresas/$(empresaId)/comunicados/$(comId)).data;
     }
@@ -93,9 +116,9 @@ service cloud.firestore {
         // (consulta where empresaId == a dele).
         || (isMaster() && resource.data.empresaId == myEmpresa())
       );
-      allow create: if isAdmin() || (isMaster() && masterPodeGravar(request.resource.data));
+      allow create: if isAdmin() || (isMaster() && 'configuracoes' in meusModulos() && masterPodeGravar(request.resource.data));
       allow update: if isAdmin()
-        || (isMaster()
+        || (isMaster() && 'configuracoes' in meusModulos()
             && resource.data.get('empresaId', '') == myEmpresa()
             && resource.data.get('papel', '') != 'admin'
             && masterPodeGravar(request.resource.data))
@@ -115,43 +138,43 @@ service cloud.firestore {
       // Unidades (matriz e lojas) e perfis de acesso: leitura pela empresa, gestão pelo master dela.
       match /unidades/{unidadeId} {
         allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
-        allow write: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+        allow write: if isAdmin() || gestorCom(empresaId, 'configuracoes');
       }
       match /perfis/{perfilId} {
         allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
-        allow write: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+        allow write: if isAdmin() || gestorCom(empresaId, 'configuracoes');
       }
 
       // ---------- Chamados (Etapa 2) ----------
       // Configuração: departamentos (com categorias, assuntos, prazos e integrantes) e horário de atendimento.
       match /chamadosConfig/{docId} {
-        allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
-        allow write: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+        allow read: if isAdmin() || (naEmpresaCom(empresaId, 'chamados'));
+        allow write: if isAdmin() || gestorCom(empresaId, 'chamados');
       }
       match /departamentos/{depId} {
-        allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
-        allow write: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+        allow read: if isAdmin() || (naEmpresaCom(empresaId, 'chamados'));
+        allow write: if isAdmin() || gestorCom(empresaId, 'chamados');
       }
       // Numeração sequencial dos chamados (sobe de 1 em 1, dentro de uma transação).
       match /contadores/{contadorId} {
-        allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
-        allow create: if (isAdmin() || (isActive() && myEmpresa() == empresaId))
+        allow read: if isAdmin() || (naEmpresaCom(empresaId, 'chamados'));
+        allow create: if (isAdmin() || (naEmpresaCom(empresaId, 'chamados')))
           && request.resource.data.valor == 1;
-        allow update: if (isAdmin() || (isActive() && myEmpresa() == empresaId))
+        allow update: if (isAdmin() || (naEmpresaCom(empresaId, 'chamados')))
           && request.resource.data.valor == resource.data.valor + 1;
       }
       // Chamado: quem participa (solicitante, integrantes do departamento, responsável) vê e atualiza;
       // master e administrador veem todos da empresa. Ninguém apaga.
       match /chamados/{chamadoId} {
         allow read: if isAdmin()
-          || (isActive() && myEmpresa() == empresaId
+          || (naEmpresaCom(empresaId, 'chamados')
               && (isMaster() || myEmail() in resource.data.participantes));
-        allow create: if (isAdmin() || (isActive() && myEmpresa() == empresaId))
+        allow create: if (isAdmin() || (naEmpresaCom(empresaId, 'chamados')))
           && request.resource.data.solicitante.email == myEmail()
           && request.resource.data.status == 'novo'
           && myEmail() in request.resource.data.participantes;
         allow update: if (isAdmin()
-            || (isActive() && myEmpresa() == empresaId
+            || (naEmpresaCom(empresaId, 'chamados')
                 && (isMaster() || myEmail() in resource.data.participantes)))
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                'status', 'responsavel', 'departamentoId', 'departamentoNome', 'categoria', 'assunto',
@@ -159,7 +182,7 @@ service cloud.firestore {
                'resolvidoEm', 'concluidoEm', 'qtdMensagens', 'qtdAnexos'
              ])
           // Avaliação (Etapa 3): só o solicitante, só com o chamado concluído, uma vez, nota de 1 a 5.
-          || (isActive() && myEmpresa() == empresaId
+          || (naEmpresaCom(empresaId, 'chamados')
               && resource.data.solicitante.email == myEmail()
               && resource.data.status == 'concluido'
               && resource.data.get('avaliacao', 0) == 0
@@ -174,10 +197,10 @@ service cloud.firestore {
         // Conversa e histórico do chamado: cada um escreve só em nome próprio; nada é apagado.
         match /mensagens/{mensagemId} {
           allow read: if isAdmin()
-            || (isActive() && myEmpresa() == empresaId
+            || (naEmpresaCom(empresaId, 'chamados')
                 && (isMaster() || myEmail() in get(/databases/$(database)/documents/empresas/$(empresaId)/chamados/$(chamadoId)).data.participantes));
           allow create: if (isAdmin()
-              || (isActive() && myEmpresa() == empresaId
+              || (naEmpresaCom(empresaId, 'chamados')
                   && (isMaster() || myEmail() in get(/databases/$(database)/documents/empresas/$(empresaId)/chamados/$(chamadoId)).data.participantes)))
             && request.resource.data.autor.email == myEmail()
             && request.resource.data.quando == request.time;
@@ -190,11 +213,11 @@ service cloud.firestore {
       // ou que têm o e-mail deles em "destinatarios" (unidades escolhidas). Nada é apagado: arquiva-se.
       match /comunicados/{comId} {
         allow read: if isAdmin()
-          || (isActive() && myEmpresa() == empresaId
+          || (naEmpresaCom(empresaId, 'comunicados')
               && (isMaster()
                   || (resource.data.status == 'publicado'
                       && (resource.data.publico == 'todos' || myEmail() in resource.data.destinatarios))));
-        allow create, update: if (isAdmin() || (isMaster() && myEmpresa() == empresaId))
+        allow create, update: if (isAdmin() || gestorCom(empresaId, 'comunicados'))
           && request.resource.data.status in ['publicado', 'arquivado']
           && request.resource.data.publico in ['todos', 'unidades'];
         allow delete: if false;
@@ -202,9 +225,9 @@ service cloud.firestore {
         // Confirmação de leitura: o documento tem o e-mail de quem leu; cada um grava só a própria, uma vez.
         match /leituras/{leitor} {
           allow read: if isAdmin()
-            || (isMaster() && myEmpresa() == empresaId)
+            || gestorCom(empresaId, 'comunicados')
             || (isActive() && leitor == myEmail());
-          allow create: if isActive() && myEmpresa() == empresaId
+          allow create: if naEmpresaCom(empresaId, 'comunicados')
             && leitor == myEmail()
             && request.resource.data.email == myEmail()
             && request.resource.data.keys().hasOnly(['email', 'nome', 'quando'])
@@ -219,34 +242,34 @@ service cloud.firestore {
       // ---------- Checklist (Etapa 6) ----------
       // Modelos (questionários): a empresa toda lê; master e administrador montam.
       match /checklists/{modeloId} {
-        allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
-        allow write: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+        allow read: if isAdmin() || (naEmpresaCom(empresaId, 'checklist'));
+        allow write: if isAdmin() || gestorCom(empresaId, 'checklist');
       }
       // Aplicações: quem aplica preenche enquanto é rascunho; depois de concluída, só o plano de ação muda
       // (pelos participantes: aplicador e responsáveis das ações). Master e administrador veem e mexem em tudo.
       match /aplicacoes/{apId} {
         allow read: if isAdmin()
-          || (isActive() && myEmpresa() == empresaId
+          || (naEmpresaCom(empresaId, 'checklist')
               && (isMaster() || myEmail() in resource.data.participantes));
-        allow create: if (isAdmin() || (isActive() && myEmpresa() == empresaId))
+        allow create: if (isAdmin() || (naEmpresaCom(empresaId, 'checklist')))
           && request.resource.data.aplicador.email == myEmail()
           && request.resource.data.status == 'rascunho'
           && request.resource.data.participantes == [myEmail()];
         allow update: if isAdmin()
-          || (isMaster() && myEmpresa() == empresaId)
-          || (isActive() && myEmpresa() == empresaId
+          || gestorCom(empresaId, 'checklist')
+          || (naEmpresaCom(empresaId, 'checklist')
               && resource.data.status == 'rascunho'
               && resource.data.aplicador.email == myEmail()
               && request.resource.data.aplicador.email == myEmail()
               && request.resource.data.status in ['rascunho', 'concluida']
               && myEmail() in request.resource.data.participantes)
-          || (isActive() && myEmpresa() == empresaId
+          || (naEmpresaCom(empresaId, 'checklist')
               && resource.data.status == 'concluida'
               && myEmail() in resource.data.participantes
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acoes', 'atualizadoEm']));
         allow delete: if isAdmin()
-          || (isMaster() && myEmpresa() == empresaId)
-          || (isActive() && myEmpresa() == empresaId
+          || gestorCom(empresaId, 'checklist')
+          || (naEmpresaCom(empresaId, 'checklist')
               && resource.data.status == 'rascunho'
               && resource.data.aplicador.email == myEmail());
       }
