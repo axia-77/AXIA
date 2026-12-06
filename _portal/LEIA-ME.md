@@ -106,3 +106,18 @@ Comunicados, Checklist, Configurações e Minha conta, e só deixa entrar quem t
 
 Rode sempre que mudar `portal/index.html`, `portal/sw.js` ou `portal/offline.html`. A marca (SVG da abelha e
 das logos) fica em `_portal/apis-marca/`.
+
+## Fase 1 do LYNX/APIS — Inventário de ativos (migração do SigaTI)
+
+O que publicar (juntos, nesta ordem):
+1. **Regras do Firestore** (`_portal/firestore.rules`): já incluem a Etapa A4 (trava de módulos) + `ativos`, `ativos/*/eventos` e `inventarioConfig`. Master sem lista individual passa a ter também o módulo `inventario`.
+2. **Robô Axia Monitor** (`_portal/monitor/Codigo.gs`): novo alvo de anexo `ativo` (fotos e nota fiscal em Drive > Axia Portal - Anexos > empresa > inventario > ativo). Nova versão da implantação (v9). Não pede permissão nova.
+3. **Site**: `portal/inventario.js`, `portal/vendor/qrcode.js` (gerador de QR, licença MIT), `portal/portal.js`, `portal/index.html`, `assets/portal.css` e `apis/` regerado com `python3 _portal/gerar_apis.py`.
+
+Como migrar os ativos do SigaTI:
+- No SigaTI, abra a planilha do sistema e baixe a aba **DB_Ativos** como Excel (Arquivo > Fazer download > .xlsx). Ela traz também os links das fotos e da nota fiscal. Serve também o botão "Exportar inventário" do SigaTI (sem as fotos).
+- No APIS, Inventário > Importar planilha. O QR code é a chave: importar de novo atualiza, não duplica.
+- Unidades com o mesmo nome das unidades do APIS são ligadas sozinhas; as demais ficam com o nome guardado.
+- Senhas (CREDENCIAIS_ACESSO) **não** são importadas: o ativo só marca que tem credencial no SigaTI. Elas vêm na fase de Serviços.
+
+Quem vê: módulo "Inventário de TI (APIS)" no perfil de acesso ou na liberação individual. Master e Axia veem tudo e são os únicos que excluem ativos e mudam as regras de depreciação.

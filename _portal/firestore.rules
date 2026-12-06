@@ -12,6 +12,7 @@ rules_version = '2';
 //     /departamentos/{id}, /chamadosConfig/geral, /contadores/chamados, /chamados/{id}/mensagens/{id} -> chamados
 //     /comunicados/{id}, /comunicados/{id}/leituras/{email} -> comunicados
 //     /checklists/{id} (modelos), /aplicacoes/{id} (checklists aplicados, com respostas e plano de ação)
+//     /ativos/{id}, /ativos/{id}/eventos/{id}, /inventarioConfig/{listas|depreciacao} -> inventário (APIS)
 //   sistemas/{id}                  -> catálogo de sistemas
 //   status/{id}, metricas/{id}_{AAAAMMDD}, presenca/{...} -> gravados pelo robô Axia Monitor
 //
@@ -86,12 +87,16 @@ service cloud.firestore {
     function modulosPadrao() {
       return ['painel', 'sistemas', 'chamados', 'comunicados', 'checklist'];
     }
+    // Todos os módulos (master sem lista individual vê todos, como nas telas).
+    function modulosTodos() {
+      return modulosPadrao().concat(['inventario', 'configuracoes']);
+    }
     function perfilPath() {
       return /databases/$(database)/documents/empresas/$(myEmpresa())/perfis/$(me().get('perfilId', '-'));
     }
     function meusModulos() {
       return me().get('modulos', []).size() > 0 ? me().get('modulos', [])
-        : isMaster() ? modulosPadrao().concat(['configuracoes'])
+        : isMaster() ? modulosTodos()
         : (me().get('perfilId', '') != '' && exists(perfilPath())) ? get(perfilPath()).data.get('modulos', [])
         : modulosPadrao();
     }
@@ -272,6 +277,31 @@ service cloud.firestore {
           || (naEmpresaCom(empresaId, 'checklist')
               && resource.data.status == 'rascunho'
               && resource.data.aplicador.email == myEmail());
+      }
+
+      // ---------- Inventário de ativos (APIS, fase 1 da migração do SigaTI) ----------
+      // Quem tem o módulo "inventario" lê e cadastra; só master e administrador excluem.
+      match /ativos/{ativoId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
+        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          && request.resource.data.get('qr', '') is string
+          && request.resource.data.get('qr', '').size() > 0
+          && request.resource.data.get('atualizadoPor', '') == myEmail();
+        allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
+        // Linha do tempo do ativo: só acrescenta, com o próprio e-mail.
+        match /eventos/{eventoId} {
+          allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
+          allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+            && request.resource.data.get('por', '') == myEmail();
+          allow update, delete: if false;
+        }
+      }
+      // Listas de apoio (tipos, marcas...) crescem com o uso; regras de depreciação só a gestão muda.
+      match /inventarioConfig/{docId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
+        allow write: if isAdmin()
+          || (docId == 'listas' && naEmpresaCom(empresaId, 'inventario'))
+          || (docId == 'depreciacao' && gestorCom(empresaId, 'inventario'));
       }
 
       // Histórico de acessos: cada um grava só o próprio registro; ninguém altera nem apaga.

@@ -18,19 +18,21 @@ import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
 import { criarChamados } from "./chamados.js?v=20261205m";
 import { criarComunicados } from "./comunicados.js?v=20261205m";
 import { criarChecklist } from "./checklist.js?v=20261205m";
+import { criarInventario } from "./inventario.js?v=20261206a";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
 const MODO = location.pathname.startsWith("/apis") ? "apis" : "portal";
 const RAIZ = MODO === "apis" ? "/apis/" : "/portal/";
-const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "configuracoes", "conta"];
+const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "inventario", "configuracoes", "conta"];
+const SO_APIS = ["inventario"]; // módulos que só existem no APIS (não aparecem no portal da Axia)
 const SISTEMA_APIS = { id: "apis", ordem: 0, nome: "APIS", descricao: "Gestão de redes: chamados, comunicados e checklist", cor: "#D4AF37",
   plataforma: "Portal Axia", icone: "M12 3l7 4v8l-7 4-7-4V7z", url: "https://www.axiasuporte.com.br/apis/", auth: false, monitorar: true, ativo: true };
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
-const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "configuracoes", "conta"];
+const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "inventario", "configuracoes", "conta"];
 const TITULOS = {
   painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados", checklist: "Checklist",
-  configuracoes: "Configurações", conta: "Minha conta"
+  inventario: "Inventário", configuracoes: "Configurações", conta: "Minha conta"
 };
 const PAPEIS = { admin: "Administrador Axia", master: "Master do cliente", usuario: "Usuário" };
 // Módulos que um perfil de acesso pode liberar. "pronto: false" = aparece no perfil, mas a tela ainda não existe.
@@ -40,12 +42,13 @@ const MODULOS = [
   { id: "chamados", nome: "Chamados", pronto: true },
   { id: "comunicados", nome: "Comunicados", pronto: true },
   { id: "checklist", nome: "Checklist", pronto: true },
+  { id: "inventario", nome: "Inventário de TI (APIS)", pronto: true },
   { id: "configuracoes", nome: "Configurações (só master)", pronto: true, gestor: true }
 ];
 const SUBTITULOS = {
   painel: "Disponibilidade e uso dos sistemas", sistemas: "Os sistemas liberados para você",
   chamados: "Abra, acompanhe e atenda chamados", comunicados: "Avisos da empresa para as equipes",
-  checklist: "Inspeções, notas e planos de ação", configuracoes: "Acessos, unidades, perfis e chamados",
+  checklist: "Inspeções, notas e planos de ação", inventario: "Ativos de TI, etiquetas QR e depreciação", configuracoes: "Acessos, unidades, perfis e chamados",
   conta: "Seus dados, senha e alertas"
 };
 // Chave pública de notificações (Firebase Cloud Messaging > Certificados push da Web). Pode ficar no site.
@@ -397,6 +400,7 @@ $("formNovaSenha").addEventListener("submit", async (e) => {
  * ============================================================ */
 function podeVer(p) {
   if (MODO === "apis" && !PAGINAS_APIS.includes(p)) return false;
+  if (MODO !== "apis" && SO_APIS.includes(p)) return false;
   if (p === "conta") return true;
   if (p === "configuracoes") return estado.gestor && (estado.admin || estado.modulos.has("configuracoes"));
   return estado.modulos.has(p);
@@ -422,6 +426,7 @@ function mostrarPagina() {
   if (p === "configuracoes") carregarConfiguracoes();
   if (p === "checklist") checklist.entrar(parametrosHash()).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
   if (p === "comunicados") comunicados.entrar(parametrosHash()).catch((err) => setMsg($("coMsg"), "Não foi possível abrir os comunicados: " + (err.code || err.message), true));
+  if (p === "inventario") inventario.entrar(parametrosHash()).catch((err) => setMsg($("ivMsg"), "Não foi possível abrir o inventário: " + (err.code || err.message), true));
   if (p === "chamados") chamados.entrar(parametrosHash()).catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
 }
 window.addEventListener("hashchange", () => { if (!$("view-app").hidden) mostrarPagina(); });
@@ -449,12 +454,17 @@ const checklist = criarChecklist({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
   fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp }
 });
+const inventario = criarInventario({
+  db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
+  fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch }
+});
 let timerMetricas = null;
 
 function limparSessao() {
   chamados.sair();
   comunicados.sair();
   checklist.sair();
+  inventario.sair();
   unsubs.forEach((u) => { try { u(); } catch (e) {} });
   unsubs = [];
   if (timerMetricas) clearInterval(timerMetricas);

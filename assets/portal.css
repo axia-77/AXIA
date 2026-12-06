@@ -578,3 +578,38 @@ body.side-compacta .p-nav .nav-cnt{position:absolute;top:2px;right:2px}
 .p-side-logo .logo-words{gap:5px!important}
 .p-side-label{text-align:center;font-size:12.5px;letter-spacing:.14em;color:#A9BCCD;padding:6px 12px 18px;margin-bottom:6px;border-bottom:1px solid #1D3B55}
 body.side-compacta .p-side-logo > svg{height:34px!important}
+/* ===== APIS: Inventário de ativos (fase 1 do SigaTI) ===== */
+.iv-barra{flex-wrap:wrap}
+.iv-tabela tr.iv-linha,.u-table tr.iv-linha{cursor:pointer}
+.iv-tabela tr.iv-linha:hover td,.u-table tr.iv-linha:hover td{background:var(--alt)}
+.iv-tabela td:first-child,.iv-tabela th:first-child{width:36px}
+.u-table .num{text-align:right}
+.u-table td .muted.small{display:block}
+.iv-campos{display:flex;flex-direction:column;gap:12px;margin:10px 0}
+.iv-grupo{border:1px solid var(--bd);border-radius:12px;padding:10px 14px 14px;margin:0}
+.iv-grupo legend{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.8px;color:var(--ey);padding:0 6px;text-transform:uppercase}
+.iv-grupo small{font-size:11px}
+.iv-regras input[type=number]{width:110px;height:36px}
+.iv-det{display:flex;flex-direction:column;gap:14px}
+.iv-det-topo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.iv-det-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.iv-det h3{font-family:'Space Grotesk',sans-serif;font-size:15px;margin:0 0 8px;color:var(--hd)}
+.iv-dl{grid-template-columns:auto 1fr}
+.iv-hist{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}
+.iv-ev{display:flex;flex-direction:column;gap:2px;padding-bottom:8px;border-bottom:1px solid var(--bd)}
+.iv-ev:last-child{border-bottom:0}
+.iv-imp-resumo p{margin:8px 0}
+.iv-etiquetas{display:grid;grid-template-columns:repeat(3,62mm);gap:3mm}
+.iv-etq{display:flex;align-items:center;gap:2mm;height:28mm;padding:2mm;border:1px dashed #BBB;border-radius:2mm;overflow:hidden;break-inside:avoid;font-family:Arial,Helvetica,sans-serif;color:#000}
+.iv-etq img{width:24mm;height:24mm;flex:0 0 24mm;image-rendering:pixelated}
+.iv-etq-txt{display:flex;flex-direction:column;min-width:0;line-height:1.2;font-size:7.5pt}
+.iv-etq-txt b{font-size:12pt}
+.iv-etq-txt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iv-etq-rot{font-size:5.5pt!important;letter-spacing:.08em;color:#555}
+@media (max-width:600px){
+  .iv-tabela th:nth-child(3),.iv-tabela td:nth-child(3){display:none}
+}
+.pill-btn[hidden],.iv-grupo[hidden]{display:none}
+#ivMsg:empty,#ivDetMsg:empty{display:none}
+#ivConteudo .kpi-val{font-size:clamp(20px,5.2vw,32px);overflow-wrap:anywhere}
+@media (max-width:600px){ .iv-tabela{min-width:0} .iv-tabela th:nth-child(6),.iv-tabela td:nth-child(6){display:none} }

@@ -320,6 +320,19 @@ function alvoAnexo_(u, b, empresaId) {
       pasta: function () { return subpasta_(subpasta_(subpasta_(pastaRaizAnexos_(), empresaId), 'checklists'), apId); }
     };
   }
+  if (b.alvo === 'ativo') {
+    // APIS / Inventário: fotos e nota fiscal do ativo. Quem é da empresa (ou admin) vê e envia.
+    var ativoId = String(b.ativoId || '').replace(/[^a-z0-9._-]/gi, '');
+    if (!ativoId) return { erro: 'Ativo inválido.' };
+    if (!gestor && u.empresaId !== empresaId) return { erro: 'Este ativo não é da sua empresa.' };
+    var ativo = fsGet_('empresas/' + empresaId + '/ativos/' + ativoId);
+    if (!ativo) return { erro: 'Ativo não encontrado. Salve o cadastro antes de anexar.' };
+    return {
+      podeEnviar: true,
+      descricao: 'axia:' + empresaId + '/ativo/' + ativoId,
+      pasta: function () { return subpasta_(subpasta_(subpasta_(pastaRaizAnexos_(), empresaId), 'inventario'), ativoId); }
+    };
+  }
   var chamadoId = String(b.chamadoId || '').replace(/[^a-z0-9_-]/gi, '');
   if (!chamadoId) return { erro: 'Chamado inválido.' };
   var chamado = fsGet_('empresas/' + empresaId + '/chamados/' + chamadoId);

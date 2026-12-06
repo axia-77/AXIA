@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261205n">
+<link rel="stylesheet" href="/assets/portal.css?v=20261206a">
 </head>
 <body class="portal">
 
@@ -117,6 +117,8 @@
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
     <a href="#comunicados" class="p-nav" data-nav="comunicados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8.5a4 4 0 010 7M18.5 6a7.5 7.5 0 010 12"/></svg><span class="nav-t" data-curto="Avisos">Comunicados</span><span class="nav-cnt" id="cntComunicados" hidden></span></a>
     <a href="#checklist" class="p-nav" data-nav="checklist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg><span class="nav-t" data-curto="Checklist">Checklist</span><span class="nav-cnt" id="ckCntAcoes" hidden></span></a>
+    <span class="p-side-sep" data-grupo="inventario">GESTÃO DE TI</span>
+    <a href="#inventario" class="p-nav" data-nav="inventario"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="nav-t" data-curto="Ativos">Inventário</span></a>
     <span class="p-side-sep" data-grupo="configuracoes,conta">CONTA</span>
     <a href="#configuracoes" class="p-nav" data-nav="configuracoes" id="navConfig" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="nav-t" data-curto="Config.">Configurações</span></a>
     <a href="#conta" class="p-nav" data-nav="conta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-t" data-curto="Conta">Minha conta</span></a>
@@ -423,6 +425,26 @@
       </div>
       <p class="msg" id="ckMsg" role="status" aria-live="polite"></p>
       <div class="ck-conteudo" id="ckConteudo"></div>
+    </section>
+
+    <!-- ===== Inventário de ativos (APIS, fase 1 do SigaTI) ===== -->
+    <section class="p-page" data-page="inventario" aria-label="Inventário" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs" id="ivAbas" role="tablist" aria-label="Inventário">
+          <button type="button" role="tab" class="cfg-tab on" data-aba="ativos">Ativos</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="painel">Painel</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="regras" data-gestor>Depreciação</button>
+        </div>
+        <select id="ivEmpresa" aria-label="Empresa" hidden></select>
+      </div>
+      <div class="cfg-filtros ch-filtros" id="ivFiltros">
+        <input type="search" id="ivBusca" placeholder="Buscar QR, nome, série, IP, responsável..." aria-label="Buscar ativo">
+        <select id="ivFUnidade" aria-label="Unidade"></select>
+        <select id="ivFTipo" aria-label="Tipo"></select>
+        <select id="ivFStatus" aria-label="Status"></select>
+      </div>
+      <p class="msg" id="ivMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="ivConteudo"></div>
     </section>
 
     <!-- ===== Minha conta ===== -->
@@ -769,6 +791,61 @@
   </div>
 </dialog>
 
+<!-- ===== Diálogo: cadastro de ativo ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgAtivo" aria-labelledby="ivEdTitulo">
+  <form id="formAtivo" method="dialog" novalidate>
+    <h2 id="ivEdTitulo">Novo ativo</h2>
+    <label class="f-check"><input type="checkbox" id="ivTodosCampos"> Mostrar todos os campos técnicos</label>
+    <div id="ivCampos" class="iv-campos"></div>
+    <fieldset class="iv-grupo"><legend>Fotos (até 3) e nota fiscal</legend>
+      <div class="anx-bar">
+        <button type="button" class="pill-btn btn-ghost" id="btnIvCamera">Tirar foto</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnIvFoto">Escolher fotos</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnIvNf">Nota fiscal</button>
+        <input type="file" id="ivCameraInput" accept="image/*" capture="environment" hidden>
+        <input type="file" id="ivFotoInput" accept="image/*" multiple hidden>
+        <input type="file" id="ivNfInput" accept="application/pdf,image/*" hidden>
+      </div>
+      <div class="anx-lista" id="ivAnexos"></div>
+    </fieldset>
+    <p class="msg" id="ivEdMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarAtivo">Salvar ativo</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: detalhe do ativo ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgAtivoDet" aria-labelledby="ivDetTitulo">
+  <div class="ch-det">
+    <div class="ch-det-head">
+      <div><span class="ch-num">Ativo</span><h2 id="ivDetTitulo"></h2></div>
+      <div class="row-btns">
+        <button type="button" class="pill-btn btn-primary" id="btnIvEditar">Editar</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnIvEtiqueta">Etiqueta</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnIvExcluir" hidden>Excluir</button>
+        <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      </div>
+    </div>
+    <p class="msg" id="ivDetMsg" role="status" aria-live="polite"></p>
+    <div id="ivDetCorpo" class="iv-det"></div>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: importar planilha de ativos ===== -->
+<dialog class="p-dialog" id="dlgIvImportar" aria-labelledby="ivImpTitulo">
+  <h2 id="ivImpTitulo">Importar ativos</h2>
+  <p class="muted small">Aceita a planilha do SigaTI (botão Exportar inventário, ou a aba DB_Ativos baixada como Excel, que traz também os links das fotos) e qualquer .xlsx ou .csv com as mesmas colunas. O QR code é a chave: ativo que já existe é atualizado.</p>
+  <label class="f-field"><span>Arquivo</span><input type="file" id="ivImpArquivo" accept=".xlsx,.xls,.csv"></label>
+  <div id="ivImpResumo" class="iv-imp-resumo"></div>
+  <p class="msg" id="ivImpMsg" role="status" aria-live="polite"></p>
+  <div class="row-btns dlg-btns">
+    <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+    <button type="button" class="pill-btn btn-primary" id="btnIvImpConfirmar" disabled>Importar</button>
+  </div>
+</dialog>
+
 <!-- ===== Diálogo: modelo de checklist ===== -->
 <dialog class="p-dialog p-dialog-lg em-dlg" id="dlgModelo">
   <form id="formModelo" method="dialog" novalidate>
@@ -826,6 +903,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261205p"></script>
+<script type="module" src="/portal/portal.js?v=20261206a"></script>
 </body>
 </html>
