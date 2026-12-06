@@ -138,3 +138,15 @@ Publicar juntos: regras do Firestore (`colaboradores`, `termos`, `contadores/ter
 - Cláusulas: aba Cláusulas (só gestão); começam com o texto do SigaTI.
 - Almoxarifado: catálogo com mínimo, entradas, saídas (com destino, unidade e nº da OS) e ajuste de saldo (gestão), sempre em transação; contador no menu dos itens abaixo do mínimo.
 - Migração: abas DB_Colaboradores e DB_Responsaveis (juntas pelo CPF ou nome), DB_Termos (mantém os links do PDF e do assinado) e DB_Almoxarifado.
+
+## Fase 4 — Serviços de TI e senhas no APIS
+
+Publicar juntos: regras do Firestore (`servicos`, `auditoria`, proteção de `segredos` em `ativos`, módulo `senhas`), robô Axia Monitor v11 (ação `segredo` com AES-256 + HMAC e a biblioteca aes-js embutida; alvo de anexo `servico`) e o site (`portal/servicos.js` e ajustes).
+
+Depois de publicar o robô:
+1. No editor do robô, rode `testarSenhasApis` uma vez: cria a chave do APIS (propriedade `APIS_CHAVE_MESTRA_V1`) e confere a cifra. **Guarde uma cópia dessa propriedade em lugar seguro** (sem ela as senhas não voltam).
+2. Para migrar as senhas do SigaTI: no projeto do SigaTI, Configurações do projeto > Propriedades do script, copie o valor de `SIGATI_MASTER_KEY_V1` e crie a mesma propriedade no robô (e `SIGATI_SERVICOS_CRYPTO_KEY`, se existir). Quem faz essa cópia é você; a chave não passa pelo portal.
+3. No APIS: Serviços de TI > Importar do SigaTI (planilha inteira em .xlsx) e, para as credenciais dos ativos, Inventário > Importar planilha com a aba DB_Ativos. Depois, "Migrar senhas do SigaTI".
+4. Concluída a migração, a propriedade `SIGATI_MASTER_KEY_V1` pode ser apagada do robô.
+
+Permissão "Ver senhas de serviços e ativos (APIS)": master e Axia sempre; para os demais, marque no perfil de acesso ou na liberação individual. Toda revelação ou alteração vai para empresas/{e}/auditoria.

@@ -15,7 +15,7 @@
 // O termo guarda uma cópia dos dados na emissão: reimprimir sai igual, mesmo que o cadastro mude depois.
 // PDF: pela impressão do navegador ("Salvar como PDF"). Termo assinado: arquivo privado no Drive, pelo robô (alvo "termo").
 
-import { normalizar, idDoQr } from "./inventario.js?v=20261206b";
+import { normalizar, idDoQr } from "./inventario.js?v=20261206d";
 
 export const CLAUSULAS_PADRAO = [
   "Os equipamentos relacionados são de propriedade da EMPRESA e foram entregues ao COLABORADOR exclusivamente para uso nas atividades profissionais.",

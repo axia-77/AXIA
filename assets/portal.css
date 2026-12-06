@@ -658,3 +658,17 @@ body.side-compacta .p-side-logo > svg{height:34px!important}
 @media print{ #areaImpressao .tm-doc{font-size:10.5pt} }
 @media (max-width:600px){ .tm-tabela{min-width:0} .tm-tabela th:nth-child(3),.tm-tabela td:nth-child(3),.tm-tabela th:nth-child(4),.tm-tabela td:nth-child(4){display:none} .ax-tabela{min-width:0} .tm-ass{grid-template-columns:1fr} }
 .cfg-filtros .f-check{flex:0 0 auto;white-space:nowrap;align-self:center}
+/* ===== APIS: Serviços de TI e senhas (fase 4) ===== */
+#svMsg:empty{display:none}
+#svConteudo .kpi-val{font-size:clamp(20px,5.2vw,32px)}
+.sv-abas{flex-wrap:wrap}
+.sv-tabela tr.iv-linha{cursor:pointer}
+.sv-tabela tr.iv-linha:hover td{background:var(--alt)}
+.sv-extras{display:flex;flex-direction:column;gap:12px}
+.sv-seg,.sv-arq{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.sv-seg-r{font-size:13px;font-weight:600;color:var(--hd);min-width:150px}
+.sv-senha{font-family:'JetBrains Mono',monospace;font-size:13px;background:var(--alt);border:1px solid var(--bd);border-radius:8px;padding:4px 10px;color:var(--hd);overflow-wrap:anywhere}
+.sv-nova{height:38px;border-radius:10px;border:1px solid var(--bd2);background:var(--bg);color:var(--hd);padding:0 12px;flex:1 1 220px;min-width:0}
+.iv-cred{font-family:'JetBrains Mono',monospace;-webkit-text-security:disc}
+#svCampos .f-field textarea{min-height:60px}
+@media (max-width:600px){ .sv-tabela{min-width:0} .sv-tabela th:nth-child(3),.sv-tabela td:nth-child(3),.sv-tabela th:nth-child(4),.sv-tabela td:nth-child(4){display:none} }

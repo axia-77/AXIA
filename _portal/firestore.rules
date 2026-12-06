@@ -14,6 +14,7 @@ rules_version = '2';
 //     /checklists/{id} (modelos), /aplicacoes/{id} (checklists aplicados, com respostas e plano de ação)
 //     /ativos/{id}, /ativos/{id}/eventos/{id}, /inventarioConfig/{listas|depreciacao} -> inventário (APIS)
 //     /ordens/{id}, /ordens/{id}/eventos/{id}, /contadores/os -> ordens de serviço (APIS)
+//     /servicos/{id} (senhas só cifradas, gravadas pelo robô), /auditoria/{id} -> fase 4 (APIS)
 //     /colaboradores/{id}, /termos/{id}, /contadores/termos, /almoxarifado/{id}, /almoxMov/{id} -> fase 3 (APIS)
 //   sistemas/{id}                  -> catálogo de sistemas
 //   status/{id}, metricas/{id}_{AAAAMMDD}, presenca/{...} -> gravados pelo robô Axia Monitor
@@ -91,7 +92,7 @@ service cloud.firestore {
     }
     // Todos os módulos (master sem lista individual vê todos, como nas telas).
     function modulosTodos() {
-      return modulosPadrao().concat(['inventario', 'configuracoes']);
+      return modulosPadrao().concat(['inventario', 'senhas', 'configuracoes']);
     }
     function perfilPath() {
       return /databases/$(database)/documents/empresas/$(myEmpresa())/perfis/$(me().get('perfilId', '-'));
@@ -287,10 +288,16 @@ service cloud.firestore {
       // Quem tem o módulo "inventario" lê e cadastra; só master e administrador excluem.
       match /ativos/{ativoId} {
         allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
-        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
           && request.resource.data.get('qr', '') is string
           && request.resource.data.get('qr', '').size() > 0
-          && request.resource.data.get('atualizadoPor', '') == myEmail();
+          && request.resource.data.get('atualizadoPor', '') == myEmail()
+          && !('segredos' in request.resource.data);
+        allow update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          && request.resource.data.get('qr', '') is string
+          && request.resource.data.get('qr', '').size() > 0
+          && request.resource.data.get('atualizadoPor', '') == myEmail()
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['segredos']);
         allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
         // Linha do tempo do ativo: só acrescenta, com o próprio e-mail.
         match /eventos/{eventoId} {
@@ -315,6 +322,27 @@ service cloud.firestore {
           allow update, delete: if false;
         }
       }
+      // ---------- Serviços de TI (APIS, fase 4) ----------
+      // "segredos" (senhas cifradas) só o robô grava; "segredosSigati" (cifra do SigaTI, até migrar) só a gestão importa.
+      match /servicos/{servicoId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
+        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          && request.resource.data.get('tipo', '') is string && request.resource.data.get('tipo', '').size() > 0
+          && request.resource.data.get('atualizadoPor', '') == myEmail()
+          && !('segredos' in request.resource.data)
+          && (!('segredosSigati' in request.resource.data) || isAdmin() || gestorCom(empresaId, 'inventario'));
+        allow update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          && request.resource.data.get('atualizadoPor', '') == myEmail()
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['segredos'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['segredosSigati']) || isAdmin() || gestorCom(empresaId, 'inventario'));
+        allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
+      }
+      // Auditoria (quem revelou ou alterou senhas): só o robô grava; a gestão lê.
+      match /auditoria/{audId} {
+        allow read: if isAdmin() || gestorCom(empresaId, 'inventario');
+        allow write: if false;
+      }
+
       // ---------- Colaboradores, termos e almoxarifado (APIS, fase 3) ----------
       match /colaboradores/{colId} {
         allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');

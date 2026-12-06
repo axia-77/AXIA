@@ -146,6 +146,8 @@ export function lerLinhasPlanilha(linhas, unidades) {
     const nf = l.NF_URL && /^https?:\/\//i.test(String(l.NF_URL)) ? String(l.NF_URL).trim() : "";
     const cred = String(l.CREDENCIAIS_ACESSO || "").trim();
     if (fotos.length || nf || cred) a.legado = { fotos, nf, temCredenciais: !!cred };
+    // Credencial cifrada do SigaTI (aba DB_Ativos): vai como está e o robô converte na migração das senhas.
+    if (/^(AES1|CRIPTO)::/.test(cred)) a.segredosSigati = { CREDENCIAIS_ACESSO: cred };
     ativos.push(a);
   });
   return { ativos, erros };
@@ -552,7 +554,8 @@ export function criarInventario(ctx) {
       { id: "portaExterna", r: "Porta externa", cftv: true }, { id: "portaInterna", r: "Porta interna", cftv: true },
       { id: "firmware", r: "Firmware", cftv: true }, { id: "qtdCameras", r: "Quantidade de câmeras", tipo: "number", cftv: true }
     ] },
-    { g: "Observações", c: [{ id: "observacoes", r: "Observações", area: true, span: true }] }
+    { g: "Observações", c: [{ id: "observacoes", r: "Observações", area: true, span: true }] },
+    { g: "Credenciais de acesso", c: [{ id: "credencial", r: "Usuário e senha de acesso (guardados cifrados; deixe vazio para manter)", senha: true, span: true }] }
   ];
   function montarFormulario(a) {
     const box = $("ivCampos");
@@ -570,6 +573,8 @@ export function criarInventario(ctx) {
         } else if (c.opcoes) {
           inp = el("select", { id: "iv_" + c.id });
           c.opcoes.forEach((o) => inp.appendChild(el("option", { value: o, text: o || "—" })));
+        } else if (c.senha) {
+          inp = el("textarea", { id: "iv_" + c.id, rows: "2", maxlength: "1000", autocomplete: "off", spellcheck: "false", class: "iv-cred" });
         } else if (c.area) {
           inp = el("textarea", { id: "iv_" + c.id, rows: "3", maxlength: "2000" });
         } else {
@@ -591,7 +596,7 @@ export function criarInventario(ctx) {
     });
     const v = (id, x) => { const i = $("iv_" + id); if (i) i.value = x === undefined || x === null ? "" : x; };
     const dados = a || { status: "Ativo" };
-    CAMPOS.forEach((g) => g.c.forEach((c) => v(c.id, dados[c.id])));
+    CAMPOS.forEach((g) => g.c.forEach((c) => { if (!c.senha) v(c.id, dados[c.id]); }));
     if (a && !a.unidadeId && a.unidadeNome) v("unidadeId", "nome:" + a.unidadeNome);
     if (!a) v("qr", sugerirQr());
     $("iv_qr").readOnly = !!a;
@@ -672,6 +677,7 @@ export function criarInventario(ctx) {
   function lerFormulario() {
     const d = {};
     CAMPOS.forEach((g) => g.c.forEach((c) => {
+      if (c.senha) return;
       const i = $("iv_" + c.id);
       let v = i ? String(i.value || "").trim() : "";
       if (c.tipo === "number") v = v === "" ? (c.id === "qtdCameras" ? null : 0) : Number(v);
@@ -727,6 +733,8 @@ export function criarInventario(ctx) {
         await updateDoc(ref, extra);
         await addDoc(collection(ref, "eventos"), { tipo: "foto", texto: (st.novasFotos.length ? st.novasFotos.length + " foto(s)" : "") + (st.novaNf ? (st.novasFotos.length ? " e " : "") + "nota fiscal" : "") + " anexada(s)", por: estado.email, nome: euNome(), quando: serverTimestamp() });
       }
+      const cred = $("iv_credencial") ? $("iv_credencial").value : "";
+      if (cred.trim()) { setMsg(msg, "Guardando a credencial cifrada..."); await segredo({ op: "gravar", docId: id, valor: cred }); }
       salvarListas(d).catch(() => {});
       $("dlgAtivo").close();
       setMsg($("ivMsg"), "Ativo " + dados.qr + " salvo.");
@@ -771,8 +779,8 @@ export function criarInventario(ctx) {
         linha("Armazenamento", [a.armazenamentoTipo, a.armazenamentoCapacidade].filter(Boolean).join(" ")), linha("Sistema operacional", a.so),
         linha("Softwares", a.producao), linha("Outros dispositivos", a.outrosDispositivos), linha("MAC", a.macAddress), linha("IP", a.enderecoIp),
         linha("Porta externa", a.portaExterna), linha("Porta interna", a.portaInterna), linha("Firmware", a.firmware),
-        linha("Câmeras", a.qtdCameras), linha("Credenciais", a.legado && a.legado.temCredenciais ? "guardadas no SigaTI (vêm na fase de serviços)" : "")
-      ]), el("p", { class: "muted small", text: a.observacoes || "" })])
+        linha("Câmeras", a.qtdCameras)
+      ]), credenciais(a), el("p", { class: "muted small", text: a.observacoes || "" })])
     ]));
     const anx = el("div", { class: "anx-lista" });
     (a.fotos || []).forEach((f) => anx.appendChild(miniatura(a.id, f)));
@@ -811,6 +819,32 @@ export function criarInventario(ctx) {
       hist.appendChild(el("p", { class: "muted small", text: "Histórico indisponível." }));
     }
   }
+  /** Credenciais de acesso do ativo: guardadas cifradas pelo robô; revelar exige o módulo "senhas". */
+  function credenciais(a) {
+    const tem = a.segredos && a.segredos.CREDENCIAIS_ACESSO;
+    const pend = a.segredosSigati && a.segredosSigati.CREDENCIAIS_ACESSO;
+    if (!tem && !pend && !(a.legado && a.legado.temCredenciais)) return null;
+    const mostra = el("code", { class: "sv-senha", text: tem ? "••••••••" : pend ? "no SigaTI (falta migrar em Serviços de TI)" : "no SigaTI (importe a aba DB_Ativos para trazer)" });
+    const box = el("div", { class: "sv-seg" }, [el("span", { class: "sv-seg-r", text: "Credenciais" }), mostra]);
+    if (tem && (estado.admin || estado.modulos.has("senhas"))) {
+      const ver = el("button", { type: "button", class: "lnk-btn", text: "Revelar" });
+      ver.addEventListener("click", async () => {
+        ver.disabled = true;
+        try { const j = await segredo({ op: "revelar", docId: a.id }); mostra.textContent = j.valor; setTimeout(() => { mostra.textContent = "••••••••"; }, 30000); }
+        catch (err) { setMsg($("ivDetMsg"), err.message, true); ver.disabled = false; }
+      });
+      box.appendChild(ver);
+    }
+    return box;
+  }
+  async function segredo(dados) {
+    const idToken = await estado.user.getIdToken();
+    const r = await fetch(roboUrl, { method: "POST", body: JSON.stringify(Object.assign({ acao: "segredo", idToken, empresaId: st.empresaId, colecao: "ativos", campo: "CREDENCIAIS_ACESSO" }, dados)) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.erro || "Falha no robô.");
+    return j;
+  }
+
   async function excluirAtivo() {
     const a = st.detalhe;
     if (!a || !ehGestor()) return;

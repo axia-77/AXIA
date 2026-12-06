@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261206c">
+<link rel="stylesheet" href="/assets/portal.css?v=20261206d">
 </head>
 <body class="portal">
 
@@ -117,11 +117,12 @@
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
     <a href="#comunicados" class="p-nav" data-nav="comunicados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8.5a4 4 0 010 7M18.5 6a7.5 7.5 0 010 12"/></svg><span class="nav-t" data-curto="Avisos">Comunicados</span><span class="nav-cnt" id="cntComunicados" hidden></span></a>
     <a href="#checklist" class="p-nav" data-nav="checklist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg><span class="nav-t" data-curto="Checklist">Checklist</span><span class="nav-cnt" id="ckCntAcoes" hidden></span></a>
-    <span class="p-side-sep" data-grupo="inventario,ordens,termos,almoxarifado">GESTÃO DE TI</span>
+    <span class="p-side-sep" data-grupo="inventario,ordens,termos,almoxarifado,servicos">GESTÃO DE TI</span>
     <a href="#inventario" class="p-nav" data-nav="inventario"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="nav-t" data-curto="Ativos">Inventário</span></a>
     <a href="#ordens" class="p-nav" data-nav="ordens"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span class="nav-t" data-curto="OS">Ordens de serviço</span></a>
     <a href="#termos" class="p-nav" data-nav="termos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span class="nav-t" data-curto="Termos">Termos e colaboradores</span></a>
     <a href="#almoxarifado" class="p-nav" data-nav="almoxarifado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v12H3z"/><path d="M7 20v-7h10v7M7 16h10"/></svg><span class="nav-t" data-curto="Estoque">Almoxarifado</span><span class="nav-cnt" id="axCntBaixo" hidden></span></a>
+    <a href="#servicos" class="p-nav" data-nav="servicos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg><span class="nav-t" data-curto="Serviços">Serviços de TI</span><span class="nav-cnt" id="svCntAlerta" hidden></span></a>
     <span class="p-side-sep" data-grupo="configuracoes,conta">CONTA</span>
     <a href="#configuracoes" class="p-nav" data-nav="configuracoes" id="navConfig" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="nav-t" data-curto="Config.">Configurações</span></a>
     <a href="#conta" class="p-nav" data-nav="conta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-t" data-curto="Conta">Minha conta</span></a>
@@ -504,6 +505,16 @@
       </div>
       <p class="msg" id="axMsg" role="status" aria-live="polite"></p>
       <div class="ck-conteudo" id="axConteudo"></div>
+    </section>
+
+    <!-- ===== Serviços de TI (APIS, fase 4) ===== -->
+    <section class="p-page" data-page="servicos" aria-label="Serviços de TI" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs sv-abas" id="svAbas" role="tablist" aria-label="Tipos de serviço"></div>
+        <select id="svEmpresa" aria-label="Empresa" hidden></select>
+      </div>
+      <p class="msg" id="svMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="svConteudo"></div>
     </section>
 
     <!-- ===== Minha conta ===== -->
@@ -1106,6 +1117,37 @@
   </div>
 </dialog>
 
+<!-- ===== Diálogo: serviço de TI ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgServico" aria-labelledby="svEdTitulo">
+  <form id="formServico" method="dialog" novalidate autocomplete="off">
+    <h2 id="svEdTitulo">Serviço</h2>
+    <div id="svCampos"></div>
+    <fieldset class="iv-grupo"><legend>Senhas e arquivos</legend>
+      <p class="muted small">Senhas ficam cifradas e só aparecem para quem tem a permissão "Ver senhas". Cada vez que alguém revela, fica registrado.</p>
+      <div id="svExtras" class="sv-extras"></div>
+    </fieldset>
+    <p class="msg" id="svEdMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" id="btnSvExcluir" hidden>Excluir</button>
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSvSalvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: importar serviços do SigaTI ===== -->
+<dialog class="p-dialog" id="dlgSvImportar" aria-labelledby="svImpTitulo">
+  <h2 id="svImpTitulo">Importar serviços do SigaTI</h2>
+  <p class="muted small">Baixe a planilha do SigaTI como Excel (Arquivo &gt; Fazer download &gt; .xlsx) e escolha o arquivo: as abas DB_Servicos_* entram de uma vez. O código do SigaTI é a chave; importar de novo atualiza.</p>
+  <label class="f-field"><span>Arquivo</span><input type="file" id="svImpArquivo" accept=".xlsx,.xls"></label>
+  <div id="svImpResumo" class="iv-imp-resumo"></div>
+  <p class="msg" id="svImpMsg" role="status" aria-live="polite"></p>
+  <div class="row-btns dlg-btns">
+    <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+    <button type="button" class="pill-btn btn-primary" id="btnSvImp" disabled>Importar</button>
+  </div>
+</dialog>
+
 <!-- ===== Diálogo: modelo de checklist ===== -->
 <dialog class="p-dialog p-dialog-lg em-dlg" id="dlgModelo">
   <form id="formModelo" method="dialog" novalidate>
@@ -1163,6 +1205,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261206c"></script>
+<script type="module" src="/portal/portal.js?v=20261206d"></script>
 </body>
 </html>

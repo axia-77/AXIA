@@ -7,7 +7,7 @@
 //                                       documento, destino, unidadeNome, osNumero, por, nome, quando }
 // O saldo muda dentro de uma transação junto com a movimentação (nunca fica negativo).
 
-import { normalizar, numero } from "./inventario.js?v=20261206b";
+import { normalizar, numero } from "./inventario.js?v=20261206d";
 
 export function lerLinhasAlmox(linhas) {
   const itens = [], vistos = new Set();

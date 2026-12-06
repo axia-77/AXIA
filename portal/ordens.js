@@ -11,7 +11,7 @@
 // Ativo em manutenção: ao abrir a OS (se marcado) o ativo vai para "Em manutenção"; ao concluir ou cancelar volta ao status anterior.
 // Mesmo módulo de permissão do inventário ("inventario").
 
-import { normalizar, numero as numeroBr, idDoQr } from "./inventario.js?v=20261206b";
+import { normalizar, numero as numeroBr, idDoQr } from "./inventario.js?v=20261206d";
 
 export const STATUS_OS = ["Aberta", "Em andamento", "Aguardando peça", "Aguardando terceiro", "Concluída", "Cancelada"];
 export const ENCERRADOS = ["Concluída", "Cancelada"];
