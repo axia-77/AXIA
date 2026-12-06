@@ -94,3 +94,15 @@ Arquivos em `_portal/telemetria/`. Para cada sistema:
 1. Copiar `AxiaTelemetria.gs` para o projeto e preencher SISTEMA_ID (o mesmo id do catálogo), URL do Axia Monitor e CHAVE.
 2. Colar o trecho de `AxiaTelemetria.html` antes de `</body>` no HTML principal.
 3. Publicar nova versão do sistema. Sem isso, o painel mostra só a disponibilidade ("sem telemetria").
+
+
+## APIS (/apis/): produto de gestão de redes
+
+O APIS usa o mesmo código do portal. `portal/portal.js` percebe que está em `/apis/` e mostra só Chamados,
+Comunicados, Checklist, Configurações e Minha conta, e só deixa entrar quem tem o sistema "apis" liberado
+(ou administrador Axia). A página, o manifesto do app, o service worker e os ícones de `/apis/` são gerados:
+
+    python3 _portal/gerar_apis.py
+
+Rode sempre que mudar `portal/index.html`, `portal/sw.js` ou `portal/offline.html`. A marca (SVG da abelha e
+das logos) fica em `_portal/apis-marca/`.

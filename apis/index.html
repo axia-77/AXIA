@@ -1,0 +1,821 @@
+<!-- GERADO por _portal/gerar_apis.py a partir de portal/index.html. Não edite à mão. -->
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>APIS | Gestão de redes</title>
+<meta name="description" content="APIS: chamados, comunicados e checklist para redes de lojas. Um produto Axia.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0A1C2E">
+<link rel="canonical" href="https://www.axiasuporte.com.br/apis/">
+<link rel="icon" href="/apis/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apis/apple-touch-icon.png">
+<link rel="manifest" href="/apis/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="APIS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@500;600&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('axia-portal-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/portal.css?v=20261205n">
+</head>
+<body class="portal">
+
+<!-- ===== Carregando ===== -->
+<div class="p-center" id="view-loading">
+  <div class="spinner" aria-label="Carregando"></div>
+</div>
+
+<!-- ===== Login ===== -->
+<div class="p-center" id="view-login" hidden>
+  <div class="login-card">
+    <a href="/apis/" class="login-logo apis-logo" aria-label="APIS"><svg style="height:54px;width:auto" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="231 398 1586 1252"><defs><linearGradient id="apisGLogin" x1="291" y1="0" x2="1757" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2BC4C4"/><stop offset="0.5" stop-color="#9CB46F"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><path d="M1023.9 1591.0L1024.4 1591.0L1042.0 1573.7L1059.5 1556.4L1101.3 1515.3L1143.1 1474.2L1134.8 1468.3L1126.5 1462.3L1115.8 1455.1L1105.1 1447.9L1097.1 1452.0L1089.0 1456.0L1056.8 1473.1L1024.6 1490.2L1019.0 1487.5L1013.5 1484.8L991.5 1473.0L969.5 1461.2L956.2 1454.6L942.9 1447.9L930.7 1456.3L918.5 1464.6L912.3 1469.1L906.0 1473.5L906.3 1474.5L906.5 1475.5L956.0 1524.2L1005.5 1572.8L1014.5 1581.9L1023.5 1591.0L1023.9 1591.0ZM1024.0 1449.9L1024.5 1450.0L1047.0 1438.0L1069.5 1425.9L1089.3 1415.9L1109.0 1405.9L1136.5 1425.0L1164.0 1444.0L1164.8 1444.0L1165.5 1444.0L1170.0 1433.7L1174.4 1423.5L1196.3 1376.5L1218.1 1329.5L1218.3 1328.6L1218.5 1327.6L1197.5 1310.7L1176.5 1293.8L1174.9 1293.0L1173.3 1292.1L1154.9 1301.9L1136.5 1311.7L1104.0 1329.0L1071.5 1346.3L1047.8 1358.5L1024.1 1370.7L999.3 1358.0L974.5 1345.3L941.5 1327.8L908.5 1310.2L891.6 1301.1L874.6 1292.1L873.6 1292.9L872.5 1293.7L851.2 1310.5L830.0 1327.3L830.0 1328.0L830.0 1328.7L847.6 1366.6L865.2 1404.5L873.7 1423.5L882.2 1442.5L882.9 1443.3L883.7 1444.1L911.4 1425.0L939.1 1406.0L939.7 1406.0L940.3 1406.0L973.9 1423.4L1007.5 1440.9L1015.5 1445.3L1023.5 1449.8L1024.0 1449.9ZM1030.5 1328.5L1036.5 1325.2L1054.0 1316.0L1071.5 1306.7L1110.0 1286.8L1148.5 1266.8L1163.2 1259.4L1178.0 1252.0L1179.1 1252.0L1180.2 1252.0L1193.8 1262.7L1207.5 1273.5L1219.0 1282.8L1230.5 1292.1L1230.8 1288.3L1231.2 1284.5L1229.6 1254.0L1228.0 1223.5L1227.0 1201.6L1225.9 1179.7L1215.3 1164.1L1204.7 1148.5L1204.4 1148.1L1204.1 1147.8L1114.4 1192.4L1024.7 1237.0L1024.0 1237.0L1023.3 1237.0L933.6 1192.4L843.9 1147.8L843.6 1148.1L843.3 1148.5L832.8 1164.5L822.2 1180.5L821.1 1205.5L820.0 1230.5L818.4 1260.3L816.8 1290.1L817.4 1290.7L817.9 1291.3L828.2 1283.1L838.5 1274.9L851.0 1265.2L863.4 1255.5L866.5 1253.4L869.5 1251.2L883.5 1258.2L897.5 1265.2L938.5 1286.6L979.5 1307.9L1002.0 1319.8L1024.5 1331.8L1030.5 1328.5ZM1024.2 1197.0L1025.0 1197.0L1079.2 1170.2L1133.5 1143.3L1158.4 1131.4L1183.2 1119.5L1183.7 1118.3L1184.2 1117.1L1153.9 1079.5L1123.6 1041.8L1122.3 1041.3L1121.0 1040.8L1114.2 1044.8L1107.5 1048.8L1066.0 1072.5L1024.5 1096.3L1017.5 1092.5L1010.5 1088.7L975.9 1069.0L941.3 1049.2L934.6 1045.0L927.8 1040.9L926.6 1041.2L925.3 1041.5L910.5 1059.5L895.6 1077.5L879.7 1097.4L863.8 1117.2L864.7 1118.1L865.5 1118.9L944.5 1157.9L1023.5 1197.0L1024.2 1197.0ZM606.1 1146.0L606.7 1146.0L629.6 1131.7L652.6 1117.4L688.0 1095.5L723.5 1073.6L769.5 1045.0L815.5 1016.4L831.2 1006.6L847.0 996.9L847.0 959.9L847.0 923.0L845.6 923.0L844.2 923.0L817.8 926.0L791.5 929.0L788.5 929.6L785.5 930.1L744.5 934.5L703.5 939.0L644.0 945.5L584.5 952.0L550.1 955.9L515.8 959.9L515.5 960.2L515.2 960.5L489.6 1015.5L464.1 1070.5L464.8 1071.1L465.5 1071.8L488.0 1083.8L510.5 1095.7L534.0 1108.0L557.5 1120.2L575.5 1130.0L593.5 1139.8L599.5 1142.8L605.5 1145.9L606.1 1146.0ZM1442.3 1146.0L1443.0 1146.0L1449.8 1142.6L1456.5 1139.2L1484.0 1124.5L1511.5 1109.8L1529.5 1100.3L1547.5 1090.8L1565.3 1081.3L1583.2 1071.8L1583.6 1070.5L1584.1 1069.3L1567.0 1032.4L1549.8 995.5L1541.8 978.0L1533.8 960.5L1533.5 960.2L1533.3 960.0L1502.4 956.5L1471.5 952.9L1409.5 946.0L1347.5 939.1L1329.5 937.1L1311.5 935.1L1286.5 932.6L1261.5 930.0L1255.0 929.0L1248.5 928.0L1227.6 925.5L1206.7 923.0L1203.4 923.0L1200.0 923.0L1200.2 959.7L1200.5 996.4L1212.0 1003.6L1223.5 1010.8L1258.5 1032.5L1293.5 1054.2L1344.5 1085.8L1395.5 1117.4L1418.5 1131.7L1441.5 1146.0L1442.3 1146.0ZM1023.8 1057.9L1024.2 1058.0L1039.3 1049.1L1054.5 1040.3L1079.5 1025.8L1104.5 1011.2L1135.0 993.5L1165.5 975.8L1166.4 975.0L1167.3 974.1L1167.2 947.3L1167.1 920.5L1167.1 868.7L1167.0 817.0L1161.8 813.6L1156.5 810.3L1111.5 784.3L1066.5 758.3L1052.0 749.8L1037.5 741.3L1031.5 737.6L1025.5 734.0L1024.3 734.0L1023.2 734.0L1012.8 740.1L1002.5 746.2L972.5 763.5L942.5 780.8L912.0 798.7L881.5 816.5L881.0 840.5L880.5 864.5L880.6 896.0L880.7 927.5L880.9 951.0L881.0 974.6L935.8 1006.5L990.5 1038.4L1007.0 1048.1L1023.5 1057.8L1023.8 1057.9ZM522.0 929.4L524.5 929.0L613.5 919.5L702.5 909.9L761.0 903.4L819.5 896.8L824.8 896.3L830.0 895.7L830.0 895.1L830.0 894.5L789.2 878.1L748.5 861.6L709.5 845.9L670.5 830.1L643.5 819.0L616.5 807.8L614.7 807.3L612.9 806.7L597.0 786.6L581.2 766.5L562.3 742.9L543.5 719.3L529.5 701.8L515.5 684.3L488.0 649.5L460.5 614.6L458.0 611.9L455.5 609.1L418.5 618.9L381.5 628.8L341.5 639.4L301.5 649.9L296.2 651.5L291.0 653.1L291.0 653.9L291.0 654.7L297.1 670.6L303.2 686.5L326.5 748.0L349.8 809.5L356.1 826.3L362.4 843.1L374.9 849.9L387.5 856.7L419.5 874.3L451.5 891.9L485.5 910.8L519.5 929.8L522.0 929.4ZM1524.9 928.9L1530.3 929.0L1558.9 913.2L1587.5 897.3L1636.3 870.5L1685.1 843.7L1685.9 842.1L1686.8 840.5L1695.5 817.5L1704.3 794.5L1718.2 758.0L1732.2 721.5L1745.2 687.7L1758.1 653.8L1757.8 653.5L1757.5 653.2L1747.0 650.2L1736.5 647.1L1698.5 637.0L1660.5 626.8L1640.5 621.5L1620.5 616.2L1606.8 612.4L1593.0 608.7L1591.4 610.0L1589.8 611.4L1576.1 628.9L1562.4 646.5L1534.4 682.0L1506.4 717.5L1487.5 741.5L1468.6 765.5L1454.2 783.8L1439.8 802.0L1436.6 804.6L1433.4 807.1L1402.0 820.1L1370.5 833.1L1296.5 862.7L1222.5 892.2L1220.1 893.5L1217.6 894.8L1220.6 895.4L1223.5 896.0L1288.0 903.0L1352.5 910.1L1389.5 914.1L1426.5 918.2L1473.0 923.5L1519.5 928.8L1524.9 928.9ZM845.8 870.9L847.0 871.0L847.0 844.1L847.0 817.2L831.2 807.9L815.5 798.7L777.0 776.0L738.5 753.3L711.5 737.5L684.5 721.7L654.5 704.0L624.5 686.4L603.5 674.3L582.5 662.2L549.0 643.0L515.5 623.7L505.7 617.9L495.9 612.0L495.3 612.0L494.8 612.0L496.5 614.8L498.3 617.5L505.4 626.5L512.4 635.5L571.2 709.1L629.9 782.7L662.2 796.0L694.5 809.3L715.0 817.7L735.5 826.1L780.0 844.2L824.5 862.2L834.5 866.5L844.5 870.8L845.8 870.9ZM1201.3 871.0L1202.7 871.0L1236.6 857.1L1270.5 843.3L1296.0 833.0L1321.5 822.7L1362.0 806.4L1402.5 790.0L1410.5 786.7L1418.5 783.5L1424.2 776.5L1429.9 769.5L1468.2 721.4L1506.5 673.3L1525.6 648.9L1544.7 624.5L1549.0 618.7L1553.3 612.9L1552.8 612.4L1552.3 611.9L1524.9 627.8L1497.5 643.7L1431.0 682.5L1364.5 721.2L1329.0 742.0L1293.5 762.7L1262.5 780.7L1231.5 798.7L1216.0 807.7L1200.5 816.6L1200.2 843.8L1200.0 871.0L1201.3 871.0ZM931.8 749.5L933.2 749.0L978.6 722.5L1024.1 696.0L1024.6 696.0L1025.2 696.0L1046.3 708.3L1067.5 720.7L1092.8 735.5L1118.2 750.2L1124.8 742.9L1131.5 735.6L1149.2 716.1L1167.0 696.5L1167.0 655.3L1167.0 614.1L1152.8 605.7L1138.5 597.2L1122.0 588.0L1105.5 578.7L1105.1 578.4L1104.7 578.1L1110.4 570.8L1116.1 563.5L1143.3 529.0L1170.6 494.5L1211.5 494.2L1252.5 493.9L1263.8 476.6L1275.0 459.3L1275.0 458.6L1275.0 458.0L1214.8 458.1L1154.5 458.1L1145.4 469.8L1136.3 481.5L1106.2 519.6L1076.1 557.7L1074.6 558.9L1073.1 560.1L1059.8 552.4L1046.5 544.6L1035.5 538.3L1024.6 531.9L1022.2 532.9L1019.8 534.0L997.5 547.0L975.1 560.0L974.3 559.9L973.5 559.9L954.0 535.2L934.4 510.5L914.0 484.2L893.6 458.0L832.8 458.0L772.0 458.0L784.2 476.0L796.4 494.0L837.0 494.0L877.5 494.0L892.5 513.1L907.5 532.2L925.2 554.8L943.0 577.4L943.0 578.1L943.0 578.8L930.8 585.6L918.5 592.3L899.8 603.3L881.0 614.3L881.1 655.4L881.1 696.5L905.7 723.3L930.3 750.1L931.8 749.5Z" fill="url(#apisGLogin)" fill-rule="nonzero"/></svg><span class="logo-words" style="gap:6px"><svg viewBox="-14 470 715 222" style="height:30px;width:auto" aria-hidden="true"><path d="M0 677L95 515L190 677M42 612H148M245 677V485H350L395 527V571L350 613H245M460 485V677M685 500H570L535 535V552L570 581H650L685 610V640L650 662H520" fill="none" stroke="var(--logo-word)" stroke-width="28"/></svg><span class="logo-sub" style="font-size:9px;color:var(--logo-sub)">GESTÃO DE REDES · BY AXIA</span></span></a>
+    <span class="eyebrow">APIS · GESTÃO DE REDES</span>
+    <h1>Entre para acessar a gestão da sua rede</h1>
+
+    <form id="formLogin" class="email-form" novalidate>
+      <label for="email" class="f-label">E-mail</label>
+      <input type="email" id="email" name="email" autocomplete="username" placeholder="seu.email@empresa.com.br" required>
+      <label for="senha" class="f-label">Senha</label>
+      <input type="password" id="senha" name="senha" autocomplete="current-password" placeholder="Sua senha" required>
+      <button type="submit" class="pill-btn btn-primary" id="btnEntrar">Entrar</button>
+    </form>
+    <p class="small"><a href="#" id="lnkEsqueci">Esqueci minha senha</a></p>
+
+    <div class="or"><span>ou</span></div>
+
+    <button type="button" class="g-btn" id="btnGoogle">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      Entrar com Google
+    </button>
+    <p class="msg" id="loginMsg" role="status" aria-live="polite"></p>
+
+    <p class="small muted">Ainda não tem acesso? <a href="#" data-wa="Olá, preciso de acesso ao APIS." target="_blank" rel="noopener">Peça pelo WhatsApp</a>. · <a href="/privacidade.html">Privacidade</a></p>
+  </div>
+</div>
+
+<!-- ===== Troca de senha no primeiro acesso ===== -->
+<div class="p-center" id="view-novasenha" hidden>
+  <div class="login-card">
+    <span class="eyebrow">PRIMEIRO ACESSO</span>
+    <h1>Crie a sua senha</h1>
+    <p class="muted">Por segurança, troque a senha inicial que a Axia enviou por uma senha só sua.</p>
+    <form id="formNovaSenha" class="email-form" novalidate>
+      <label for="ns1" class="f-label">Nova senha (mínimo 8 caracteres)</label>
+      <input type="password" id="ns1" autocomplete="new-password" required minlength="8">
+      <label for="ns2" class="f-label">Repita a nova senha</label>
+      <input type="password" id="ns2" autocomplete="new-password" required minlength="8">
+      <button type="submit" class="pill-btn btn-primary">Salvar e entrar</button>
+    </form>
+    <p class="msg" id="novaSenhaMsg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- ===== Sem acesso ===== -->
+<div class="p-center" id="view-noaccess" hidden>
+  <div class="login-card">
+    <span class="eyebrow">ACESSO NÃO LIBERADO</span>
+    <h1 id="noAccessTitle">Seu e-mail ainda não está cadastrado</h1>
+    <p class="muted" id="noAccessText">Você entrou como <strong id="noAccessEmail"></strong>, mas esse e-mail ainda não tem acesso liberado. Fale com a Axia para liberar.</p>
+    <div class="row-btns">
+      <a href="#" class="pill-btn btn-primary" data-wa="Olá, entrei na Área do cliente mas meu acesso ainda não foi liberado." target="_blank" rel="noopener">Falar no WhatsApp</a>
+      <a href="/portal/" class="pill-btn btn-ghost">Ir para o portal Axia</a>
+      <button type="button" class="pill-btn btn-ghost" data-logout>Sair</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Portal ===== -->
+<div class="p-app" id="view-app" hidden>
+  <nav class="p-side" aria-label="Menu do portal">
+    <a href="/apis/" class="p-side-logo apis-logo" aria-label="APIS, início"><svg style="height:44px;width:auto" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="231 398 1586 1252"><defs><linearGradient id="apisGSide" x1="291" y1="0" x2="1757" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2BC4C4"/><stop offset="0.5" stop-color="#9CB46F"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><path d="M1023.9 1591.0L1024.4 1591.0L1042.0 1573.7L1059.5 1556.4L1101.3 1515.3L1143.1 1474.2L1134.8 1468.3L1126.5 1462.3L1115.8 1455.1L1105.1 1447.9L1097.1 1452.0L1089.0 1456.0L1056.8 1473.1L1024.6 1490.2L1019.0 1487.5L1013.5 1484.8L991.5 1473.0L969.5 1461.2L956.2 1454.6L942.9 1447.9L930.7 1456.3L918.5 1464.6L912.3 1469.1L906.0 1473.5L906.3 1474.5L906.5 1475.5L956.0 1524.2L1005.5 1572.8L1014.5 1581.9L1023.5 1591.0L1023.9 1591.0ZM1024.0 1449.9L1024.5 1450.0L1047.0 1438.0L1069.5 1425.9L1089.3 1415.9L1109.0 1405.9L1136.5 1425.0L1164.0 1444.0L1164.8 1444.0L1165.5 1444.0L1170.0 1433.7L1174.4 1423.5L1196.3 1376.5L1218.1 1329.5L1218.3 1328.6L1218.5 1327.6L1197.5 1310.7L1176.5 1293.8L1174.9 1293.0L1173.3 1292.1L1154.9 1301.9L1136.5 1311.7L1104.0 1329.0L1071.5 1346.3L1047.8 1358.5L1024.1 1370.7L999.3 1358.0L974.5 1345.3L941.5 1327.8L908.5 1310.2L891.6 1301.1L874.6 1292.1L873.6 1292.9L872.5 1293.7L851.2 1310.5L830.0 1327.3L830.0 1328.0L830.0 1328.7L847.6 1366.6L865.2 1404.5L873.7 1423.5L882.2 1442.5L882.9 1443.3L883.7 1444.1L911.4 1425.0L939.1 1406.0L939.7 1406.0L940.3 1406.0L973.9 1423.4L1007.5 1440.9L1015.5 1445.3L1023.5 1449.8L1024.0 1449.9ZM1030.5 1328.5L1036.5 1325.2L1054.0 1316.0L1071.5 1306.7L1110.0 1286.8L1148.5 1266.8L1163.2 1259.4L1178.0 1252.0L1179.1 1252.0L1180.2 1252.0L1193.8 1262.7L1207.5 1273.5L1219.0 1282.8L1230.5 1292.1L1230.8 1288.3L1231.2 1284.5L1229.6 1254.0L1228.0 1223.5L1227.0 1201.6L1225.9 1179.7L1215.3 1164.1L1204.7 1148.5L1204.4 1148.1L1204.1 1147.8L1114.4 1192.4L1024.7 1237.0L1024.0 1237.0L1023.3 1237.0L933.6 1192.4L843.9 1147.8L843.6 1148.1L843.3 1148.5L832.8 1164.5L822.2 1180.5L821.1 1205.5L820.0 1230.5L818.4 1260.3L816.8 1290.1L817.4 1290.7L817.9 1291.3L828.2 1283.1L838.5 1274.9L851.0 1265.2L863.4 1255.5L866.5 1253.4L869.5 1251.2L883.5 1258.2L897.5 1265.2L938.5 1286.6L979.5 1307.9L1002.0 1319.8L1024.5 1331.8L1030.5 1328.5ZM1024.2 1197.0L1025.0 1197.0L1079.2 1170.2L1133.5 1143.3L1158.4 1131.4L1183.2 1119.5L1183.7 1118.3L1184.2 1117.1L1153.9 1079.5L1123.6 1041.8L1122.3 1041.3L1121.0 1040.8L1114.2 1044.8L1107.5 1048.8L1066.0 1072.5L1024.5 1096.3L1017.5 1092.5L1010.5 1088.7L975.9 1069.0L941.3 1049.2L934.6 1045.0L927.8 1040.9L926.6 1041.2L925.3 1041.5L910.5 1059.5L895.6 1077.5L879.7 1097.4L863.8 1117.2L864.7 1118.1L865.5 1118.9L944.5 1157.9L1023.5 1197.0L1024.2 1197.0ZM606.1 1146.0L606.7 1146.0L629.6 1131.7L652.6 1117.4L688.0 1095.5L723.5 1073.6L769.5 1045.0L815.5 1016.4L831.2 1006.6L847.0 996.9L847.0 959.9L847.0 923.0L845.6 923.0L844.2 923.0L817.8 926.0L791.5 929.0L788.5 929.6L785.5 930.1L744.5 934.5L703.5 939.0L644.0 945.5L584.5 952.0L550.1 955.9L515.8 959.9L515.5 960.2L515.2 960.5L489.6 1015.5L464.1 1070.5L464.8 1071.1L465.5 1071.8L488.0 1083.8L510.5 1095.7L534.0 1108.0L557.5 1120.2L575.5 1130.0L593.5 1139.8L599.5 1142.8L605.5 1145.9L606.1 1146.0ZM1442.3 1146.0L1443.0 1146.0L1449.8 1142.6L1456.5 1139.2L1484.0 1124.5L1511.5 1109.8L1529.5 1100.3L1547.5 1090.8L1565.3 1081.3L1583.2 1071.8L1583.6 1070.5L1584.1 1069.3L1567.0 1032.4L1549.8 995.5L1541.8 978.0L1533.8 960.5L1533.5 960.2L1533.3 960.0L1502.4 956.5L1471.5 952.9L1409.5 946.0L1347.5 939.1L1329.5 937.1L1311.5 935.1L1286.5 932.6L1261.5 930.0L1255.0 929.0L1248.5 928.0L1227.6 925.5L1206.7 923.0L1203.4 923.0L1200.0 923.0L1200.2 959.7L1200.5 996.4L1212.0 1003.6L1223.5 1010.8L1258.5 1032.5L1293.5 1054.2L1344.5 1085.8L1395.5 1117.4L1418.5 1131.7L1441.5 1146.0L1442.3 1146.0ZM1023.8 1057.9L1024.2 1058.0L1039.3 1049.1L1054.5 1040.3L1079.5 1025.8L1104.5 1011.2L1135.0 993.5L1165.5 975.8L1166.4 975.0L1167.3 974.1L1167.2 947.3L1167.1 920.5L1167.1 868.7L1167.0 817.0L1161.8 813.6L1156.5 810.3L1111.5 784.3L1066.5 758.3L1052.0 749.8L1037.5 741.3L1031.5 737.6L1025.5 734.0L1024.3 734.0L1023.2 734.0L1012.8 740.1L1002.5 746.2L972.5 763.5L942.5 780.8L912.0 798.7L881.5 816.5L881.0 840.5L880.5 864.5L880.6 896.0L880.7 927.5L880.9 951.0L881.0 974.6L935.8 1006.5L990.5 1038.4L1007.0 1048.1L1023.5 1057.8L1023.8 1057.9ZM522.0 929.4L524.5 929.0L613.5 919.5L702.5 909.9L761.0 903.4L819.5 896.8L824.8 896.3L830.0 895.7L830.0 895.1L830.0 894.5L789.2 878.1L748.5 861.6L709.5 845.9L670.5 830.1L643.5 819.0L616.5 807.8L614.7 807.3L612.9 806.7L597.0 786.6L581.2 766.5L562.3 742.9L543.5 719.3L529.5 701.8L515.5 684.3L488.0 649.5L460.5 614.6L458.0 611.9L455.5 609.1L418.5 618.9L381.5 628.8L341.5 639.4L301.5 649.9L296.2 651.5L291.0 653.1L291.0 653.9L291.0 654.7L297.1 670.6L303.2 686.5L326.5 748.0L349.8 809.5L356.1 826.3L362.4 843.1L374.9 849.9L387.5 856.7L419.5 874.3L451.5 891.9L485.5 910.8L519.5 929.8L522.0 929.4ZM1524.9 928.9L1530.3 929.0L1558.9 913.2L1587.5 897.3L1636.3 870.5L1685.1 843.7L1685.9 842.1L1686.8 840.5L1695.5 817.5L1704.3 794.5L1718.2 758.0L1732.2 721.5L1745.2 687.7L1758.1 653.8L1757.8 653.5L1757.5 653.2L1747.0 650.2L1736.5 647.1L1698.5 637.0L1660.5 626.8L1640.5 621.5L1620.5 616.2L1606.8 612.4L1593.0 608.7L1591.4 610.0L1589.8 611.4L1576.1 628.9L1562.4 646.5L1534.4 682.0L1506.4 717.5L1487.5 741.5L1468.6 765.5L1454.2 783.8L1439.8 802.0L1436.6 804.6L1433.4 807.1L1402.0 820.1L1370.5 833.1L1296.5 862.7L1222.5 892.2L1220.1 893.5L1217.6 894.8L1220.6 895.4L1223.5 896.0L1288.0 903.0L1352.5 910.1L1389.5 914.1L1426.5 918.2L1473.0 923.5L1519.5 928.8L1524.9 928.9ZM845.8 870.9L847.0 871.0L847.0 844.1L847.0 817.2L831.2 807.9L815.5 798.7L777.0 776.0L738.5 753.3L711.5 737.5L684.5 721.7L654.5 704.0L624.5 686.4L603.5 674.3L582.5 662.2L549.0 643.0L515.5 623.7L505.7 617.9L495.9 612.0L495.3 612.0L494.8 612.0L496.5 614.8L498.3 617.5L505.4 626.5L512.4 635.5L571.2 709.1L629.9 782.7L662.2 796.0L694.5 809.3L715.0 817.7L735.5 826.1L780.0 844.2L824.5 862.2L834.5 866.5L844.5 870.8L845.8 870.9ZM1201.3 871.0L1202.7 871.0L1236.6 857.1L1270.5 843.3L1296.0 833.0L1321.5 822.7L1362.0 806.4L1402.5 790.0L1410.5 786.7L1418.5 783.5L1424.2 776.5L1429.9 769.5L1468.2 721.4L1506.5 673.3L1525.6 648.9L1544.7 624.5L1549.0 618.7L1553.3 612.9L1552.8 612.4L1552.3 611.9L1524.9 627.8L1497.5 643.7L1431.0 682.5L1364.5 721.2L1329.0 742.0L1293.5 762.7L1262.5 780.7L1231.5 798.7L1216.0 807.7L1200.5 816.6L1200.2 843.8L1200.0 871.0L1201.3 871.0ZM931.8 749.5L933.2 749.0L978.6 722.5L1024.1 696.0L1024.6 696.0L1025.2 696.0L1046.3 708.3L1067.5 720.7L1092.8 735.5L1118.2 750.2L1124.8 742.9L1131.5 735.6L1149.2 716.1L1167.0 696.5L1167.0 655.3L1167.0 614.1L1152.8 605.7L1138.5 597.2L1122.0 588.0L1105.5 578.7L1105.1 578.4L1104.7 578.1L1110.4 570.8L1116.1 563.5L1143.3 529.0L1170.6 494.5L1211.5 494.2L1252.5 493.9L1263.8 476.6L1275.0 459.3L1275.0 458.6L1275.0 458.0L1214.8 458.1L1154.5 458.1L1145.4 469.8L1136.3 481.5L1106.2 519.6L1076.1 557.7L1074.6 558.9L1073.1 560.1L1059.8 552.4L1046.5 544.6L1035.5 538.3L1024.6 531.9L1022.2 532.9L1019.8 534.0L997.5 547.0L975.1 560.0L974.3 559.9L973.5 559.9L954.0 535.2L934.4 510.5L914.0 484.2L893.6 458.0L832.8 458.0L772.0 458.0L784.2 476.0L796.4 494.0L837.0 494.0L877.5 494.0L892.5 513.1L907.5 532.2L925.2 554.8L943.0 577.4L943.0 578.1L943.0 578.8L930.8 585.6L918.5 592.3L899.8 603.3L881.0 614.3L881.1 655.4L881.1 696.5L905.7 723.3L930.3 750.1L931.8 749.5Z" fill="url(#apisGSide)" fill-rule="nonzero"/></svg><span class="logo-words" style="gap:5px"><svg viewBox="-14 470 715 222" style="height:26px;width:auto" aria-hidden="true"><path d="M0 677L95 515L190 677M42 612H148M245 677V485H350L395 527V571L350 613H245M460 485V677M685 500H570L535 535V552L570 581H650L685 610V640L650 662H520" fill="none" stroke="#FFFFFF" stroke-width="28"/></svg><span class="logo-sub" style="font-size:8px;color:#2BC4C4">BY AXIA</span></span></a>
+    <span class="p-side-label" id="sideLabel">PORTAL DO CLIENTE</span>
+    <a href="#painel" class="p-nav" data-nav="painel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg><span class="nav-t" data-curto="Painel">Painel de monitoramento</span></a>
+    <a href="#sistemas" class="p-nav" data-nav="sistemas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="nav-t" data-curto="Sistemas">Meus sistemas</span></a>
+    <span class="p-side-sep" data-grupo="chamados,comunicados,checklist">ATENDIMENTO</span>
+    <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
+    <a href="#comunicados" class="p-nav" data-nav="comunicados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8.5a4 4 0 010 7M18.5 6a7.5 7.5 0 010 12"/></svg><span class="nav-t" data-curto="Avisos">Comunicados</span><span class="nav-cnt" id="cntComunicados" hidden></span></a>
+    <a href="#checklist" class="p-nav" data-nav="checklist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg><span class="nav-t" data-curto="Checklist">Checklist</span><span class="nav-cnt" id="ckCntAcoes" hidden></span></a>
+    <span class="p-side-sep" data-grupo="configuracoes,conta">CONTA</span>
+    <a href="#configuracoes" class="p-nav" data-nav="configuracoes" id="navConfig" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="nav-t" data-curto="Config.">Configurações</span></a>
+    <a href="#conta" class="p-nav" data-nav="conta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-t" data-curto="Conta">Minha conta</span></a>
+    <div style="flex-grow:1"></div>
+    <a href="/portal/" class="p-side-back">← Portal Axia</a>
+    <button type="button" class="p-side-back linkish" data-logout>Sair</button>
+  </nav>
+
+  <main class="p-main" id="conteudo">
+    <header class="p-top">
+      <button type="button" class="p-menu-btn" id="btnSide" aria-label="Recolher ou abrir o menu lateral" title="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </button>
+      <div class="p-top-tit">
+        <span class="p-crumb" id="pageCrumb">Portal</span>
+        <h1 class="p-title" id="pageTitle">Painel de monitoramento</h1>
+        <span class="p-sub" id="pageSub"></span>
+        <span class="sr-only" id="topSub">Olá, <span id="userName">—</span> · <span id="companyName">—</span></span>
+      </div>
+      <div class="p-relogio" aria-label="Data e hora de Brasília">
+        <div class="rl-l"><span class="rl-dia" id="rlDia"></span><span class="rl-data" id="rlData"></span></div>
+        <span class="rl-sep" aria-hidden="true"></span>
+        <div class="rl-r"><b id="rlHora">--:--:--</b><span class="rl-saud" id="rlSaud"></span></div>
+      </div>
+      <button type="button" class="pill-btn btn-primary sq-btn" id="btnTicket"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Abrir chamado</span></button>
+      <button type="button" class="theme-btn sq" id="themeBtn" aria-label="Alternar tema claro/escuro">
+        <svg class="ico-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+        <svg class="ico-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
+      </button>
+      <div class="p-user">
+        <button type="button" class="tu-btn" id="tuBtn" aria-haspopup="menu" aria-expanded="false">
+          <span class="tu-av" id="tuAvatar">?</span>
+          <span class="tu-txt"><b id="tuNome">—</b><span id="tuEmail">—</span></span>
+          <svg class="tu-seta" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="tu-menu" id="tuMenu" role="menu" hidden>
+          <a href="#conta" role="menuitem">Minha conta</a>
+          <button type="button" role="menuitem" id="tuTema">Trocar tema claro/escuro</button>
+          <button type="button" role="menuitem" data-logout>Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-banner" id="bnApp" hidden>
+      <img src="/apis/icone-192.png" alt="" width="40" height="40">
+      <div class="app-banner-txt"><b>Instale o app do APIS</b><span id="bnAppTxt">Abra os chamados direto da tela inicial do celular.</span></div>
+      <button type="button" class="pill-btn btn-primary" id="bnAppInstalar">Instalar</button>
+      <button type="button" class="lnk-btn" id="bnAppFechar" aria-label="Fechar aviso">Agora não</button>
+    </div>
+
+    <!-- ===== Painel de monitoramento (home) ===== -->
+    <section class="p-page" data-page="painel" aria-label="Painel de monitoramento">
+      <p class="muted small" style="margin:0">Atualizado <span id="atualizado">agora</span> · verificação a cada 5 minutos</p>
+      <section class="kpis" aria-label="Resumo">
+        <div class="kpi-card"><span class="kpi-label">SISTEMAS NO AR</span><b class="kpi-val" id="kNoAr">–</b><span class="kpi-sub" id="kNoArSub">&nbsp;</span></div>
+        <div class="kpi-card"><span class="kpi-label">ONLINE AGORA</span><b class="kpi-val" id="kOnline">–</b><span class="kpi-sub">usuários com sistema aberto</span></div>
+        <div class="kpi-card"><span class="kpi-label">USUÁRIOS HOJE</span><b class="kpi-val" id="kUsuarios">–</b><span class="kpi-sub">pessoas diferentes</span></div>
+        <div class="kpi-card"><span class="kpi-label">ACESSOS HOJE</span><b class="kpi-val" id="kAcessos">–</b><span class="kpi-sub">sessões abertas</span></div>
+        <div class="kpi-card"><span class="kpi-label">DISPONIBILIDADE 24 H</span><b class="kpi-val" id="kUptime">–</b><span class="kpi-sub">média dos sistemas</span></div>
+      </section>
+      <div class="p-card notice" id="avisoSemSistemas" hidden>
+        <h2>Nenhum sistema liberado ainda</h2>
+        <p class="muted">Quando a Axia liberar os sistemas da sua empresa, a disponibilidade e o uso de cada um aparecem aqui.</p>
+      </div>
+      <section class="mon-grid" id="grid" aria-label="Sistemas"></section>
+      <p class="muted small" style="margin:0">Disponibilidade: um robô acessa cada sistema a cada 5 minutos. Online e acessos: contados pelos próprios sistemas. Barras: disponibilidade por hora nas últimas 24 horas.</p>
+    </section>
+
+    <!-- ===== Meus sistemas ===== -->
+    <section class="p-page" data-page="sistemas" aria-label="Meus sistemas" hidden>
+      <div class="apps" id="apps"></div>
+      <p class="muted small" id="appsEmpty" hidden>Nenhum sistema liberado para você ainda.</p>
+    </section>
+
+    <!-- ===== Chamados ===== -->
+    <section class="p-page" data-page="chamados" aria-label="Chamados" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs ch-visoes" role="tablist" aria-label="Visões de chamados">
+          <button type="button" role="tab" class="cfg-tab on" data-visao="fila">Minha fila <span class="cnt" id="cntFila"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="comigo">Comigo <span class="cnt" id="cntComigo"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="meus">Abertos por mim <span class="cnt" id="cntMeus"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="todos" data-gestor>Todos <span class="cnt" id="cntTodos"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="relatorios" data-gestor>Relatórios</button>
+        </div>
+      </div>
+      <div class="cfg-filtros ch-filtros">
+        <select id="chEmpresa" aria-label="Empresa" hidden></select>
+        <input type="search" id="chBusca" placeholder="Buscar por número, título ou pessoa" aria-label="Buscar chamado">
+        <select id="chSituacao" aria-label="Situação">
+          <option value="abertos">Em aberto</option>
+          <option value="atrasados">Atrasados</option>
+          <option value="resolvidos">Resolvidos</option>
+          <option value="concluidos">Concluídos</option>
+          <option value="todos">Todos</option>
+        </select>
+        <select id="chDepartamento" aria-label="Departamento"><option value="">Todos os departamentos</option></select>
+        <select id="chPeriodo" aria-label="Período" hidden>
+          <option value="7">Últimos 7 dias</option>
+          <option value="30" selected>Últimos 30 dias</option>
+          <option value="90">Últimos 90 dias</option>
+          <option value="mes">Este mês</option>
+          <option value="ano">Este ano</option>
+          <option value="tudo">Desde o início</option>
+        </select>
+        <button type="button" class="pill-btn btn-ghost" id="btnRelCsv" hidden>Exportar CSV</button>
+        <div class="seg" role="group" aria-label="Modo de exibição" id="chModos">
+          <button type="button" class="seg-b on" data-modo="lista">Lista</button>
+          <button type="button" class="seg-b" data-modo="kanban">Quadro</button>
+        </div>
+      </div>
+      <p class="msg" id="chMsg" role="status" aria-live="polite"></p>
+      <section class="p-card ch-lista" id="chLista" aria-label="Lista de chamados"></section>
+      <section class="ch-kanban" id="chKanban" aria-label="Quadro de chamados" hidden></section>
+      <section class="ch-rel" id="chRelatorio" aria-label="Relatórios de chamados" hidden></section>
+      <p class="muted small" style="margin:0">Dúvida urgente? <a href="#" data-wa="Olá, preciso de ajuda (Área do cliente)." target="_blank" rel="noopener">Fale com a Axia pelo WhatsApp</a>, seg a sex, 9h às 17h.</p>
+    </section>
+
+    <!-- ===== Configurações (administrador Axia e master do cliente) ===== -->
+    <section class="p-page" data-page="configuracoes" aria-label="Configurações" hidden>
+      <div class="cfg-tabs" role="tablist" aria-label="Seções de configurações">
+        <button type="button" role="tab" class="cfg-tab on" data-cfg="acessos">Acessos</button>
+        <button type="button" role="tab" class="cfg-tab" data-cfg="unidades">Unidades</button>
+        <button type="button" role="tab" class="cfg-tab" data-cfg="perfis">Perfis de acesso</button>
+        <button type="button" role="tab" class="cfg-tab" data-cfg="historico">Histórico de acessos</button>
+        <button type="button" role="tab" class="cfg-tab" data-cfg="chamados">Chamados</button>
+        <button type="button" role="tab" class="cfg-tab" data-cfg="empresas" data-admin>Empresas e catálogo</button>
+      </div>
+
+      <div class="cfg-ctx" id="cfgCtx" hidden>
+        <label for="cEmpresa" class="muted small">Empresa</label>
+        <select id="cEmpresa" aria-label="Empresa"></select>
+      </div>
+
+      <!-- Acessos -->
+      <section class="p-card" data-cfg-panel="acessos">
+        <div class="cfg-head">
+          <div>
+            <h2>Acessos ao portal</h2>
+            <p class="muted">Quem entra no portal, em qual empresa e unidades, com qual perfil e quais sistemas.</p>
+          </div>
+          <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoAcesso">+ Novo acesso</button>
+        </div>
+        <div class="cfg-filtros">
+          <input type="search" id="fBusca" placeholder="Buscar por nome ou e-mail" aria-label="Buscar acesso">
+          <select id="fEmpresa" aria-label="Filtrar por empresa"><option value="">Todas as empresas</option></select>
+        </div>
+        <div class="tbl-wrap">
+          <table class="u-table">
+            <thead><tr><th>Usuário</th><th>Empresa</th><th>Papel</th><th>Perfil de acesso</th><th>Unidades</th><th>Último acesso</th><th>Status</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody id="tbUsuarios"></tbody>
+          </table>
+        </div>
+        <p class="msg" id="cfgMsg" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Unidades -->
+      <section class="p-card" data-cfg-panel="unidades" hidden>
+        <div class="cfg-head">
+          <div>
+            <h2>Unidades</h2>
+            <p class="muted">Matriz e lojas da empresa. Cada acesso pode ser ligado a uma ou mais unidades.</p>
+          </div>
+          <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovaUnidade">+ Nova unidade</button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="u-table">
+            <thead><tr><th>Unidade</th><th>Tipo</th><th>CNPJ</th><th>Cidade</th><th>Situação</th><th>Acessos</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody id="tbUnidades"></tbody>
+          </table>
+        </div>
+        <p class="msg" id="uniMsg" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Perfis de acesso -->
+      <section class="p-card" data-cfg-panel="perfis" hidden>
+        <div class="cfg-head">
+          <div>
+            <h2>Perfis de acesso</h2>
+            <p class="muted">Cada perfil define os módulos que aparecem no menu. Masters e administradores veem tudo.</p>
+          </div>
+          <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoPerfil">+ Novo perfil</button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="u-table">
+            <thead><tr><th>Perfil</th><th>Para</th><th>Módulos</th><th>Acessos</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody id="tbPerfis"></tbody>
+          </table>
+        </div>
+        <p class="msg" id="perMsg" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Histórico de acessos -->
+      <section class="p-card" data-cfg-panel="historico" hidden>
+        <div class="cfg-head">
+          <div>
+            <h2>Histórico de acessos</h2>
+            <p class="muted">Entradas no portal e sistemas abertos pelo portal, dos mais recentes para os mais antigos.</p>
+          </div>
+          <button type="button" class="pill-btn btn-ghost sq-btn" id="btnExportarAcessos">Exportar CSV</button>
+        </div>
+        <div class="cfg-filtros">
+          <select id="hPessoa" aria-label="Filtrar por pessoa"><option value="">Todas as pessoas</option></select>
+          <label class="f-inline"><span class="muted small">De</span><input type="date" id="hDe" aria-label="Data inicial"></label>
+          <label class="f-inline"><span class="muted small">Até</span><input type="date" id="hAte" aria-label="Data final"></label>
+        </div>
+        <div class="tbl-wrap">
+          <table class="u-table">
+            <thead><tr><th>Quando</th><th>Pessoa</th><th>O que fez</th><th>Dispositivo</th></tr></thead>
+            <tbody id="tbAcessos"></tbody>
+          </table>
+        </div>
+        <p class="msg" id="hisMsg" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Configuração dos chamados -->
+      <div class="p-col" data-cfg-panel="chamados" hidden>
+        <section class="p-card">
+          <div class="cfg-head">
+            <div>
+              <h2>Departamentos</h2>
+              <p class="muted">Quem atende, quem pode abrir, e os assuntos de cada departamento com prioridade e prazo.</p>
+            </div>
+            <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoDep">+ Novo departamento</button>
+          </div>
+          <div class="tbl-wrap">
+            <table class="u-table">
+              <thead><tr><th>Departamento</th><th>Quem abre</th><th>Integrantes</th><th>Assuntos</th><th>Situação</th><th><span class="sr-only">Ações</span></th></tr></thead>
+              <tbody id="tbDeps"></tbody>
+            </table>
+          </div>
+          <p class="msg" id="depMsg" role="status" aria-live="polite"></p>
+        </section>
+        <section class="p-card">
+          <h2>Horário de atendimento</h2>
+          <p class="muted">Os prazos contam só dentro deste horário. Ex.: um prazo de 8 horas aberto às 17h de sexta vence às 15h de segunda.</p>
+          <form id="formHorario" class="inline-form" novalidate>
+            <div class="dias" id="hrDias" role="group" aria-label="Dias de atendimento"></div>
+            <label class="f-inline"><span class="muted small">Das</span><input type="time" id="hrInicio" value="08:00" required></label>
+            <label class="f-inline"><span class="muted small">às</span><input type="time" id="hrFim" value="18:00" required></label>
+            <button type="submit" class="pill-btn btn-ghost">Salvar horário</button>
+          </form>
+          <p class="msg" id="hrMsg" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <!-- Empresas e catálogo (só administrador Axia) -->
+      <div class="p-row" data-cfg-panel="empresas" hidden>
+        <section class="p-card" style="flex:1 1 340px">
+          <h2>Empresas (clientes)</h2>
+          <ul class="emp-list" id="listaEmpresas"></ul>
+          <form id="formEmpresa" class="inline-form" novalidate>
+            <input type="text" id="empNome" placeholder="Nome da empresa" aria-label="Nome da nova empresa" required>
+            <button type="submit" class="pill-btn btn-ghost">Adicionar</button>
+          </form>
+          <p class="msg" id="empMsg"></p>
+        </section>
+        <section class="p-card" style="flex:1 1 340px">
+          <h2>Catálogo de sistemas</h2>
+          <ul class="emp-list" id="listaCatalogo"></ul>
+          <div class="row-btns" id="seedBox" hidden><button type="button" class="pill-btn btn-primary" id="btnSeed">Carregar catálogo inicial</button></div>
+          <p class="msg" id="seedMsg"></p>
+        </section>
+      </div>
+    </section>
+
+    <!-- ===== Comunicados (Etapa 5) ===== -->
+    <section class="p-page" data-page="comunicados" aria-label="Comunicados" hidden>
+      <div class="cfg-filtros ch-filtros">
+        <select id="coEmpresa" aria-label="Empresa" hidden></select>
+        <input type="search" id="coBusca" placeholder="Buscar comunicado" aria-label="Buscar comunicado">
+        <select id="coCategoria" aria-label="Categoria"><option value="">Todas as categorias</option></select>
+        <select id="coSituacao" aria-label="Situação">
+          <option value="publicado">Publicados</option>
+          <option value="naolidos">Não lidos</option>
+          <option value="arquivado" data-gestor>Arquivados</option>
+        </select>
+        <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoCom" hidden>+ Novo comunicado</button>
+      </div>
+      <p class="msg" id="coMsg" role="status" aria-live="polite"></p>
+      <section class="co-lista" id="coLista" aria-label="Lista de comunicados"></section>
+    </section>
+
+    <!-- ===== Checklist (Etapa 6) ===== -->
+    <section class="p-page" data-page="checklist" aria-label="Checklist" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs" id="ckAbas" role="tablist" aria-label="Checklist">
+          <button type="button" role="tab" class="cfg-tab on" data-aba="aplicar">Aplicar</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="historico">Histórico</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="acoes">Plano de ação</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="modelos" data-gestor>Modelos</button>
+        </div>
+        <select id="ckEmpresa" aria-label="Empresa" hidden></select>
+      </div>
+      <div class="cfg-filtros ch-filtros" id="ckFiltros" hidden>
+        <select id="ckFModelo" aria-label="Checklist"></select>
+        <select id="ckFUnidade" aria-label="Unidade"></select>
+        <select id="ckFPeriodo" aria-label="Período">
+          <option value="30">Últimos 30 dias</option>
+          <option value="90" selected>Últimos 90 dias</option>
+          <option value="365">Último ano</option>
+          <option value="0">Desde o início</option>
+        </select>
+        <button type="button" class="pill-btn btn-ghost" id="btnCkCsv">Exportar CSV</button>
+      </div>
+      <p class="msg" id="ckMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="ckConteudo"></div>
+    </section>
+
+    <!-- ===== Minha conta ===== -->
+    <section class="p-page" data-page="conta" aria-label="Minha conta" hidden>
+      <div class="p-row">
+        <section class="p-card" style="flex:1 1 340px">
+          <h2>Dados</h2>
+          <dl class="acct">
+            <dt>Nome</dt><dd id="acctName">—</dd>
+            <dt>E-mail</dt><dd id="acctEmail">—</dd>
+            <dt>Empresa</dt><dd id="acctCompany">—</dd>
+            <dt>Papel</dt><dd id="acctPerfil">—</dd>
+            <dt>Perfil de acesso</dt><dd id="acctPerfilAcesso">—</dd>
+            <dt>Unidades</dt><dd id="acctUnidades">—</dd>
+          </dl>
+          <label class="f-check" style="margin:4px 0 12px"><input type="checkbox" id="acctAvisos"> Receber avisos de chamados por e-mail</label>
+          <div class="acct-alertas">
+            <b>Alertas no celular e no computador</b>
+            <span class="muted small" id="acctPushStatus"></span>
+            <div class="row-btns"><button type="button" class="pill-btn btn-ghost" id="btnAlertas">Ativar alertas neste aparelho</button></div>
+            <p class="msg" id="acctPushMsg" role="status" aria-live="polite"></p>
+          </div>
+          <p class="msg" id="acctAvisosMsg" role="status" aria-live="polite"></p>
+          <div class="row-btns"><button type="button" class="pill-btn btn-ghost" data-logout>Sair</button></div>
+        </section>
+        <section class="p-card" style="flex:1 1 340px">
+          <h2>Aplicativo no celular</h2>
+          <p class="muted" id="appStatus">A Área do cliente pode ficar na tela inicial do celular, como um aplicativo.</p>
+          <div class="row-btns"><button type="button" class="pill-btn btn-primary" id="btnInstalarApp" hidden>Instalar o app</button></div>
+          <ol class="app-passos" id="appPassosIos" hidden>
+            <li>Abra este endereço no <b>Safari</b>.</li>
+            <li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li>
+            <li>Escolha <b>Adicionar à Tela de Início</b> e confirme.</li>
+          </ol>
+          <ol class="app-passos" id="appPassosAndroid" hidden>
+            <li>Abra este endereço no <b>Chrome</b>.</li>
+            <li>Toque em <b>Instalar o app</b> acima, ou no menu <b>⋮</b> e em <b>Instalar app</b>.</li>
+            <li>Espere uns 10 segundos. Se o ícone não aparecer na tela inicial, procure <b>Axia</b> na lista de todos os apps.</li>
+            <li>Xiaomi, Redmi e Poco: em Configurações → Apps → Chrome → Outras permissões, ative <b>Atalhos na tela inicial</b> e instale de novo.</li>
+          </ol>
+        </section>
+        <section class="p-card" style="flex:1 1 340px">
+          <h2>Trocar senha</h2>
+          <form id="formTrocaSenha" class="email-form" novalidate>
+            <label for="ts1" class="f-label">Nova senha (mínimo 8 caracteres)</label>
+            <input type="password" id="ts1" autocomplete="new-password" minlength="8" required>
+            <label for="ts2" class="f-label">Repita a nova senha</label>
+            <input type="password" id="ts2" autocomplete="new-password" minlength="8" required>
+            <button type="submit" class="pill-btn btn-primary">Salvar nova senha</button>
+          </form>
+          <p class="msg" id="trocaMsg" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
+
+    <footer class="p-rodape">
+      <span class="rd-logo" aria-hidden="true">
+        <svg viewBox="335 170 340 280" width="26" height="22"><defs><linearGradient id="rdg" x1="345" y1="0" x2="665" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2BC4C4"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><g fill="url(#rdg)"><polygon points="345,445 393,401 416,425 416,437"/><polygon points="424,436 424,328 488,276 488,424"/><polygon points="505,421 505,243 575,181 575,409"/><polygon points="593,406 593,314 665,393"/></g></svg>
+        <svg viewBox="172 478 686 214" width="58" height="18"><g fill="none" stroke="currentColor" stroke-width="30"><path d="M190 677L285 515L380 677M232 612H338"/><path d="M372 488L528 677M528 488L372 677"/><path d="M587 485V677"/><path d="M650 677L745 515L840 677M692 612H798"/></g></svg>
+      </span>
+      <span class="rd-sep" aria-hidden="true"></span>
+      <span>© <span id="ano">2026</span> Axia Suporte PME · Todos os direitos reservados · <a href="https://www.axiasuporte.com.br/" target="_blank" rel="noopener">axiasuporte.com.br</a></span>
+    </footer>
+  </main>
+</div>
+
+<!-- ===== Diálogo: novo acesso / editar ===== -->
+<dialog class="p-dialog" id="dlgUsuario">
+  <form id="formUsuario" method="dialog" novalidate>
+    <h2 id="dlgUsuarioTitulo">Novo acesso</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Nome do usuário</span><input type="text" id="uNome" required maxlength="120"></label>
+      <label class="f-field"><span>E-mail (login)</span><input type="email" id="uEmail" required autocomplete="off"></label>
+      <label class="f-field"><span>Empresa</span><select id="uEmpresa" required></select></label>
+      <label class="f-field"><span>Papel</span>
+        <select id="uPapel">
+          <option value="master">Master do cliente</option>
+          <option value="usuario">Usuário</option>
+          <option value="admin">Administrador Axia</option>
+        </select>
+      </label>
+      <label class="f-field f-span"><span>Perfil de acesso (define o menu dos usuários)</span>
+        <select id="uPerfil"></select>
+      </label>
+      <label class="f-field f-span" id="boxSenhaInicial"><span>Senha inicial</span>
+        <span class="f-pass"><input type="text" id="uSenha" minlength="8" autocomplete="off" spellcheck="false"><button type="button" class="pill-btn btn-ghost" id="btnGerar">Gerar</button></span>
+      </label>
+      <label class="f-check f-span"><input type="checkbox" id="uTrocar" checked> Pedir troca de senha no primeiro acesso</label>
+      <label class="f-check f-span"><input type="checkbox" id="uAtivo" checked> Acesso ativo</label>
+    </div>
+    <fieldset class="f-sist">
+      <legend>Unidades</legend>
+      <div id="uUnidades" class="chk-grid"></div>
+    </fieldset>
+    <fieldset class="f-sist" id="boxModulos">
+      <legend>Módulos do portal</legend>
+      <label class="f-check"><input type="checkbox" id="uModulosInd"> Liberar só os módulos marcados abaixo (vale no computador e no app)</label>
+      <p class="muted small" style="margin:4px 0 8px">Desmarcado: segue o papel (master vê tudo) ou o perfil de acesso.</p>
+      <div id="uModulos" class="chk-grid" hidden></div>
+    </fieldset>
+    <fieldset class="f-sist">
+      <legend>Sistemas liberados</legend>
+      <div id="uSistemas" class="chk-grid"></div>
+    </fieldset>
+    <p class="msg" id="dlgUsuarioMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarUsuario">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: senha ===== -->
+<dialog class="p-dialog" id="dlgSenha">
+  <form id="formSenha" method="dialog" novalidate>
+    <h2>Senha de <span id="sEmail"></span></h2>
+    <label class="f-field"><span>Nova senha</span>
+      <span class="f-pass"><input type="text" id="sNova" minlength="8" autocomplete="off" spellcheck="false"><button type="button" class="pill-btn btn-ghost" id="btnGerar2">Gerar</button></span>
+    </label>
+    <label class="f-check"><input type="checkbox" id="sTrocar" checked> Pedir troca de senha no próximo acesso</label>
+    <p class="msg" id="dlgSenhaMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      <button type="button" class="pill-btn btn-ghost" id="btnEnviarReset">Enviar e-mail de redefinição</button>
+      <button type="submit" class="pill-btn btn-primary">Definir senha</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: unidade ===== -->
+<dialog class="p-dialog" id="dlgUnidade">
+  <form id="formUnidade" method="dialog" novalidate>
+    <h2 id="dlgUnidadeTitulo">Nova unidade</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Nome da unidade</span><input type="text" id="unNome" required maxlength="120" placeholder="Ex.: Loja Jacareí"></label>
+      <label class="f-field f-span"><span>Empresa do grupo (razão social)</span><input type="text" id="unRazao" maxlength="120" placeholder="Ex.: Mogipemec Peças e Serviços Ltda."></label>
+      <label class="f-field"><span>Tipo</span>
+        <select id="unTipo"><option value="loja">Loja / filial</option><option value="matriz">Matriz</option></select>
+      </label>
+      <label class="f-field"><span>Situação</span>
+        <select id="unSituacao"><option value="ativa">Ativa</option><option value="implantacao">Em implantação</option><option value="desligada">Desligada</option></select>
+      </label>
+      <label class="f-field"><span>CNPJ</span><input type="text" id="unCnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00"></label>
+      <label class="f-field"><span>Telefone</span><input type="tel" id="unTelefone" maxlength="20"></label>
+      <label class="f-field"><span>Cidade</span><input type="text" id="unCidade" maxlength="80"></label>
+      <label class="f-field"><span>UF</span><input type="text" id="unUf" maxlength="2" style="text-transform:uppercase"></label>
+      <label class="f-field f-span"><span>E-mail da unidade</span><input type="email" id="unEmail" maxlength="120"></label>
+    </div>
+    <p class="msg" id="dlgUnidadeMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarUnidade">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: perfil de acesso ===== -->
+<dialog class="p-dialog" id="dlgPerfil">
+  <form id="formPerfil" method="dialog" novalidate>
+    <h2 id="dlgPerfilTitulo">Novo perfil de acesso</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Nome do perfil</span><input type="text" id="peNome" required maxlength="60" placeholder="Ex.: Atendimento"></label>
+      <label class="f-field"><span>Para</span>
+        <select id="peTipo"><option value="matriz">Equipe da matriz</option><option value="unidade">Equipe das unidades</option></select>
+      </label>
+    </div>
+    <fieldset class="f-sist">
+      <legend>Módulos liberados</legend>
+      <div id="peModulos" class="chk-grid"></div>
+    </fieldset>
+    <p class="msg" id="dlgPerfilMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarPerfil">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: novo chamado ===== -->
+<dialog class="p-dialog" id="dlgNovoChamado">
+  <form id="formNovoChamado" method="dialog" novalidate>
+    <h2>Abrir chamado</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Departamento</span><select id="ncDep" required></select></label>
+      <label class="f-field"><span>Assunto</span><select id="ncAssunto" required></select></label>
+      <label class="f-field" id="ncUnidadeBox"><span>Unidade</span><select id="ncUnidade"></select></label>
+      <div class="f-span" id="ncMassaBox" hidden>
+        <label class="f-check"><input type="checkbox" id="ncMassa"> Abrir um chamado igual para várias unidades</label>
+        <div id="ncMassaArea" hidden>
+          <div class="row-btns" style="margin:6px 0"><button type="button" class="lnk-btn" id="ncMassaTodas">Marcar todas</button><button type="button" class="lnk-btn" id="ncMassaNenhuma">Desmarcar</button></div>
+          <div id="ncMassaLista" class="chk-grid"></div>
+        </div>
+      </div>
+      <label class="f-field" id="ncDataBox" hidden><span>Data planejada</span><input type="date" id="ncData"></label>
+      <p class="muted small f-span" id="ncInfo"></p>
+      <label class="f-field f-span"><span>Título</span><input type="text" id="ncTitulo" maxlength="120" required placeholder="Resumo do problema em uma linha"></label>
+      <label class="f-field f-span"><span>Descrição</span><textarea id="ncDescricao" rows="5" maxlength="5000" placeholder="O que aconteceu, desde quando, o que já foi tentado"></textarea></label>
+      <div class="f-field f-span">
+        <span>Anexos (até 10 MB cada; fotos são reduzidas automaticamente)</span>
+        <div class="anx-bar">
+          <input type="file" id="ncAnexos" multiple aria-label="Escolher arquivos">
+          <label class="pill-btn btn-ghost foto-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto<input type="file" id="ncFoto" accept="image/*" capture="environment" class="sr-only"></label>
+        </div>
+        <div class="anx-lista" id="ncFotos"></div>
+      </div>
+    </div>
+    <p class="msg" id="ncMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnAbrirChamado">Abrir chamado</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: chamado (detalhe e conversa) ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgChamado">
+  <div class="ch-det">
+    <div class="ch-det-head">
+      <div style="min-width:0">
+        <span class="mono muted small" id="cdNumero"></span>
+        <h2 id="cdTitulo"></h2>
+        <div class="tags" id="cdTags"></div>
+      </div>
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+    </div>
+    <dl class="ch-info" id="cdInfo"></dl>
+    <div class="row-btns ch-acoes" id="cdAcoes"></div>
+    <div class="ch-aval" id="cdAvaliacao" hidden></div>
+    <div class="ch-conversa" id="cdConversa" aria-live="polite"></div>
+    <form id="formResposta" class="ch-resp" novalidate>
+      <textarea id="crTexto" rows="3" maxlength="5000" placeholder="Escreva uma mensagem"></textarea>
+      <div class="ch-resp-bar">
+        <select id="crModelo" aria-label="Inserir resposta pronta" hidden></select>
+        <input type="file" id="crAnexos" multiple aria-label="Anexar arquivos">
+        <label class="pill-btn btn-ghost foto-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto<input type="file" id="crFoto" accept="image/*" capture="environment" class="sr-only"></label>
+        <button type="submit" class="pill-btn btn-primary" id="btnResponder">Enviar</button>
+      </div>
+      <div class="anx-lista" id="crFotos"></div>
+      <p class="msg" id="crMsg" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: comunicado (leitura e gestão) ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgCom" aria-labelledby="cmTitulo">
+  <div class="ch-det">
+    <div class="ch-det-head">
+      <div>
+        <span class="ch-num" id="cmMeta"></span>
+        <h2 id="cmTitulo"></h2>
+        <div class="tags" id="cmTags"></div>
+      </div>
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+    </div>
+    <div class="co-texto" id="cmTexto"></div>
+    <div class="anx" id="cmAnexos" hidden></div>
+    <div class="ch-aval co-ciente" id="cmCiente" hidden>
+      <b id="cmCienteTxt"></b>
+      <div class="row-btns"><button type="button" class="pill-btn btn-primary" id="btnCiente">Li e estou ciente</button></div>
+    </div>
+    <p class="msg" id="cmMsg" role="status" aria-live="polite"></p>
+    <div id="cmGestao" class="co-gestao" hidden>
+      <div class="row-btns">
+        <button type="button" class="pill-btn btn-ghost" id="btnComEditar">Editar</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnComFixar">Fixar no topo</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnComDest">Atualizar destinatários</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnComArquivar">Arquivar</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnComCsv">Exportar leituras</button>
+      </div>
+      <h3 class="co-h3">Leituras <span class="muted small" id="cmLeitResumo"></span></h3>
+      <div class="tbl-wrap">
+        <table class="u-table co-leit">
+          <thead><tr><th>Pessoa</th><th>Unidades</th><th>Leu em</th></tr></thead>
+          <tbody id="tbLeituras"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: novo / editar comunicado ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgComEd">
+  <form id="formCom" method="dialog" novalidate>
+    <h2 id="ceTitulo">Novo comunicado</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Título</span><input type="text" id="ceNome" maxlength="140" required></label>
+      <label class="f-field"><span>Categoria</span><input type="text" id="ceCategoria" list="ceCategorias" maxlength="40" placeholder="Ex.: RH, Operação, Comercial"><datalist id="ceCategorias"></datalist></label>
+      <label class="f-field"><span>Para quem</span>
+        <select id="cePublico"><option value="todos">Toda a empresa</option><option value="unidades">Só algumas unidades</option></select>
+      </label>
+      <div class="f-span" id="ceUnidadesBox" hidden>
+        <div class="row-btns" style="margin:0 0 6px"><button type="button" class="lnk-btn" id="ceTodas">Marcar todas</button><button type="button" class="lnk-btn" id="ceNenhuma">Desmarcar</button></div>
+        <div id="ceUnidades" class="chk-grid"></div>
+        <p class="muted small" style="margin:6px 0 0">Recebem as pessoas ligadas às unidades marcadas. Quem for ligado depois entra com "Atualizar destinatários".</p>
+      </div>
+      <label class="f-field f-span"><span>Texto</span><textarea id="ceTexto" rows="8" maxlength="10000"></textarea></label>
+      <div class="f-field f-span">
+        <span>Anexos (até 10 MB cada; fotos são reduzidas automaticamente)</span>
+        <input type="file" id="ceAnexos" multiple aria-label="Anexar arquivos ao comunicado">
+        <div class="tags" id="ceAnexosAtuais" hidden></div>
+      </div>
+      <label class="f-check f-span"><input type="checkbox" id="ceLeitura" checked> Pedir confirmação de leitura ("Li e estou ciente")</label>
+      <label class="f-check f-span"><input type="checkbox" id="ceFixado"> Fixar no topo da lista</label>
+      <label class="f-check f-span" id="ceEmailBox"><input type="checkbox" id="ceEmail" checked> Avisar por e-mail quem deve ler</label>
+    </div>
+    <p class="msg" id="ceMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnPublicarCom">Publicar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: aplicar checklist (tela cheia) ===== -->
+<dialog class="p-dialog ap-dlg" id="dlgAplicar" aria-labelledby="apTitulo">
+  <div class="ap-topo">
+    <div class="ap-topo-l">
+      <h2 id="apTitulo"></h2>
+      <span class="muted small" id="apSub"></span>
+    </div>
+    <button type="button" class="pill-btn btn-ghost" id="btnFecharAp">Sair e continuar depois</button>
+  </div>
+  <div class="ap-prog"><div class="ap-barra"><span id="apBarra"></span></div>
+    <span class="small" id="apProgresso"></span><span class="small" id="apNotaParcial"></span><span class="muted small" id="apSalvo"></span></div>
+  <div class="ap-corpo" id="apCorpo"></div>
+  <div class="ap-rodape">
+    <p class="msg" id="apMsg" role="status" aria-live="polite"></p>
+    <button type="button" class="pill-btn btn-primary" id="btnConcluirAp">Concluir</button>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: resultado do checklist ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgResultado" aria-labelledby="rsTitulo">
+  <div class="ch-det">
+    <div class="ch-det-head">
+      <div><span class="ch-num">Checklist</span><h2 id="rsTitulo"></h2></div>
+      <div class="row-btns">
+        <button type="button" class="pill-btn btn-primary" id="btnPdf">Gerar PDF</button>
+        <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      </div>
+    </div>
+    <p class="msg" id="rsMsg" role="status" aria-live="polite"></p>
+    <div id="rsCorpo"></div>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: modelo de checklist ===== -->
+<dialog class="p-dialog p-dialog-lg em-dlg" id="dlgModelo">
+  <form id="formModelo" method="dialog" novalidate>
+    <h2 id="emTitulo">Novo checklist</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Nome</span><input type="text" id="emNome" maxlength="100" placeholder="Ex.: Inspeção de loja básico" required></label>
+      <label class="f-field f-span"><span>Descrição (opcional)</span><input type="text" id="emDescricao" maxlength="200"></label>
+      <label class="f-field"><span>Vale para</span>
+        <select id="emAplica"><option value="unidades">Unidades (lojas)</option><option value="matriz">Matriz</option><option value="ambas">Matriz e unidades</option></select>
+      </label>
+      <label class="f-check" style="align-self:end"><input type="checkbox" id="emAtivo" checked> Ativo (pode ser aplicado)</label>
+    </div>
+    <div class="em-total"><b>Seções e questões</b><span class="muted small" id="emTotal"></span></div>
+    <div id="emSecoes" class="em-secoes"></div>
+    <button type="button" class="pill-btn btn-ghost" id="btnAddSecao">+ Seção</button>
+    <p class="msg" id="emMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarModelo">Salvar checklist</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: departamento ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgDep">
+  <form id="formDep" method="dialog" novalidate>
+    <h2 id="dlgDepTitulo">Novo departamento</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Nome</span><input type="text" id="dpNome" maxlength="80" required placeholder="Ex.: 01. TI - Suporte Técnico"></label>
+      <label class="f-field"><span>Quem pode abrir chamado</span>
+        <select id="dpAberto"><option value="todos">Matriz e unidades</option><option value="unidades">Só as unidades</option><option value="matriz">Só a matriz</option></select>
+      </label>
+      <label class="f-check f-span"><input type="checkbox" id="dpAtivo" checked> Departamento ativo</label>
+    </div>
+    <fieldset class="f-sist">
+      <legend>Integrantes (atendem os chamados)</legend>
+      <div id="dpIntegrantes" class="chk-grid"></div>
+    </fieldset>
+    <fieldset class="f-sist">
+      <legend>Categorias e assuntos</legend>
+      <div id="dpCategorias" class="dp-cats"></div>
+      <button type="button" class="pill-btn btn-ghost" id="btnAddCat">+ Categoria</button>
+    </fieldset>
+    <fieldset class="f-sist">
+      <legend>Respostas prontas</legend>
+      <p class="muted small" style="margin:0 0 8px">Textos que a equipe insere com um clique ao responder. Use {nome} para o primeiro nome do solicitante e {numero} para o número do chamado.</p>
+      <div id="dpModelos" class="dp-cats"></div>
+      <button type="button" class="pill-btn btn-ghost" id="btnAddModelo">+ Resposta pronta</button>
+    </fieldset>
+    <p class="msg" id="dlgDepMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarDep">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="/portal/portal.js?v=20261205p"></script>
+</body>
+</html>

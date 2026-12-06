@@ -5,8 +5,10 @@
 // Alertas: o robô manda pelo Firebase Cloud Messaging uma mensagem só de dados { titulo, corpo, link };
 // aqui ela vira a notificação do aparelho, e o toque abre o portal no chamado.
 
-const VERSAO = "axia-portal-20261205b";
-const BASE = ["/portal/", "/portal/offline.html", "/assets/site.css", "/favicon.svg", "/portal/icone-192.png"];
+// O mesmo arquivo serve o portal (/portal/sw.js) e o APIS (/apis/sw.js): a pasta sai do escopo do registro.
+const RAIZ = new URL(self.registration.scope).pathname;          // "/portal/" ou "/apis/"
+const VERSAO = "axia-" + RAIZ.replace(/\//g, "") + "-20261205c";
+const BASE = [RAIZ, RAIZ + "offline.html", "/assets/site.css", "/favicon.svg", RAIZ + "icone-192.png"];
 
 self.addEventListener("install", (ev) => {
   ev.waitUntil(caches.open(VERSAO).then((c) => c.addAll(BASE)).catch(() => {}).then(() => self.skipWaiting()));
@@ -15,7 +17,7 @@ self.addEventListener("install", (ev) => {
 self.addEventListener("activate", (ev) => {
   ev.waitUntil(
     caches.keys()
-      .then((nomes) => Promise.all(nomes.filter((n) => n.startsWith("axia-portal-") && n !== VERSAO).map((n) => caches.delete(n))))
+      .then((nomes) => Promise.all(nomes.filter((n) => n.startsWith("axia-" + RAIZ.replace(/\//g, "") + "-") && n !== VERSAO).map((n) => caches.delete(n))))
       .then(() => self.clients.claim())
   );
 });
@@ -29,8 +31,8 @@ self.addEventListener("fetch", (ev) => {
   if (req.mode === "navigate") {
     ev.respondWith(
       fetch(req)
-        .then((r) => { guardar(new Request("/portal/"), r.clone(), url.pathname === "/portal/"); return r; })
-        .catch(async () => (await caches.match("/portal/")) || caches.match("/portal/offline.html"))
+        .then((r) => { guardar(new Request(RAIZ), r.clone(), url.pathname === RAIZ); return r; })
+        .catch(async () => (await caches.match(RAIZ)) || caches.match(RAIZ + "offline.html"))
     );
     return;
   }
@@ -54,22 +56,24 @@ self.addEventListener("push", (ev) => {
   const titulo = m.titulo || "Axia";
   ev.waitUntil(self.registration.showNotification(titulo, {
     body: m.corpo || "",
-    icon: "/portal/icone-192.png",
-    badge: "/portal/icone-192.png",
+    icon: RAIZ + "icone-192.png",
+    badge: RAIZ + "icone-192.png",
     tag: m.tag || undefined,
     renotify: !!m.tag,
-    data: { link: m.link || "/portal/" }
+    data: { link: m.link || RAIZ }
   }));
 });
 
 self.addEventListener("notificationclick", (ev) => {
   ev.notification.close();
-  const link = (ev.notification.data && ev.notification.data.link) || "/portal/";
+  let link = (ev.notification.data && ev.notification.data.link) || RAIZ;
+  // Alerta de chamado/comunicado/checklist tocado no app do APIS abre no próprio APIS.
+  if (RAIZ !== "/portal/" && link.startsWith("/portal/#")) link = RAIZ + link.slice("/portal/".length);
   const alvo = new URL(link, self.location.origin).href;
   ev.waitUntil((async () => {
     const abertas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const c of abertas) {
-      if (new URL(c.url).pathname.startsWith("/portal/")) {
+      if (new URL(c.url).pathname.startsWith(RAIZ)) {
         await c.focus();
         if ("navigate" in c) return c.navigate(alvo);
         return;

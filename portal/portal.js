@@ -20,6 +20,12 @@ import { criarComunicados } from "./comunicados.js?v=20261205m";
 import { criarChecklist } from "./checklist.js?v=20261205m";
 
 const $ = (id) => document.getElementById(id);
+// O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
+const MODO = location.pathname.startsWith("/apis") ? "apis" : "portal";
+const RAIZ = MODO === "apis" ? "/apis/" : "/portal/";
+const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "configuracoes", "conta"];
+const SISTEMA_APIS = { id: "apis", ordem: 0, nome: "APIS", descricao: "Gestão de redes: chamados, comunicados e checklist", cor: "#D4AF37",
+  plataforma: "Portal Axia", icone: "M12 3l7 4v8l-7 4-7-4V7z", url: "https://www.axiasuporte.com.br/apis/", auth: false, monitorar: true, ativo: true };
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
 const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "configuracoes", "conta"];
 const TITULOS = {
@@ -218,13 +224,13 @@ $("lnkEsqueci").addEventListener("click", async (e) => {
   const email = $("email").value.trim().toLowerCase();
   if (!email) { setMsg($("loginMsg"), "Digite o seu e-mail acima e clique de novo em \"Esqueci minha senha\".", true); return; }
   try {
-    await sendPasswordResetEmail(auth, email, { url: location.origin + "/portal/" });
+    await sendPasswordResetEmail(auth, email, { url: location.origin + RAIZ });
   } catch (err) { /* não revela se o e-mail existe */ }
   setMsg($("loginMsg"), "Se o e-mail tiver acesso, você vai receber um link para criar uma nova senha.");
 });
 
 document.querySelectorAll("[data-logout]").forEach((b) => b.addEventListener("click", () => {
-  signOut(auth).then(() => { history.replaceState(null, "", "/portal/"); });
+  signOut(auth).then(() => { history.replaceState(null, "", RAIZ); });
 }));
 
 /* ---------- avisos de chamados por e-mail (Minha conta) ---------- */
@@ -248,7 +254,7 @@ const pwa = { prompt: null, instalando: false };
 const ehIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const ehCelular = ehIOS || /Android|Mobile/i.test(navigator.userAgent);
 const appInstalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/portal/sw.js", { scope: "/portal/" }).catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register(RAIZ + "sw.js", { scope: RAIZ }).catch(() => {});
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pwa.prompt = e; atualizarApp(); });
 window.addEventListener("appinstalled", () => { pwa.prompt = null; pwa.instalando = true; atualizarApp(); });
 function atualizarApp() {
@@ -296,7 +302,7 @@ async function tokenDoAparelho(pedir) {
   let perm = Notification.permission;
   if (perm !== "granted" && pedir) perm = await Notification.requestPermission();
   if (perm !== "granted") throw new Error(perm === "denied" ? "Os alertas estão bloqueados para este site nas configurações do navegador." : "Permissão não concedida.");
-  const reg = await navigator.serviceWorker.register("/portal/sw.js", { scope: "/portal/" });
+  const reg = await navigator.serviceWorker.register(RAIZ + "sw.js", { scope: RAIZ });
   await navigator.serviceWorker.ready;
   const fm = await import(SDK + "firebase-messaging.js");
   if (!(await fm.isSupported())) throw new Error("Este navegador não recebe alertas.");
@@ -329,7 +335,7 @@ $("btnAlertas").addEventListener("click", async () => {
     await guardarToken(token);
     store("axia-push", "1");
     const reg = await navigator.serviceWorker.ready;
-    reg.showNotification("Alertas da Axia ativos", { body: "Você vai receber aqui os avisos de chamados.", icon: "/portal/icone-192.png", badge: "/portal/icone-192.png", tag: "axia-teste" });
+    reg.showNotification(MODO === "apis" ? "Alertas do APIS ativos" : "Alertas da Axia ativos", { body: "Você vai receber aqui os avisos de chamados.", icon: RAIZ + "icone-192.png", badge: RAIZ + "icone-192.png", tag: "axia-teste" });
     setMsg(msg, "Pronto. Os alertas chegam neste aparelho mesmo com o portal fechado.");
   } catch (err) {
     setMsg(msg, err.message || String(err), true);
@@ -390,6 +396,7 @@ $("formNovaSenha").addEventListener("submit", async (e) => {
  * Navegação
  * ============================================================ */
 function podeVer(p) {
+  if (MODO === "apis" && !PAGINAS_APIS.includes(p)) return false;
   if (p === "conta") return true;
   if (p === "configuracoes") return estado.gestor && (estado.admin || estado.modulos.has("configuracoes"));
   return estado.modulos.has(p);
@@ -476,6 +483,13 @@ onAuthStateChanged(auth, async (user) => {
       show("view-noaccess");
       return;
     }
+    if (MODO === "apis" && u.papel !== "admin" && !(u.sistemas || []).includes("apis")) {
+      $("noAccessTitle").textContent = "O APIS não está liberado para você";
+      $("noAccessText").innerHTML = 'Este acesso (<strong id="noAccessEmail"></strong>) ainda não tem o APIS liberado. Peça ao administrador da sua empresa ou fale com a Axia.';
+      $("noAccessEmail").textContent = email;
+      show("view-noaccess");
+      return;
+    }
     estado.perfil = u;
     estado.admin = u.papel === "admin";
     estado.master = u.papel === "master";
@@ -553,7 +567,7 @@ function entrarNoPortal() {
   $("acctAvisos").checked = u.avisosEmail !== false;
   setMsg($("acctAvisosMsg"), "");
   $("navConfig").hidden = !podeVer("configuracoes");
-  $("sideLabel").textContent = estado.admin ? "PORTAL DE GESTÃO" : "PORTAL DO CLIENTE";
+  $("sideLabel").textContent = MODO === "apis" ? "GESTÃO DE REDES" : estado.admin ? "PORTAL DE GESTÃO" : "PORTAL DO CLIENTE";
   // Cabeçalho: iniciais, nome e e-mail
   const partes = nome.trim().split(/\s+/);
   $("tuAvatar").textContent = ((partes[0] || "?")[0] + (partes.length > 1 ? partes[partes.length - 1][0] : (partes[0] || "?")[1] || "")).toUpperCase();
@@ -574,7 +588,12 @@ function entrarNoPortal() {
 
   show("view-app");
   mostrarPagina();
-  iniciarDados();
+  iniciarDados(); // também no APIS: a lista de sistemas é usada no cadastro de acessos
+  if (MODO === "apis") {
+    registrarAcesso("sistema", "apis");
+    // O APIS entra no catálogo de sistemas (uma vez), para ser liberado por usuário em Configurações > Acessos.
+    if (estado.admin) getDoc(doc(db, "sistemas", "apis")).then((s) => { if (!s.exists()) return setDoc(doc(db, "sistemas", "apis"), (({ id, ...d }) => d)(SISTEMA_APIS)); }).catch(() => {});
+  }
   if (podeVer("comunicados")) comunicados.iniciar().catch(() => {});
   registrarAcesso("login");
 }
@@ -1375,7 +1394,7 @@ $("formSenha").addEventListener("submit", async (e) => {
 $("btnEnviarReset").addEventListener("click", async () => {
   const u = cfg.senhaDe, msg = $("dlgSenhaMsg");
   try {
-    await sendPasswordResetEmail(auth, u.email, { url: location.origin + "/portal/" });
+    await sendPasswordResetEmail(auth, u.email, { url: location.origin + RAIZ });
     setMsg(msg, "E-mail de redefinição enviado para " + u.email + ".");
   } catch (err) {
     setMsg(msg, "Não foi possível enviar: " + friendlyError(err), true);
