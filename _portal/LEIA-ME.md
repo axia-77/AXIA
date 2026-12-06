@@ -121,3 +121,11 @@ Como migrar os ativos do SigaTI:
 - Senhas (CREDENCIAIS_ACESSO) **não** são importadas: o ativo só marca que tem credencial no SigaTI. Elas vêm na fase de Serviços.
 
 Quem vê: módulo "Inventário de TI (APIS)" no perfil de acesso ou na liberação individual. Master e Axia veem tudo e são os únicos que excluem ativos e mudam as regras de depreciação.
+
+## Fase 2 — Ordens de serviço no APIS
+
+Publicar juntos: regras do Firestore (`ordens`, `ordens/*/eventos` e contador `os`) e o site (`portal/ordens.js`, ajustes em `inventario.js`, `chamados.js`, `portal.js`, `index.html`, `portal.css`, `apis/` regerado). O robô não muda.
+- Menu "Ordens de serviço" no APIS, com a mesma permissão do Inventário.
+- Chamado → OS: no chamado, botão "Abrir OS" (para quem atende e tem o inventário). Ficha do ativo → "+ Abrir OS".
+- Ativo em manutenção: ao abrir com a opção marcada, o ativo vai para "Em manutenção" e volta ao status anterior quando a OS é concluída ou cancelada.
+- Migração: baixar a aba DB_OS do SigaTI como Excel e usar "Importar do SigaTI" (só master/Axia). Importe os ativos antes. A numeração continua a do SigaTI.

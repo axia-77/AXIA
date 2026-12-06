@@ -849,6 +849,12 @@ export function criarChamados(ctx) {
   function renderAcoes() {
     const c = st.aberto, box = $("cdAcoes");
     box.textContent = "";
+    // APIS: quem atende e tem o inventário liberado transforma o chamado em ordem de serviço.
+    if (ctx.podeAbrirOs && ctx.podeAbrirOs() && (souAtendente(c) || ehGestor())) {
+      const os = el("a", { href: "#ordens?chamado=" + c.id + "&e=" + st.empresaId, class: "pill-btn btn-ghost", text: "Abrir OS" });
+      os.addEventListener("click", () => $("dlgChamado").close());
+      box.appendChild(os);
+    }
     const souSolic = c.solicitante && c.solicitante.email === estado.email;
     const atende = souAtendente(c);
     const ab = ABERTOS.includes(c.status);

@@ -613,3 +613,19 @@ body.side-compacta .p-side-logo > svg{height:34px!important}
 #ivMsg:empty,#ivDetMsg:empty{display:none}
 #ivConteudo .kpi-val{font-size:clamp(20px,5.2vw,32px);overflow-wrap:anywhere}
 @media (max-width:600px){ .iv-tabela{min-width:0} .iv-tabela th:nth-child(6),.iv-tabela td:nth-child(6){display:none} }
+/* ===== APIS: Ordens de serviço (fase 2) ===== */
+#osMsg:empty,#osDetMsg:empty,#osEdChamado:empty{display:none}
+#osConteudo .kpi-val{font-size:clamp(20px,5.2vw,32px)}
+.os-tabela tr.iv-linha{cursor:pointer}
+.os-tabela tr.iv-linha:hover td{background:var(--alt)}
+.f-field textarea{border-radius:10px;border:1px solid var(--bd2);background:var(--bg);color:var(--hd);padding:10px 12px;font:400 14px Inter,system-ui,sans-serif;resize:vertical}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.os-com{background:var(--alt);border-radius:10px;padding:8px 10px;border-bottom:0}
+.os-comentar{display:flex;gap:10px;align-items:flex-end;margin-top:12px}
+.os-comentar textarea{flex:1;border-radius:10px;border:1px solid var(--bd2);background:var(--bg);color:var(--hd);padding:10px 12px;font:400 14px Inter,system-ui,sans-serif}
+.iv-sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.iv-sec-head h3{margin:0}
+.lnk-os{text-decoration:none;color:inherit}
+.lnk-os:hover span:last-child{text-decoration:underline}
+#osSolucaoBox[hidden],#osMarcarBox[hidden]{display:none}
+@media (max-width:600px){ .os-tabela{min-width:0} .os-tabela th:nth-child(4),.os-tabela td:nth-child(4),.os-tabela th:nth-child(3),.os-tabela td:nth-child(3){display:none} }

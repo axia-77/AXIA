@@ -13,6 +13,7 @@ rules_version = '2';
 //     /comunicados/{id}, /comunicados/{id}/leituras/{email} -> comunicados
 //     /checklists/{id} (modelos), /aplicacoes/{id} (checklists aplicados, com respostas e plano de ação)
 //     /ativos/{id}, /ativos/{id}/eventos/{id}, /inventarioConfig/{listas|depreciacao} -> inventário (APIS)
+//     /ordens/{id}, /ordens/{id}/eventos/{id}, /contadores/os -> ordens de serviço (APIS)
 //   sistemas/{id}                  -> catálogo de sistemas
 //   status/{id}, metricas/{id}_{AAAAMMDD}, presenca/{...} -> gravados pelo robô Axia Monitor
 //
@@ -161,12 +162,14 @@ service cloud.firestore {
         allow write: if isAdmin() || gestorCom(empresaId, 'chamados');
       }
       // Numeração sequencial dos chamados (sobe de 1 em 1, dentro de uma transação).
+      // "os" (ordens de serviço, APIS): sobe com o inventário liberado e pode pular para o maior número importado do SigaTI.
       match /contadores/{contadorId} {
-        allow read: if isAdmin() || (naEmpresaCom(empresaId, 'chamados'));
-        allow create: if (isAdmin() || (naEmpresaCom(empresaId, 'chamados')))
-          && request.resource.data.valor == 1;
-        allow update: if (isAdmin() || (naEmpresaCom(empresaId, 'chamados')))
-          && request.resource.data.valor == resource.data.valor + 1;
+        allow read: if isAdmin() || (naEmpresaCom(empresaId, contadorId == 'os' ? 'inventario' : 'chamados'));
+        allow create: if (isAdmin() || (naEmpresaCom(empresaId, contadorId == 'os' ? 'inventario' : 'chamados')))
+          && (request.resource.data.valor == 1 || contadorId == 'os');
+        allow update: if (isAdmin() || (naEmpresaCom(empresaId, contadorId == 'os' ? 'inventario' : 'chamados')))
+          && (request.resource.data.valor == resource.data.valor + 1
+              || (contadorId == 'os' && request.resource.data.valor > resource.data.valor));
       }
       // Chamado: quem participa (solicitante, integrantes do departamento, responsável) vê e atualiza;
       // master e administrador veem todos da empresa. Ninguém apaga.
@@ -289,6 +292,21 @@ service cloud.firestore {
           && request.resource.data.get('atualizadoPor', '') == myEmail();
         allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
         // Linha do tempo do ativo: só acrescenta, com o próprio e-mail.
+        match /eventos/{eventoId} {
+          allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
+          allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+            && request.resource.data.get('por', '') == myEmail();
+          allow update, delete: if false;
+        }
+      }
+      // ---------- Ordens de serviço (APIS, fase 2) ----------
+      match /ordens/{osId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
+        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          && request.resource.data.get('numero', 0) is int
+          && request.resource.data.get('numero', 0) > 0
+          && request.resource.data.get('atualizadoPor', '') == myEmail();
+        allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
         match /eventos/{eventoId} {
           allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
           allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))

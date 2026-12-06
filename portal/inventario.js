@@ -156,7 +156,7 @@ export function lerLinhasPlanilha(linhas, unidades) {
  * ============================================================ */
 export function criarInventario(ctx) {
   const { db, fs, estado, el, $, setMsg, dataCurta, baixarCsv, roboUrl } = ctx;
-  const { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch } = fs;
+  const { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch } = fs;
 
   const st = {
     empresaId: "", empresas: [], iniciado: false, aba: "ativos", ativos: [], unsubs: [], unidades: [],
@@ -781,9 +781,23 @@ export function criarInventario(ctx) {
     (leg.fotos || []).forEach((u, i) => anx.appendChild(el("a", { href: u, target: "_blank", rel: "noopener", class: "pill-btn btn-ghost", text: "Foto " + (i + 1) + " (SigaTI)" })));
     if (leg.nf) anx.appendChild(el("a", { href: leg.nf, target: "_blank", rel: "noopener", class: "pill-btn btn-ghost", text: "Nota fiscal (SigaTI)" }));
     box.appendChild(el("section", { class: "p-card" }, [el("h3", { text: "Fotos e nota fiscal" }), anx.childNodes.length ? anx : el("p", { class: "muted", text: "Nenhum arquivo." })]));
+    const osBox = el("div", { class: "iv-hist" }, [el("p", { class: "muted small", text: "Carregando..." })]);
+    const novaOs = el("a", { href: "#ordens?ativo=" + encodeURIComponent(a.id), class: "pill-btn btn-ghost", text: "+ Abrir OS" });
+    novaOs.addEventListener("click", () => $("dlgAtivoDet").close());
+    box.appendChild(el("section", { class: "p-card" }, [el("div", { class: "iv-sec-head" }, [el("h3", { text: "Ordens de serviço" }), novaOs]), osBox]));
     const hist = el("div", { class: "iv-hist" }, [el("p", { class: "muted small", text: "Carregando histórico..." })]);
     box.appendChild(el("section", { class: "p-card" }, [el("h3", { text: "Histórico" }), hist]));
     if (!$("dlgAtivoDet").open) $("dlgAtivoDet").showModal();
+    getDocs(query(col("ordens"), where("ativoId", "==", a.id))).then((s) => {
+      osBox.textContent = "";
+      const ords = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((x, y) => (y.numero || 0) - (x.numero || 0));
+      if (!ords.length) osBox.appendChild(el("p", { class: "muted small", text: "Nenhuma OS para este ativo." }));
+      ords.forEach((o) => {
+        const lk = el("a", { href: "#ordens?id=" + o.id, class: "iv-ev lnk-os" }, [el("span", { class: "muted small", text: dataCurta(o.abertaEm) + " · " + (o.status || "") }), el("span", { text: "#" + o.numero + " " + (o.titulo || "") })]);
+        lk.addEventListener("click", () => $("dlgAtivoDet").close());
+        osBox.appendChild(lk);
+      });
+    }).catch(() => { osBox.textContent = ""; osBox.appendChild(el("p", { class: "muted small", text: "Ordens indisponíveis." })); });
     try {
       const evs = await getDocs(query(collection(doc(col("ativos"), a.id), "eventos"), orderBy("quando", "desc"), limit(50)));
       hist.textContent = "";

@@ -15,24 +15,25 @@
 // e só os sistemas listados em usuarios/{email}.sistemas.
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
-import { criarChamados } from "./chamados.js?v=20261205m";
+import { criarChamados } from "./chamados.js?v=20261206b";
 import { criarComunicados } from "./comunicados.js?v=20261205m";
 import { criarChecklist } from "./checklist.js?v=20261205m";
-import { criarInventario } from "./inventario.js?v=20261206a";
+import { criarInventario } from "./inventario.js?v=20261206b";
+import { criarOrdens } from "./ordens.js?v=20261206b";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
 const MODO = location.pathname.startsWith("/apis") ? "apis" : "portal";
 const RAIZ = MODO === "apis" ? "/apis/" : "/portal/";
-const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "inventario", "configuracoes", "conta"];
-const SO_APIS = ["inventario"]; // módulos que só existem no APIS (não aparecem no portal da Axia)
+const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "inventario", "ordens", "configuracoes", "conta"];
+const SO_APIS = ["inventario", "ordens"]; // módulos que só existem no APIS (não aparecem no portal da Axia)
 const SISTEMA_APIS = { id: "apis", ordem: 0, nome: "APIS", descricao: "Gestão de redes: chamados, comunicados e checklist", cor: "#D4AF37",
   plataforma: "Portal Axia", icone: "M12 3l7 4v8l-7 4-7-4V7z", url: "https://www.axiasuporte.com.br/apis/", auth: false, monitorar: true, ativo: true };
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
-const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "inventario", "configuracoes", "conta"];
+const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "inventario", "ordens", "configuracoes", "conta"];
 const TITULOS = {
   painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados", checklist: "Checklist",
-  inventario: "Inventário", configuracoes: "Configurações", conta: "Minha conta"
+  inventario: "Inventário", ordens: "Ordens de serviço", configuracoes: "Configurações", conta: "Minha conta"
 };
 const PAPEIS = { admin: "Administrador Axia", master: "Master do cliente", usuario: "Usuário" };
 // Módulos que um perfil de acesso pode liberar. "pronto: false" = aparece no perfil, mas a tela ainda não existe.
@@ -48,7 +49,8 @@ const MODULOS = [
 const SUBTITULOS = {
   painel: "Disponibilidade e uso dos sistemas", sistemas: "Os sistemas liberados para você",
   chamados: "Abra, acompanhe e atenda chamados", comunicados: "Avisos da empresa para as equipes",
-  checklist: "Inspeções, notas e planos de ação", inventario: "Ativos de TI, etiquetas QR e depreciação", configuracoes: "Acessos, unidades, perfis e chamados",
+  checklist: "Inspeções, notas e planos de ação", inventario: "Ativos de TI, etiquetas QR e depreciação",
+  ordens: "Manutenção dos ativos, do chamado à solução", configuracoes: "Acessos, unidades, perfis e chamados",
   conta: "Seus dados, senha e alertas"
 };
 // Chave pública de notificações (Firebase Cloud Messaging > Certificados push da Web). Pode ficar no site.
@@ -403,6 +405,7 @@ function podeVer(p) {
   if (MODO !== "apis" && SO_APIS.includes(p)) return false;
   if (p === "conta") return true;
   if (p === "configuracoes") return estado.gestor && (estado.admin || estado.modulos.has("configuracoes"));
+  if (p === "ordens") return estado.modulos.has("inventario"); // ordens de serviço usam a permissão do inventário
   return estado.modulos.has(p);
 }
 function paginaAtual() {
@@ -426,6 +429,7 @@ function mostrarPagina() {
   if (p === "configuracoes") carregarConfiguracoes();
   if (p === "checklist") checklist.entrar(parametrosHash()).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
   if (p === "comunicados") comunicados.entrar(parametrosHash()).catch((err) => setMsg($("coMsg"), "Não foi possível abrir os comunicados: " + (err.code || err.message), true));
+  if (p === "ordens") ordens.entrar(parametrosHash()).catch((err) => setMsg($("osMsg"), "Não foi possível abrir as ordens de serviço: " + (err.code || err.message), true));
   if (p === "inventario") inventario.entrar(parametrosHash()).catch((err) => setMsg($("ivMsg"), "Não foi possível abrir o inventário: " + (err.code || err.message), true));
   if (p === "chamados") chamados.entrar(parametrosHash()).catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
 }
@@ -443,6 +447,7 @@ let unsubs = [];
 /* ---------- módulo de chamados (Etapa 2) ---------- */
 const chamados = criarChamados({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
+  podeAbrirOs: () => podeVer("ordens"),
   fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, onSnapshot, query, where, orderBy, serverTimestamp, Timestamp, runTransaction, writeBatch }
 });
 const comunicados = criarComunicados({
@@ -456,7 +461,11 @@ const checklist = criarChecklist({
 });
 const inventario = criarInventario({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
-  fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch }
+  fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch }
+});
+const ordens = criarOrdens({
+  db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a),
+  fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch, runTransaction }
 });
 let timerMetricas = null;
 
@@ -465,6 +474,7 @@ function limparSessao() {
   comunicados.sair();
   checklist.sair();
   inventario.sair();
+  ordens.sair();
   unsubs.forEach((u) => { try { u(); } catch (e) {} });
   unsubs = [];
   if (timerMetricas) clearInterval(timerMetricas);
