@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261206b">
+<link rel="stylesheet" href="/assets/portal.css?v=20261206c">
 </head>
 <body class="portal">
 
@@ -117,9 +117,11 @@
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
     <a href="#comunicados" class="p-nav" data-nav="comunicados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8.5a4 4 0 010 7M18.5 6a7.5 7.5 0 010 12"/></svg><span class="nav-t" data-curto="Avisos">Comunicados</span><span class="nav-cnt" id="cntComunicados" hidden></span></a>
     <a href="#checklist" class="p-nav" data-nav="checklist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg><span class="nav-t" data-curto="Checklist">Checklist</span><span class="nav-cnt" id="ckCntAcoes" hidden></span></a>
-    <span class="p-side-sep" data-grupo="inventario,ordens">GESTÃO DE TI</span>
+    <span class="p-side-sep" data-grupo="inventario,ordens,termos,almoxarifado">GESTÃO DE TI</span>
     <a href="#inventario" class="p-nav" data-nav="inventario"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="nav-t" data-curto="Ativos">Inventário</span></a>
     <a href="#ordens" class="p-nav" data-nav="ordens"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span class="nav-t" data-curto="OS">Ordens de serviço</span></a>
+    <a href="#termos" class="p-nav" data-nav="termos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span class="nav-t" data-curto="Termos">Termos e colaboradores</span></a>
+    <a href="#almoxarifado" class="p-nav" data-nav="almoxarifado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v12H3z"/><path d="M7 20v-7h10v7M7 16h10"/></svg><span class="nav-t" data-curto="Estoque">Almoxarifado</span><span class="nav-cnt" id="axCntBaixo" hidden></span></a>
     <span class="p-side-sep" data-grupo="configuracoes,conta">CONTA</span>
     <a href="#configuracoes" class="p-nav" data-nav="configuracoes" id="navConfig" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="nav-t" data-curto="Config.">Configurações</span></a>
     <a href="#conta" class="p-nav" data-nav="conta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span class="nav-t" data-curto="Conta">Minha conta</span></a>
@@ -475,6 +477,33 @@
       </div>
       <p class="msg" id="osMsg" role="status" aria-live="polite"></p>
       <div class="ck-conteudo" id="osConteudo"></div>
+    </section>
+
+    <!-- ===== Termos e colaboradores (APIS, fase 3) ===== -->
+    <section class="p-page" data-page="termos" aria-label="Termos e colaboradores" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs" id="tmAbas" role="tablist" aria-label="Termos">
+          <button type="button" role="tab" class="cfg-tab on" data-aba="termos">Termos</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="colaboradores">Colaboradores</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="clausulas" data-gestor>Cláusulas</button>
+        </div>
+        <select id="tmEmpresa" aria-label="Empresa" hidden></select>
+      </div>
+      <p class="msg" id="tmMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="tmConteudo"></div>
+    </section>
+
+    <!-- ===== Almoxarifado (APIS, fase 3) ===== -->
+    <section class="p-page" data-page="almoxarifado" aria-label="Almoxarifado" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs" id="axAbas" role="tablist" aria-label="Almoxarifado">
+          <button type="button" role="tab" class="cfg-tab on" data-aba="itens">Estoque</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="movs">Movimentações</button>
+        </div>
+        <select id="axEmpresa" aria-label="Empresa" hidden></select>
+      </div>
+      <p class="msg" id="axMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="axConteudo"></div>
     </section>
 
     <!-- ===== Minha conta ===== -->
@@ -941,6 +970,142 @@
   </div>
 </dialog>
 
+<!-- ===== Diálogo: colaborador ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgColab" aria-labelledby="tcTitulo">
+  <form id="formColab" method="dialog" novalidate>
+    <h2 id="tcTitulo">Novo colaborador</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Nome completo *</span><input type="text" id="tc_nome" maxlength="120" required></label>
+      <label class="f-field"><span>CPF</span><input type="text" id="tc_cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>
+      <label class="f-field"><span>RG</span><input type="text" id="tc_rg" maxlength="20"></label>
+      <label class="f-field"><span>Cargo / função</span><input type="text" id="tc_cargo" maxlength="80"></label>
+      <label class="f-field"><span>Setor / departamento</span><input type="text" id="tc_setor" maxlength="80"></label>
+      <label class="f-field"><span>Unidade</span><select id="tc_unidadeId"></select></label>
+      <label class="f-field"><span>Matrícula</span><input type="text" id="tc_matricula" maxlength="30"></label>
+      <label class="f-field"><span>E-mail</span><input type="email" id="tc_email" maxlength="120"></label>
+      <label class="f-field"><span>Telefone / WhatsApp</span><input type="tel" id="tc_telefone" maxlength="30"></label>
+      <label class="f-field"><span>Ramal</span><input type="text" id="tc_ramal" maxlength="10"></label>
+      <label class="f-field"><span>Situação</span><select id="tc_status"><option>Ativo</option><option>Inativo</option></select></label>
+    </div>
+    <p class="muted small">CPF e RG aparecem só no termo impresso; na lista o CPF fica mascarado (LGPD).</p>
+    <p class="msg" id="tcMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: emitir termo ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgEmitir" aria-labelledby="teTitulo">
+  <form id="formEmitir" method="dialog" novalidate>
+    <h2 id="teTitulo">Emitir termo de responsabilidade</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Colaborador *</span><select id="te_colaborador"></select></label>
+      <label class="f-field f-span"><span>Equipamentos <span class="muted small" id="teContagem"></span></span><input type="search" id="te_busca" placeholder="Buscar QR, nome, tipo, série..."></label>
+    </div>
+    <div class="te-ativos" id="teAtivos"></div>
+    <label class="f-field"><span>Observações (saem no termo)</span><textarea id="te_obs" rows="2" maxlength="1500"></textarea></label>
+    <label class="f-check"><input type="checkbox" id="te_responsavel" checked> Colocar o colaborador como responsável desses ativos no inventário</label>
+    <p class="msg" id="teMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnEmitir">Emitir termo</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: termo ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgTermo" aria-labelledby="tdTitulo">
+  <div class="ch-det">
+    <div class="ch-det-head">
+      <div style="min-width:0"><span class="ch-num" id="tdNumero"></span><h2 id="tdTitulo"></h2></div>
+      <div class="row-btns">
+        <button type="button" class="pill-btn btn-primary" id="btnTdImprimir">Imprimir / PDF</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnTdAssinado">Anexar assinado</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnTdDevolver">Registrar devolução</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnTdCancelar" hidden>Cancelar termo</button>
+        <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      </div>
+    </div>
+    <input type="file" id="tdArquivo" accept="application/pdf,image/*" hidden>
+    <input type="text" id="tdMotivo" maxlength="500" placeholder="Motivo do cancelamento" aria-label="Motivo do cancelamento" class="td-motivo" hidden>
+    <p class="msg" id="tdMsg" role="status" aria-live="polite"></p>
+    <div id="tdCorpo" class="iv-det"></div>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: importar (termos / colaboradores) ===== -->
+<dialog class="p-dialog" id="dlgTmImportar" aria-labelledby="tiTitulo">
+  <h2 id="tiTitulo">Importar</h2>
+  <p class="muted small" id="tiAjuda"></p>
+  <label class="f-field"><span>Arquivo</span><input type="file" id="tiArquivo" accept=".xlsx,.xls,.csv"></label>
+  <div id="tiResumo" class="iv-imp-resumo"></div>
+  <p class="msg" id="tiMsg" role="status" aria-live="polite"></p>
+  <div class="row-btns dlg-btns">
+    <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+    <button type="button" class="pill-btn btn-primary" id="btnTiConfirmar" disabled>Importar</button>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: item do almoxarifado ===== -->
+<dialog class="p-dialog" id="dlgAxItem" aria-labelledby="axItTitulo">
+  <form id="formAxItem" method="dialog" novalidate>
+    <h2 id="axItTitulo">Novo item</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Descrição *</span><input type="text" id="ax_descricao" maxlength="120" required placeholder="Ex.: Toner HP 85A"></label>
+      <label class="f-field"><span>Código</span><input type="text" id="ax_codigo" maxlength="40" placeholder="Gerado se vazio"></label>
+      <label class="f-field"><span>Categoria</span><input type="text" id="ax_categoria" maxlength="60" list="axdlCategorias" autocomplete="off"></label>
+      <datalist id="axdlCategorias"></datalist>
+      <label class="f-field"><span>Unidade de medida</span><input type="text" id="ax_unidadeMedida" maxlength="10"></label>
+      <label class="f-field"><span>Local</span><input type="text" id="ax_local" maxlength="60" placeholder="Ex.: Armário TI, prateleira 2"></label>
+      <label class="f-field"><span>Estoque mínimo</span><input type="number" id="ax_minimo" min="0" step="1"></label>
+      <label class="f-field"><span>Saldo</span><input type="number" id="ax_qtd" min="0" step="1"><small class="muted" id="axQtdAjuda"></small></label>
+      <label class="f-check f-span"><input type="checkbox" id="ax_ativo" checked> Item em uso no catálogo</label>
+    </div>
+    <p class="msg" id="axItMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" id="btnAxAjuste" hidden>Ajustar saldo</button>
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: movimentação do almoxarifado ===== -->
+<dialog class="p-dialog" id="dlgAxMov" aria-labelledby="axMvTitulo">
+  <form id="formAxMov" method="dialog" novalidate>
+    <h2 id="axMvTitulo">Movimentação</h2>
+    <p class="muted small" id="axMvSaldo"></p>
+    <div class="f-grid">
+      <label class="f-field"><span id="axMvQtdRot">Quantidade</span><input type="number" id="ax_mvQtd" min="0" step="1" required></label>
+      <label class="f-field"><span id="axDocRot">Documento</span><input type="text" id="ax_mv_documento" maxlength="120"></label>
+      <label class="f-field" id="axMvDestinoBox"><span>Entregue para</span><input type="text" id="ax_mv_destino" maxlength="120" list="axdlDestinos" autocomplete="off"></label>
+      <datalist id="axdlDestinos"></datalist>
+      <label class="f-field" id="axMvUnidadeBox"><span>Unidade</span><select id="ax_mv_unidade"></select></label>
+      <label class="f-field" id="axMvOsBox"><span>Nº da OS (opcional)</span><input type="number" id="ax_mv_os" min="1" step="1"></label>
+    </div>
+    <p class="msg" id="axMvMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnAxMov">Registrar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: importar almoxarifado ===== -->
+<dialog class="p-dialog" id="dlgAxImportar" aria-labelledby="axImpTitulo">
+  <h2 id="axImpTitulo">Importar almoxarifado</h2>
+  <p class="muted small">Baixe a aba DB_Almoxarifado do SigaTI como Excel (colunas ID, CATEGORIA, DESCRICAO, QTD, MINIMO). O código é a chave; importar de novo atualiza o saldo.</p>
+  <label class="f-field"><span>Arquivo</span><input type="file" id="axImpArquivo" accept=".xlsx,.xls,.csv"></label>
+  <div id="axImpResumo" class="iv-imp-resumo"></div>
+  <p class="msg" id="axImpMsg" role="status" aria-live="polite"></p>
+  <div class="row-btns dlg-btns">
+    <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+    <button type="button" class="pill-btn btn-primary" id="btnAxImp" disabled>Importar</button>
+  </div>
+</dialog>
+
 <!-- ===== Diálogo: modelo de checklist ===== -->
 <dialog class="p-dialog p-dialog-lg em-dlg" id="dlgModelo">
   <form id="formModelo" method="dialog" novalidate>
@@ -998,6 +1163,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261206b"></script>
+<script type="module" src="/portal/portal.js?v=20261206c"></script>
 </body>
 </html>

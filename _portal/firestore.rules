@@ -14,6 +14,7 @@ rules_version = '2';
 //     /checklists/{id} (modelos), /aplicacoes/{id} (checklists aplicados, com respostas e plano de ação)
 //     /ativos/{id}, /ativos/{id}/eventos/{id}, /inventarioConfig/{listas|depreciacao} -> inventário (APIS)
 //     /ordens/{id}, /ordens/{id}/eventos/{id}, /contadores/os -> ordens de serviço (APIS)
+//     /colaboradores/{id}, /termos/{id}, /contadores/termos, /almoxarifado/{id}, /almoxMov/{id} -> fase 3 (APIS)
 //   sistemas/{id}                  -> catálogo de sistemas
 //   status/{id}, metricas/{id}_{AAAAMMDD}, presenca/{...} -> gravados pelo robô Axia Monitor
 //
@@ -164,12 +165,12 @@ service cloud.firestore {
       // Numeração sequencial dos chamados (sobe de 1 em 1, dentro de uma transação).
       // "os" (ordens de serviço, APIS): sobe com o inventário liberado e pode pular para o maior número importado do SigaTI.
       match /contadores/{contadorId} {
-        allow read: if isAdmin() || (naEmpresaCom(empresaId, contadorId == 'os' ? 'inventario' : 'chamados'));
-        allow create: if (isAdmin() || (naEmpresaCom(empresaId, contadorId == 'os' ? 'inventario' : 'chamados')))
-          && (request.resource.data.valor == 1 || contadorId == 'os');
-        allow update: if (isAdmin() || (naEmpresaCom(empresaId, contadorId == 'os' ? 'inventario' : 'chamados')))
+        allow read: if isAdmin() || (naEmpresaCom(empresaId, contadorId in ['os', 'termos'] ? 'inventario' : 'chamados'));
+        allow create: if (isAdmin() || (naEmpresaCom(empresaId, contadorId in ['os', 'termos'] ? 'inventario' : 'chamados')))
+          && (request.resource.data.valor == 1 || contadorId in ['os', 'termos']);
+        allow update: if (isAdmin() || (naEmpresaCom(empresaId, contadorId in ['os', 'termos'] ? 'inventario' : 'chamados')))
           && (request.resource.data.valor == resource.data.valor + 1
-              || (contadorId == 'os' && request.resource.data.valor > resource.data.valor));
+              || (contadorId in ['os', 'termos'] && request.resource.data.valor > resource.data.valor));
       }
       // Chamado: quem participa (solicitante, integrantes do departamento, responsável) vê e atualiza;
       // master e administrador veem todos da empresa. Ninguém apaga.
@@ -314,12 +315,47 @@ service cloud.firestore {
           allow update, delete: if false;
         }
       }
+      // ---------- Colaboradores, termos e almoxarifado (APIS, fase 3) ----------
+      match /colaboradores/{colId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
+        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          && request.resource.data.get('nome', '') is string && request.resource.data.get('nome', '').size() > 0
+          && request.resource.data.get('atualizadoPor', '') == myEmail();
+        allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
+      }
+      // Termo: não se apaga (cancela). Depois de emitido, os dados copiados (colaborador, itens, cláusulas) não mudam.
+      match /termos/{termoId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
+        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          && request.resource.data.get('numero', 0) is int && request.resource.data.get('numero', 0) > 0
+          && request.resource.data.get('atualizadoPor', '') == myEmail();
+        allow update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          && request.resource.data.get('atualizadoPor', '') == myEmail()
+          && (resource.data.get('origem', '') == 'sigati' || isAdmin()
+              || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['numero', 'colaborador', 'itens', 'ativoIds', 'clausulas', 'empresa', 'emitidoEm', 'emitidoPor']));
+        allow delete: if isAdmin();
+      }
+      match /almoxarifado/{itemId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
+        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          && request.resource.data.get('qtd', 0) is int && request.resource.data.get('qtd', 0) >= 0
+          && request.resource.data.get('atualizadoPor', '') == myEmail();
+        allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
+      }
+      // Movimentações do almoxarifado: só acrescenta, com o próprio e-mail.
+      match /almoxMov/{movId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
+        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          && request.resource.data.get('por', '') == myEmail()
+          && request.resource.data.get('tipo', '') in ['entrada', 'saida', 'ajuste'];
+        allow update, delete: if false;
+      }
       // Listas de apoio (tipos, marcas...) crescem com o uso; regras de depreciação só a gestão muda.
       match /inventarioConfig/{docId} {
         allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
         allow write: if isAdmin()
           || (docId == 'listas' && naEmpresaCom(empresaId, 'inventario'))
-          || (docId == 'depreciacao' && gestorCom(empresaId, 'inventario'));
+          || (docId in ['depreciacao', 'termos'] && gestorCom(empresaId, 'inventario'));
       }
 
       // Histórico de acessos: cada um grava só o próprio registro; ninguém altera nem apaga.

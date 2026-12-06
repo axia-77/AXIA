@@ -20,20 +20,22 @@ import { criarComunicados } from "./comunicados.js?v=20261205m";
 import { criarChecklist } from "./checklist.js?v=20261205m";
 import { criarInventario } from "./inventario.js?v=20261206b";
 import { criarOrdens } from "./ordens.js?v=20261206b";
+import { criarTermos } from "./termos.js?v=20261206c";
+import { criarAlmox } from "./almox.js?v=20261206c";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
 const MODO = location.pathname.startsWith("/apis") ? "apis" : "portal";
 const RAIZ = MODO === "apis" ? "/apis/" : "/portal/";
-const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "inventario", "ordens", "configuracoes", "conta"];
-const SO_APIS = ["inventario", "ordens"]; // módulos que só existem no APIS (não aparecem no portal da Axia)
+const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "inventario", "ordens", "termos", "almoxarifado", "configuracoes", "conta"];
+const SO_APIS = ["inventario", "ordens", "termos", "almoxarifado"]; // módulos que só existem no APIS (não aparecem no portal da Axia)
 const SISTEMA_APIS = { id: "apis", ordem: 0, nome: "APIS", descricao: "Gestão de redes: chamados, comunicados e checklist", cor: "#D4AF37",
   plataforma: "Portal Axia", icone: "M12 3l7 4v8l-7 4-7-4V7z", url: "https://www.axiasuporte.com.br/apis/", auth: false, monitorar: true, ativo: true };
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
-const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "inventario", "ordens", "configuracoes", "conta"];
+const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "inventario", "ordens", "termos", "almoxarifado", "configuracoes", "conta"];
 const TITULOS = {
   painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados", checklist: "Checklist",
-  inventario: "Inventário", ordens: "Ordens de serviço", configuracoes: "Configurações", conta: "Minha conta"
+  inventario: "Inventário", ordens: "Ordens de serviço", termos: "Termos e colaboradores", almoxarifado: "Almoxarifado", configuracoes: "Configurações", conta: "Minha conta"
 };
 const PAPEIS = { admin: "Administrador Axia", master: "Master do cliente", usuario: "Usuário" };
 // Módulos que um perfil de acesso pode liberar. "pronto: false" = aparece no perfil, mas a tela ainda não existe.
@@ -50,7 +52,8 @@ const SUBTITULOS = {
   painel: "Disponibilidade e uso dos sistemas", sistemas: "Os sistemas liberados para você",
   chamados: "Abra, acompanhe e atenda chamados", comunicados: "Avisos da empresa para as equipes",
   checklist: "Inspeções, notas e planos de ação", inventario: "Ativos de TI, etiquetas QR e depreciação",
-  ordens: "Manutenção dos ativos, do chamado à solução", configuracoes: "Acessos, unidades, perfis e chamados",
+  ordens: "Manutenção dos ativos, do chamado à solução", termos: "Quem está com cada equipamento, com termo assinado",
+  almoxarifado: "Estoque de insumos de TI, entradas e saídas", configuracoes: "Acessos, unidades, perfis e chamados",
   conta: "Seus dados, senha e alertas"
 };
 // Chave pública de notificações (Firebase Cloud Messaging > Certificados push da Web). Pode ficar no site.
@@ -405,7 +408,7 @@ function podeVer(p) {
   if (MODO !== "apis" && SO_APIS.includes(p)) return false;
   if (p === "conta") return true;
   if (p === "configuracoes") return estado.gestor && (estado.admin || estado.modulos.has("configuracoes"));
-  if (p === "ordens") return estado.modulos.has("inventario"); // ordens de serviço usam a permissão do inventário
+  if (["ordens", "termos", "almoxarifado"].includes(p)) return estado.modulos.has("inventario"); // usam a permissão do inventário
   return estado.modulos.has(p);
 }
 function paginaAtual() {
@@ -429,6 +432,8 @@ function mostrarPagina() {
   if (p === "configuracoes") carregarConfiguracoes();
   if (p === "checklist") checklist.entrar(parametrosHash()).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
   if (p === "comunicados") comunicados.entrar(parametrosHash()).catch((err) => setMsg($("coMsg"), "Não foi possível abrir os comunicados: " + (err.code || err.message), true));
+  if (p === "termos") termos.entrar(parametrosHash()).catch((err) => setMsg($("tmMsg"), "Não foi possível abrir os termos: " + (err.code || err.message), true));
+  if (p === "almoxarifado") almox.entrar().catch((err) => setMsg($("axMsg"), "Não foi possível abrir o almoxarifado: " + (err.code || err.message), true));
   if (p === "ordens") ordens.entrar(parametrosHash()).catch((err) => setMsg($("osMsg"), "Não foi possível abrir as ordens de serviço: " + (err.code || err.message), true));
   if (p === "inventario") inventario.entrar(parametrosHash()).catch((err) => setMsg($("ivMsg"), "Não foi possível abrir o inventário: " + (err.code || err.message), true));
   if (p === "chamados") chamados.entrar(parametrosHash()).catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
@@ -463,6 +468,14 @@ const inventario = criarInventario({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
   fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch }
 });
+const termos = criarTermos({
+  db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
+  fs: { doc, getDoc, getDocs, setDoc, updateDoc, collection, onSnapshot, serverTimestamp, writeBatch, runTransaction }
+});
+const almox = criarAlmox({
+  db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a),
+  fs: { doc, getDocs, setDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch, runTransaction }
+});
 const ordens = criarOrdens({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a),
   fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch, runTransaction }
@@ -475,6 +488,8 @@ function limparSessao() {
   checklist.sair();
   inventario.sair();
   ordens.sair();
+  termos.sair();
+  almox.sair();
   unsubs.forEach((u) => { try { u(); } catch (e) {} });
   unsubs = [];
   if (timerMetricas) clearInterval(timerMetricas);

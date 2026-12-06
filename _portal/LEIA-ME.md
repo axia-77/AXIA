@@ -129,3 +129,12 @@ Publicar juntos: regras do Firestore (`ordens`, `ordens/*/eventos` e contador `o
 - Chamado → OS: no chamado, botão "Abrir OS" (para quem atende e tem o inventário). Ficha do ativo → "+ Abrir OS".
 - Ativo em manutenção: ao abrir com a opção marcada, o ativo vai para "Em manutenção" e volta ao status anterior quando a OS é concluída ou cancelada.
 - Migração: baixar a aba DB_OS do SigaTI como Excel e usar "Importar do SigaTI" (só master/Axia). Importe os ativos antes. A numeração continua a do SigaTI.
+
+## Fase 3 — Termos, colaboradores e almoxarifado no APIS
+
+Publicar juntos: regras do Firestore (`colaboradores`, `termos`, `contadores/termos`, `almoxarifado`, `almoxMov`, `inventarioConfig/termos`), robô Axia Monitor v10 (alvo de anexo `termo`, para o termo assinado) e o site (`portal/termos.js`, `portal/almox.js`, `portal.js`, `index.html`, `portal.css`, `apis/` regerado).
+- Menus "Termos e colaboradores" e "Almoxarifado", com a permissão do Inventário.
+- Termo: escolhe o colaborador e os equipamentos (já vêm marcados os que estão com ele), emite com número próprio, imprime/salva em PDF pelo navegador, recebe o arquivo assinado (Drive, privado), registra devolução (tira o responsável dos ativos) ou cancela (só gestão). Os dados do termo ficam congelados na emissão.
+- Cláusulas: aba Cláusulas (só gestão); começam com o texto do SigaTI.
+- Almoxarifado: catálogo com mínimo, entradas, saídas (com destino, unidade e nº da OS) e ajuste de saldo (gestão), sempre em transação; contador no menu dos itens abaixo do mínimo.
+- Migração: abas DB_Colaboradores e DB_Responsaveis (juntas pelo CPF ou nome), DB_Termos (mantém os links do PDF e do assinado) e DB_Almoxarifado.

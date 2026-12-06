@@ -320,6 +320,20 @@ function alvoAnexo_(u, b, empresaId) {
       pasta: function () { return subpasta_(subpasta_(subpasta_(pastaRaizAnexos_(), empresaId), 'checklists'), apId); }
     };
   }
+  if (b.alvo === 'termo') {
+    // APIS / Termos: arquivo do termo assinado. Quem é da empresa (ou admin) vê e envia.
+    var termoId = String(b.termoId || '').replace(/[^a-z0-9._-]/gi, '');
+    if (!termoId) return { erro: 'Termo inválido.' };
+    if (!gestor && u.empresaId !== empresaId) return { erro: 'Este termo não é da sua empresa.' };
+    var termo = fsGet_('empresas/' + empresaId + '/termos/' + termoId);
+    if (!termo) return { erro: 'Termo não encontrado.' };
+    if (termo.status === 'Cancelado' && b.op === 'enviar') return { erro: 'Termo cancelado não recebe assinatura.' };
+    return {
+      podeEnviar: true,
+      descricao: 'axia:' + empresaId + '/termo/' + termoId,
+      pasta: function () { return subpasta_(subpasta_(subpasta_(pastaRaizAnexos_(), empresaId), 'inventario'), 'termos'); }
+    };
+  }
   if (b.alvo === 'ativo') {
     // APIS / Inventário: fotos e nota fiscal do ativo. Quem é da empresa (ou admin) vê e envia.
     var ativoId = String(b.ativoId || '').replace(/[^a-z0-9._-]/gi, '');
