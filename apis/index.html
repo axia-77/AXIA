@@ -28,7 +28,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261207m">
+<link rel="stylesheet" href="/assets/portal.css?v=20261207n">
 </head>
 <body class="portal">
 
@@ -1301,6 +1301,33 @@
   </div>
 </dialog>
 
+<!-- ===== Diálogo: detalhe do alvo (LYNX) ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgLynxDet" aria-labelledby="lxDetTitulo">
+  <form method="dialog">
+  <h2 id="lxDetTitulo">Alvo</h2>
+  <div id="lxDetCorpo" class="lx-det"></div>
+  <div class="row-btns dlg-btns">
+    <button type="button" class="pill-btn btn-ghost" id="btnLxDetEditar">Editar alvo</button>
+    <button type="button" class="pill-btn btn-primary" data-close>Fechar</button>
+  </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: importar alvos do inventário (LYNX) ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgLynxInv" aria-labelledby="lxInvTitulo">
+  <form method="dialog">
+  <h2 id="lxInvTitulo">Importar alvos do inventário</h2>
+  <p class="muted small">Ativos com endereço IP que ainda não são monitorados. A categoria e o teste vêm do tipo do ativo; ajuste depois em cada alvo.</p>
+  <label class="f-field"><span>Testados a partir da sonda de</span><select id="lxInvSonda"></select></label>
+  <p class="msg" id="lxInvMsg" role="status" aria-live="polite"></p>
+  <div class="lx-inv-lista" id="lxInvLista"></div>
+  <div class="row-btns dlg-btns">
+    <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+    <button type="button" class="pill-btn btn-primary" id="btnLxInvConfirmar">Criar alvos marcados</button>
+  </div>
+  </form>
+</dialog>
+
 <!-- ===== Diálogo: alvo do LYNX ===== -->
 <dialog class="p-dialog p-dialog-lg" id="dlgLynxAlvo" aria-labelledby="lxTitulo">
   <form id="formLynxAlvo" method="dialog" novalidate>
@@ -1309,7 +1336,8 @@
     <div class="f-grid">
       <label class="f-field f-span"><span>Nome *</span><input type="text" id="lx_nome" maxlength="80" required placeholder="Ex.: Firewall SJC"></label>
       <label class="f-field"><span>Categoria</span><select id="lx_categoria"></select></label>
-      <label class="f-field"><span>Loja (sonda que testa) *</span><input type="text" id="lx_loja" maxlength="80" list="lxLojas"></label>
+      <label class="f-field"><span>Loja dona do dispositivo</span><input type="text" id="lx_lojaDona" maxlength="80" list="lxLojas" placeholder="Igual à da sonda"></label>
+      <label class="f-field"><span>Testado a partir da sonda de *</span><input type="text" id="lx_loja" maxlength="80" list="lxLojas"></label>
       <datalist id="lxLojas"></datalist>
       <label class="f-field"><span>Método</span><select id="lx_metodo"><option value="PING">Ping</option><option value="TCP">Porta TCP</option><option value="HTTP">HTTP / HTTPS</option></select></label>
       <label class="f-field"><span>IP, nome ou endereço *</span><input type="text" id="lx_host" maxlength="200"></label>
@@ -1681,6 +1709,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261207m"></script>
+<script type="module" src="/portal/portal.js?v=20261207n"></script>
 </body>
 </html>

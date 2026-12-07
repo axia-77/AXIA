@@ -2325,7 +2325,17 @@ function lynxSincEmpresa_(empresaId, cfg) {
       return tot ? Math.round(ok / tot * 1000) / 10 : null;
     };
     var desde = lynxData_(r.DESDE), ult = lynxData_(r.ULTIMA_VERIFICACAO);
+    var lh = [];
+    try { lh = JSON.parse(r.LAT_JSON || '[]').slice(-30).map(function (x) { return Math.round(Number(x)); }); } catch (e) { lh = []; }
+    // Últimos 30 dias (mais antigo -> hoje): % no ar de cada dia; null = sem leitura.
+    var h30 = [];
+    for (var di = 29; di >= 0; di--) {
+      var dd = Utilities.formatDate(new Date(agora.getTime() - di * 86400000), MON.fuso, 'yyyyMMdd');
+      var par = di === 0 ? [Number(r.DIA_OK) || 0, Number(r.DIA_TOTAL) || 0] : hist[dd];
+      h30.push(par && Number(par[1]) ? Math.round(Number(par[0]) / Number(par[1]) * 1000) / 10 : null);
+    }
     alvos[id] = {
+      lh: lh, h30: h30,
       e: String(r.ESTADO || 'SEM_DADOS'), desde: desde ? desde.toISOString() : '', ult: ult ? ult.toISOString() : '',
       lat: r.LATENCIA_MS === '' ? null : Number(r.LATENCIA_MS), perda: Number(r.PERDA_PCT) || 0, det: String(r.DETALHE || '').slice(0, 120),
       up1: Number(r.DIA_TOTAL) ? Math.round((Number(r.DIA_OK) || 0) / Number(r.DIA_TOTAL) * 1000) / 10 : null, up7: soma(7), up30: soma(30)
@@ -2338,6 +2348,7 @@ function lynxSincEmpresa_(empresaId, cfg) {
     var min = ult ? Math.round((agora - ult) / 60000) : null;
     return { id: String(s.SONDA_ID), loja: String(s.LOJA || ''), host: String(s.HOSTNAME || ''), ip: String(s.IP_LOCAL || ''),
       versao: String(s.VERSAO || ''), ult: ult ? ult.toISOString() : '', alvos: Number(s.ALVOS) || 0, fora: Number(s.FORA) || 0,
+      ciclo: Number(s.DURACAO_SEG) || null,
       online: min !== null && min <= LYNX.sondaOfflineMin };
   });
   // Grava só se mudou algo que importa (estado, sondas on/off) ou a cada 15 min.
@@ -2384,7 +2395,7 @@ function lynxEscreverAlvos_(ss, lista) {
   var aba = ss.getSheetByName(LYNX.abaAlvos) || ss.insertSheet(LYNX.abaAlvos);
   var agora = new Date();
   var linhas = lista.filter(function (a) { return a.host; }).map(function (a) {
-    return [a._id, a.nome || '', a.categoria || 'OUTRO', a.loja || '', a.loja || '', a.host, a.metodo || 'PING',
+    return [a._id, a.nome || '', a.categoria || 'OUTRO', a.lojaDona || a.loja || '', a.loja || '', a.host, a.metodo || 'PING',
       a.metodo === 'TCP' ? (Number(a.porta) || '') : '', a.criticidade || 'MEDIA', a.horario || '24x7', Number(a.limiteMs) || '',
       a.ativo === false ? 'Não' : 'Sim', 'APIS', a.referencia || '', a.obs || '', a.criadoEm || '', agora, a.atualizadoPor || ''];
   });
@@ -2418,7 +2429,7 @@ function lynxAcao_(b) {
       var metodo = String(a.METODO || 'PING').toUpperCase();
       fsSet_('empresas/' + empresaId + '/lynxAlvos/' + id, {
         nome: String(a.NOME || id).slice(0, 80), categoria: String(a.CATEGORIA || 'OUTRO').toUpperCase(),
-        loja: String(a.SONDA_LOJA || a.LOJA || ''), host: String(a.HOST).trim(), metodo: ['PING', 'TCP', 'HTTP'].indexOf(metodo) === -1 ? 'PING' : metodo,
+        loja: String(a.SONDA_LOJA || a.LOJA || ''), lojaDona: String(a.LOJA || a.SONDA_LOJA || ''), host: String(a.HOST).trim(), metodo: ['PING', 'TCP', 'HTTP'].indexOf(metodo) === -1 ? 'PING' : metodo,
         porta: Number(a.PORTA) || null, criticidade: String(a.CRITICIDADE || 'MEDIA').toUpperCase(), horario: String(a.HORARIO || '24x7').toUpperCase() === 'COMERCIAL' ? 'COMERCIAL' : '24x7',
         limiteMs: Number(a.LIMITE_LATENCIA_MS) || null, ativo: String(a.ATIVO || 'Sim').toLowerCase().indexOf('n') !== 0,
         referencia: String(a.REFERENCIA || ''), obs: String(a.OBSERVACOES || ''), origem: 'sigati',

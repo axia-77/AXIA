@@ -93,7 +93,7 @@ export function criarLynx(ctx) {
   const { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch } = fs;
   const st = {
     iniciado: false, empresaId: "", empresas: [], aba: "painel", unsubs: [], cadastro: [], estado: null, config: null, eventos: [],
-    filtro: { loja: "", busca: "", estado: "" }, ed: null, relogio: null
+    filtro: { loja: "", cat: "", busca: "", estado: "" }, ed: null, det: null, relogio: null
   };
   const gestor = () => estado.admin || estado.master;
   const col = (n) => collection(db, "empresas", st.empresaId, n);
@@ -171,77 +171,231 @@ export function criarLynx(ctx) {
     if (foco && $("lxBusca")) { const b = $("lxBusca"); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
   }
 
-  /* ---------- Painel NOC ---------- */
-  function renderPainel(box) {
-    const alvos = montarAlvos(st.cadastro, st.estado);
-    const c = contar(alvos);
-    const sondas = (st.estado && st.estado.sondas) || [];
-    const on = sondas.filter((s) => s.online).length;
+  /* ---------- Painel NOC (como o Monitoramento do SigaTI, no visual do APIS) ---------- */
+  const corPct = (v) => (v === null || v === undefined ? "lx-sem" : v >= 99 ? "lx-ok" : v >= 95 ? "lx-deg" : "lx-down");
+  function anel(pct, tam, legenda) {
+    const r = 42, c = 2 * Math.PI * r, v = pct === null || pct === undefined ? 0 : Math.max(0, Math.min(100, pct));
+    const cls = corPct(pct);
+    const svg = '<svg viewBox="0 0 100 100" width="' + tam + '" height="' + tam + '" aria-hidden="true"><circle cx="50" cy="50" r="' + r + '" class="lx-anel-fundo"/>' +
+      '<circle cx="50" cy="50" r="' + r + '" class="lx-anel-valor ' + cls + '" stroke-dasharray="' + (c * v / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg>';
+    const box = el("div", { class: "lx-anel", style: "width:" + tam + "px;height:" + tam + "px", role: "img", "aria-label": (legenda || "") + " " + (pct === null || pct === undefined ? "sem dados" : String(pct).replace(".", ",") + "%") });
+    box.innerHTML = svg;
+    box.appendChild(el("div", { class: "lx-anel-centro" }, [el("b", { text: pct === null || pct === undefined ? "—" : String(pct).replace(".", ",") + "%" }), legenda ? el("span", { text: legenda }) : null]));
+    return box;
+  }
+  /** Latência dos últimos testes (-1 = sem resposta). */
+  function spark(lh, larg, alt) {
+    larg = larg || 110; alt = alt || 26;
+    const box = el("span", { class: "lx-spark" });
+    const v = (lh || []).slice(-30);
+    if (!v.length) { box.textContent = "—"; return box; }
+    const max = Math.max(50, ...v.filter((x) => x >= 0));
+    const passo = v.length > 1 ? larg / (v.length - 1) : larg;
+    let pts = "", falhas = "";
+    v.forEach((x, i) => {
+      const xx = (i * passo).toFixed(1);
+      if (x < 0) falhas += '<line x1="' + xx + '" y1="2" x2="' + xx + '" y2="' + alt + '" class="lx-spark-falha"/>';
+      else pts += xx + "," + (alt - 2 - (x / max) * (alt - 6)).toFixed(1) + " ";
+    });
+    box.innerHTML = '<svg viewBox="0 0 ' + larg + " " + alt + '" width="' + larg + '" height="' + alt + '" aria-hidden="true">' + falhas + (pts ? '<polyline points="' + pts.trim() + '" class="lx-spark-linha"/>' : "") + "</svg>";
+    box.title = "Latência dos últimos " + v.length + " testes (máx. " + max + " ms; traço vermelho = sem resposta)";
+    return box;
+  }
+  /** Uptime de cada um dos últimos 30 dias. */
+  function barras30(h30) {
+    const box = el("span", { class: "lx-barras" });
+    (h30 || []).forEach((p, i) => {
+      const d = new Date(Date.now() - (h30.length - 1 - i) * 86400000);
+      box.appendChild(el("i", { class: corPct(p), title: d.toLocaleDateString("pt-BR") + ": " + (p === null ? "sem leitura" : String(p).replace(".", ",") + "%") }));
+    });
+    return box;
+  }
+  const pill = (e) => { const x = ESTADOS[e] || ESTADOS.SEM_DADOS; return el("span", { class: "badge " + x.cls, text: x.nome }); };
+  function pctNoAr(lista) {
+    const conta = lista.filter((a) => a.st.e !== "FORA_HORARIO");
+    return conta.length ? Math.round(conta.filter((a) => a.st.e === "OK" || a.st.e === "DEGRADADO").length / conta.length * 1000) / 10 : null;
+  }
+  const lojaDe = (a) => a.lojaDona || a.loja || "—";
+  function filtrarPainel(alvos) {
+    const f = st.filtro, b = (f.busca || "").toLowerCase();
+    return alvos.filter((a) => (!f.loja || lojaDe(a) === f.loja) && (!f.cat || a.categoria === f.cat)
+      && (!f.estado || (f.estado === "PROBLEMA" ? ["DOWN", "DEGRADADO"].includes(a.st.e) : a.st.e === f.estado))
+      && (!b || [a.nome, a.host, lojaDe(a), a.loja, nomeCat(a.categoria), a.obs].join(" ").toLowerCase().includes(b)));
+  }
+  function filtrosPainel(box, alvos) {
+    const lojasDono = [...new Set(alvos.map(lojaDe))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    const selL = el("select", { "aria-label": "Loja" }, [el("option", { value: "", text: "Todas as lojas" })].concat(lojasDono.map((l) => el("option", { value: l, text: l }))));
+    selL.value = st.filtro.loja; selL.addEventListener("change", () => { st.filtro.loja = selL.value; render(); });
+    const selC = el("select", { "aria-label": "Categoria" }, [el("option", { value: "", text: "Todas as categorias" })].concat(CATEGORIAS.filter((c) => alvos.some((a) => a.categoria === c.id)).map((c) => el("option", { value: c.id, text: c.nome }))));
+    selC.value = st.filtro.cat; selC.addEventListener("change", () => { st.filtro.cat = selC.value; render(); });
+    const selE = el("select", { "aria-label": "Estado" }, [["", "Todos os estados"], ["PROBLEMA", "Com problema"], ["DOWN", "Fora do ar"], ["DEGRADADO", "Lento"], ["OK", "No ar"], ["SEM_DADOS", "Sem dados"], ["FORA_HORARIO", "Fora do horário"]].map(([v, t]) => el("option", { value: v, text: t })));
+    selE.value = st.filtro.estado; selE.addEventListener("change", () => { st.filtro.estado = selE.value; render(); });
+    const busca = el("input", { type: "search", id: "lxBusca", placeholder: "Nome, IP, host...", "aria-label": "Buscar", value: st.filtro.busca });
+    let t = null;
+    busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { st.filtro.busca = busca.value; render(); }, 250); });
     const atual = st.estado && st.estado.atualizadoEm && st.estado.atualizadoEm.toDate ? st.estado.atualizadoEm.toDate().toISOString() : "";
-    const kpi = (n, t, cls) => el("div", { class: "lx-kpi " + (cls || "") }, [el("b", { text: String(n) }), el("span", { text: t })]);
-    box.appendChild(el("div", { class: "lx-kpis" }, [
-      kpi(c.OK, "no ar", "lx-ok"), kpi(c.DEGRADADO, "lentos", "lx-deg"), kpi(c.DOWN, "fora do ar", "lx-down"),
-      kpi(c.SEM_DADOS + c.VERIFICANDO, "sem dados", "lx-sem"), kpi(c.FORA_HORARIO, "fora do horário", "lx-off"),
-      kpi(on + "/" + sondas.length, "sondas online", on < sondas.length ? "lx-down" : "lx-ok")
-    ]));
-    box.appendChild(el("p", { class: "muted small lx-atual", text: atual ? "Atualizado " + haQuanto(atual) + " · as sondas testam a cada 2 min e o painel atualiza a cada 5 min." : "Aguardando a primeira leitura do robô (até 5 min)." }));
+    const limpar = el("button", { type: "button", class: "lnk-btn", text: "Limpar filtros" });
+    limpar.hidden = !(st.filtro.loja || st.filtro.cat || st.filtro.estado || st.filtro.busca);
+    limpar.addEventListener("click", () => { st.filtro = { loja: "", cat: "", estado: "", busca: "" }; render(); });
+    box.appendChild(el("div", { class: "cfg-filtros ch-filtros lx-filtros" }, [selL, selC, selE, busca, limpar,
+      el("span", { class: "lx-vivo" }, [el("i"), el("span", { text: atual ? "ao vivo · atualizado " + haQuanto(atual) : "aguardando a primeira leitura" })])]));
+  }
+  function titulo(n, t, sub) {
+    return el("div", { class: "lx-cab" }, [el("span", { class: "lx-num", text: n }), el("div", {}, [el("h2", { text: t }), sub ? el("span", { class: "muted small", text: sub }) : null])]);
+  }
+  function renderPainel(box) {
+    const todos = montarAlvos(st.cadastro, st.estado);
+    const sondas = (st.estado && st.estado.sondas) || [];
+    filtrosPainel(box, todos);
+    const grade = el("div", { class: "lx-grade12" });
+    box.appendChild(grade);
 
-    // Problemas agora
-    const pr = problemas(alvos);
-    const cardPr = el("section", { class: "p-card lx-problemas" }, [el("h2", { text: pr.length ? "Problemas agora (" + pr.length + ")" : "Nenhum problema agora" })]);
-    if (pr.length) {
-      const ul = el("div", { class: "lx-lista" });
-      pr.slice(0, 30).forEach((a) => {
-        const e = ESTADOS[a.st.e] || ESTADOS.SEM_DADOS;
-        const li = el("button", { type: "button", class: "lx-item" }, [
-          el("span", { class: "lx-dot " + e.cls }),
-          el("span", { class: "lx-item-t" }, [el("b", { text: a.nome }), el("span", { class: "muted small", text: [a.loja, nomeCat(a.categoria), a.st.det].filter(Boolean).join(" · ") })]),
-          el("span", { class: "lx-item-d" }, [el("span", { class: "badge " + e.cls, text: e.nome }), el("span", { class: "muted small", text: haQuanto(a.st.desde) })])
+    // 01 Disponibilidade agora
+    const c = contar(todos);
+    const tot = (n, t, estadoF, cls) => {
+      const b = el("button", { type: "button", class: "lx-total " + (cls || "") + (st.filtro.estado === estadoF && estadoF ? " on" : "") }, [el("b", { text: String(n) }), el("span", { text: t })]);
+      if (estadoF) b.addEventListener("click", () => { st.filtro.estado = st.filtro.estado === estadoF ? "" : estadoF; render(); });
+      else b.disabled = true;
+      return b;
+    };
+    const on = sondas.filter((s) => s.online).length;
+    grade.appendChild(el("section", { class: "p-card lx-s4" }, [titulo("01", "Disponibilidade agora", "Alvos que responderam no último ciclo"),
+      el("div", { class: "lx-resumo" }, [anel(pctNoAr(todos), 120, "no ar"), el("div", { class: "lx-totais" }, [
+        tot(c.OK, "No ar", "OK", "lx-t-ok"), tot(c.DOWN, "Fora", "DOWN", "lx-t-down"), tot(c.DEGRADADO, "Lento", "DEGRADADO", "lx-t-deg"),
+        tot(c.SEM_DADOS + c.VERIFICANDO, "Sem dados", "SEM_DADOS"), tot(c.FORA_HORARIO, "Fora horário", "FORA_HORARIO", "lx-t-off"), tot(on + "/" + sondas.length, "Sondas", "", on < sondas.length ? "lx-t-down" : "lx-t-ok")])])]));
+
+    // 02 Lojas × categorias
+    const lojasDono = [...new Set(todos.map(lojaDe))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    const cats = CATEGORIAS.filter((ct) => todos.some((a) => a.categoria === ct.id));
+    const sondaDaLoja = (lj) => sondas.find((s) => s.loja === lj);
+    const tb = el("tbody");
+    lojasDono.forEach((lj) => {
+      const tr = el("tr", {}, [el("th", { scope: "row", text: lj })]);
+      cats.forEach((ct) => {
+        const l = todos.filter((a) => lojaDe(a) === lj && a.categoria === ct.id);
+        if (!l.length) { tr.appendChild(el("td", { class: "lx-cel vazio", text: "–" })); return; }
+        const down = l.filter((a) => a.st.e === "DOWN").length, deg = l.filter((a) => a.st.e === "DEGRADADO").length, ok = l.filter((a) => a.st.e === "OK").length;
+        const cls = down ? "lx-down" : deg ? "lx-deg" : ok === l.length ? "lx-ok" : "lx-sem";
+        const td = el("td", { class: "lx-cel " + cls + (st.filtro.loja === lj && st.filtro.cat === ct.id ? " on" : ""), title: l.map((a) => a.nome + ": " + (ESTADOS[a.st.e] || ESTADOS.SEM_DADOS).nome).join("\n") }, [ok + "/" + l.length + (down ? " · " + down + "↓" : "")]);
+        td.addEventListener("click", () => { const mesmo = st.filtro.loja === lj && st.filtro.cat === ct.id; st.filtro.loja = mesmo ? "" : lj; st.filtro.cat = mesmo ? "" : ct.id; render(); });
+        tr.appendChild(td);
+      });
+      const s = sondaDaLoja(lj);
+      tr.appendChild(el("td", {}, [s ? el("span", { class: "badge " + (s.online ? "lx-ok" : "lx-down"), text: s.online ? "Online" : "Sem contato" }) : el("span", { class: "muted small", text: "testada de fora" })]));
+      tb.appendChild(tr);
+    });
+    grade.appendChild(el("section", { class: "p-card lx-s8" }, [titulo("02", "Lojas × categorias", "Clique numa célula para filtrar"),
+      lojasDono.length ? el("div", { class: "tbl-wrap" }, [el("table", { class: "lx-matriz" }, [el("thead", {}, [el("tr", {}, [el("th", { text: "Loja" })].concat(cats.map((ct) => el("th", { text: ct.nome }))).concat([el("th", { text: "Sonda" })]))]), tb])])
+        : el("p", { class: "muted", text: "Nenhum alvo cadastrado ainda." })]));
+
+    // Lojas
+    if (lojasDono.length) {
+      const lj = el("div", { class: "lx-s12 lx-lojas" });
+      lojasDono.forEach((nome) => {
+        const l = todos.filter((a) => lojaDe(a) === nome);
+        const cn = contar(l), s = sondaDaLoja(nome);
+        const pior = cn.DOWN ? "DOWN" : cn.DEGRADADO ? "DEGRADADO" : cn.OK ? "OK" : "SEM_DADOS";
+        const card = el("button", { type: "button", class: "p-card lx-loja" + (st.filtro.loja === nome ? " on" : "") }, [
+          el("div", { class: "lx-loja-cab" }, [el("b", { text: nome }), pill(pior)]),
+          el("div", { class: "lx-loja-corpo" }, [anel(pctNoAr(l), 86), el("div", { class: "small" }, [
+            el("div", {}, [el("b", { class: "lx-c-ok", text: String(cn.OK) }), " no ar · ", el("b", { class: "lx-c-down", text: String(cn.DOWN) }), " fora · ", el("b", { class: "lx-c-deg", text: String(cn.DEGRADADO) }), " lentos"]),
+            el("div", { class: "muted", text: (cn.SEM_DADOS + cn.VERIFICANDO) + " sem dados · " + cn.FORA_HORARIO + " fora do horário" })])]),
+          el("div", { class: "lx-loja-sonda small muted" }, [s ? el("span", { class: "lx-dot " + (s.online ? "lx-ok" : "lx-down") }) : null,
+            s ? " " + (s.host || "sonda") + " · último envio " + haQuanto(s.ult) : " Testada pela sonda de outra loja ou sem sonda"])
         ]);
-        li.addEventListener("click", () => abrir(a.id));
-        ul.appendChild(li);
+        card.addEventListener("click", () => { st.filtro.loja = st.filtro.loja === nome ? "" : nome; render(); });
+        lj.appendChild(card);
       });
-      cardPr.appendChild(ul);
-    } else cardPr.appendChild(el("p", { class: "muted", text: "Todos os alvos monitorados estão respondendo." }));
-    box.appendChild(cardPr);
-
-    // Lojas × categorias
-    const ls = lojas();
-    const cats = CATEGORIAS.filter((ct) => alvos.some((a) => a.categoria === ct.id));
-    if (ls.length && cats.length) {
-      const tb = el("tbody");
-      ls.forEach((lj) => {
-        const s = sondas.find((x) => x.loja === lj);
-        const tr = el("tr", {}, [el("th", { scope: "row" }, [el("span", { class: "lx-dot " + (s ? (s.online ? "lx-ok" : "lx-down") : "lx-sem"), title: s ? (s.online ? "Sonda online" : "Sonda sem contato") : "Sem sonda" }), " " + lj])]);
-        cats.forEach((ct) => {
-          const l = alvos.filter((a) => a.loja === lj && a.categoria === ct.id);
-          if (!l.length) { tr.appendChild(el("td", { class: "lx-cel vazio" })); return; }
-          const p = piorEstado(l);
-          const ok = l.filter((a) => a.st.e === "OK").length;
-          const td = el("td", { class: "lx-cel " + (ESTADOS[p] || ESTADOS.SEM_DADOS).cls, title: l.map((a) => a.nome + ": " + (ESTADOS[a.st.e] || ESTADOS.SEM_DADOS).nome).join("\n") }, [ok + "/" + l.length]);
-          td.addEventListener("click", () => { st.aba = "alvos"; st.filtro.loja = lj; st.filtro.busca = ""; st.filtro.estado = ""; render(); });
-          tr.appendChild(td);
-        });
-        tb.appendChild(tr);
-      });
-      box.appendChild(el("section", { class: "p-card" }, [el("h2", { text: "Lojas × categorias" }),
-        el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table lx-grade" }, [el("thead", {}, [el("tr", {}, [el("th", { text: "Loja" })].concat(cats.map((ct) => el("th", { text: ct.nome }))))]), tb])])]));
+      grade.appendChild(lj);
     }
 
-    // Sondas
+    // 03 Problemas | 04 Eventos
+    const pr = problemas(todos).filter((a) => a.st.e !== "SEM_DADOS");
+    const listaPr = el("div", { class: "lx-lista" });
+    if (pr.length) pr.slice(0, 40).forEach((a) => {
+      const li = el("button", { type: "button", class: "lx-item" }, [el("span", { class: "lx-dot " + (ESTADOS[a.st.e] || ESTADOS.SEM_DADOS).cls }),
+        el("span", { class: "lx-item-t" }, [el("span", {}, [el("b", { text: a.nome }), " ", pill(a.st.e)]),
+          el("span", { class: "muted small", text: [lojaDe(a), nomeCat(a.categoria), a.host, haQuanto(a.st.desde), a.st.det].filter(Boolean).join(" · ") })])]);
+      li.addEventListener("click", () => detalhe(a.id));
+      listaPr.appendChild(li);
+    });
+    else listaPr.appendChild(el("p", { class: "muted", text: "Tudo no ar." }));
+    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("03", "Problemas ativos", "Fora do ar e lentos"), listaPr]));
+    const listaEv = el("div", { class: "lx-lista" });
+    if (st.eventos.length) st.eventos.slice(0, 30).forEach((ev) => {
+      const q = ev.quando && ev.quando.toDate ? ev.quando.toDate() : new Date(ev.quando);
+      const li = el("button", { type: "button", class: "lx-item" }, [el("span", { class: "lx-dot " + (ESTADOS[ev.para] || ESTADOS.SEM_DADOS).cls }),
+        el("span", { class: "lx-item-t" }, [el("span", {}, [el("b", { text: ev.nome }), " " + (ESTADOS[ev.de] || { nome: ev.de }).nome + " → " + (ESTADOS[ev.para] || { nome: ev.para }).nome]),
+          el("span", { class: "muted small", text: [q.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), ev.loja, ev.duracaoMin ? "durou " + ev.duracaoMin + " min" : "", ev.detalhe].filter(Boolean).join(" · ") })])]);
+      li.addEventListener("click", () => detalhe(ev.alvoId));
+      listaEv.appendChild(li);
+    });
+    else listaEv.appendChild(el("p", { class: "muted", text: "Nenhum evento ainda." }));
+    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("04", "Eventos recentes", "Quedas, voltas e lentidão"), listaEv]));
+
+    // 05 Alvos monitorados
+    const ordem = { DOWN: 0, DEGRADADO: 1, VERIFICANDO: 2, SEM_DADOS: 3, OK: 4, FORA_HORARIO: 5 };
+    const lista = filtrarPainel(todos).sort((a, b) => (ordem[a.st.e] ?? 9) - (ordem[b.st.e] ?? 9) || lojaDe(a).localeCompare(lojaDe(b), "pt-BR") || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+    const tbA = el("tbody");
+    lista.slice(0, 400).forEach((a) => {
+      const ver = el("button", { type: "button", class: "lnk-btn", text: "Detalhes" });
+      ver.addEventListener("click", (e) => { e.stopPropagation(); detalhe(a.id); });
+      const tr = el("tr", { class: "iv-linha" }, [
+        el("td", {}, [pill(a.st.e), el("span", { class: "muted small", text: a.st.e !== "SEM_DADOS" ? haQuanto(a.st.desde) : "" })]),
+        el("td", {}, [el("b", { text: a.nome }), el("span", { class: "muted small", text: nomeCat(a.categoria) + " · " + (CRIT[a.criticidade] || CRIT.MEDIA).nome.toLowerCase() + (a.horario === "COMERCIAL" ? " · comercial" : "") })]),
+        el("td", {}, [el("span", { text: lojaDe(a) }), a.loja && a.loja !== lojaDe(a) ? el("span", { class: "muted small", text: "testado de " + a.loja }) : null]),
+        el("td", { class: "mono small", text: a.metodo + " " + a.host + (a.metodo === "TCP" ? ":" + a.porta : "") }),
+        el("td", {}, [spark(a.st.lh), el("span", { class: "muted small", text: (a.st.lat !== null && a.st.lat !== undefined && a.st.e !== "DOWN" ? a.st.lat + " ms" : "–") + (a.st.perda ? " · perda " + a.st.perda + "%" : "") })]),
+        el("td", { class: "num", text: a.st.up1 === null || a.st.up1 === undefined ? "–" : String(a.st.up1).replace(".", ",") + "%" }),
+        el("td", {}, [barras30(a.st.h30), el("span", { class: "muted small", text: a.st.up30 === null || a.st.up30 === undefined ? "" : String(a.st.up30).replace(".", ",") + "%" })]),
+        el("td", {}, [ver])
+      ]);
+      tr.addEventListener("click", () => detalhe(a.id));
+      tbA.appendChild(tr);
+    });
+    if (!lista.length) tbA.appendChild(el("tr", {}, [el("td", { colspan: "8", class: "muted", text: "Nenhum alvo com estes filtros." })]));
+    grade.appendChild(el("section", { class: "p-card lx-s12" }, [titulo("05", "Alvos monitorados", lista.length + " de " + todos.length),
+      el("div", { class: "tbl-wrap lx-tabela-alvos" }, [el("table", { class: "u-table" }, [el("thead", {}, [el("tr", {}, ["Estado", "Alvo", "Loja", "Teste", "Latência", "Hoje", "30 dias", ""].map((t, i) => el("th", { class: i === 5 ? "num" : "", text: t })))]), tbA])])]));
+
+    // 06 Sondas
     if (sondas.length) {
-      const tb = el("tbody");
-      sondas.slice().sort((a, b) => a.loja.localeCompare(b.loja, "pt-BR")).forEach((s) => tb.appendChild(el("tr", {}, [
-        el("td", {}, [el("b", { text: s.loja }), el("span", { class: "muted small", text: s.host + (s.ip ? " · " + s.ip : "") })]),
+      const tbS = el("tbody");
+      sondas.slice().sort((a, b) => a.loja.localeCompare(b.loja, "pt-BR")).forEach((s) => tbS.appendChild(el("tr", {}, [
+        el("td", {}, [el("b", { text: s.host || s.id }), el("span", { class: "muted small", text: s.ip || "" })]), el("td", { text: s.loja }),
         el("td", {}, [el("span", { class: "badge " + (s.online ? "lx-ok" : "lx-down"), text: s.online ? "Online" : "Sem contato" })]),
-        el("td", { class: "small", text: haQuanto(s.ult) }), el("td", { class: "num", text: String(s.alvos) }), el("td", { class: "num", text: String(s.fora) }),
-        el("td", { class: "small muted", text: s.versao })
-      ])));
-      box.appendChild(el("section", { class: "p-card" }, [el("h2", { text: "Sondas" }), el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table" }, [
-        el("thead", {}, [el("tr", {}, ["Loja / máquina", "Situação", "Último contato", "Alvos", "Sem resposta", "Versão"].map((t, i) => el("th", { class: i === 3 || i === 4 ? "num" : "", text: t })))]), tb])])]));
+        el("td", { class: "small", text: haQuanto(s.ult) }), el("td", { class: "small", text: s.alvos + (s.fora ? " · " + s.fora + " sem resposta" : "") }),
+        el("td", { class: "small", text: s.ciclo ? s.ciclo + " s" : "—" }), el("td", { class: "small muted", text: s.versao })])));
+      grade.appendChild(el("section", { class: "p-card lx-s12" }, [titulo("06", "Sondas", "Tatu e sondas do SigaTI instaladas nas lojas"),
+        el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table" }, [el("thead", {}, [el("tr", {}, ["Sonda", "Loja", "Situação", "Último envio", "Alvos", "Ciclo", "Versão"].map((t) => el("th", { text: t })))]), tbS])])]));
     }
-    // Últimos eventos
-    if (st.eventos.length) box.appendChild(el("section", { class: "p-card" }, [el("h2", { text: "Últimas quedas e voltas" }), tabelaEventos(st.eventos.slice(0, 8))]));
+  }
+
+  /* ---------- detalhe do alvo ---------- */
+  function detalhe(id) {
+    const a = montarAlvos(st.cadastro.map((x) => Object.assign({}, x, { ativo: true })), st.estado).find((x) => x.id === id);
+    if (!a) return;
+    st.det = a;
+    $("lxDetTitulo").textContent = a.nome;
+    const box = $("lxDetCorpo"); box.textContent = "";
+    const s = a.st;
+    const pct = (v) => (v === null || v === undefined ? "—" : String(v).replace(".", ",") + "%");
+    box.append(
+      el("div", { class: "lx-det-topo" }, [pill(s.e), el("span", { class: "muted small", text: (s.desde ? "desde " + new Date(s.desde).toLocaleString("pt-BR") + " (" + haQuanto(s.desde) + ")" : "") + (s.det ? " · " + s.det : "") })]),
+      el("div", { class: "lx-det-grade" }, [
+        el("div", {}, [el("span", { class: "muted small", text: "Loja" }), el("b", { text: lojaDe(a) + (a.loja && a.loja !== lojaDe(a) ? " (testado de " + a.loja + ")" : "") })]),
+        el("div", {}, [el("span", { class: "muted small", text: "Teste" }), el("b", { class: "mono", text: a.metodo + " " + a.host + (a.metodo === "TCP" ? ":" + a.porta : "") })]),
+        el("div", {}, [el("span", { class: "muted small", text: "Categoria" }), el("b", { text: nomeCat(a.categoria) + " · criticidade " + (CRIT[a.criticidade] || CRIT.MEDIA).nome.toLowerCase() })]),
+        el("div", {}, [el("span", { class: "muted small", text: "Horário" }), el("b", { text: a.horario === "COMERCIAL" ? "Comercial" : "24x7" })]),
+        el("div", {}, [el("span", { class: "muted small", text: "Último teste" }), el("b", { text: s.ult ? haQuanto(s.ult) : "—" })]),
+        el("div", {}, [el("span", { class: "muted small", text: "Latência agora" }), el("b", { text: s.lat !== null && s.lat !== undefined && s.e !== "DOWN" ? s.lat + " ms" + (s.perda ? " · perda " + s.perda + "%" : "") : "—" })])
+      ]),
+      el("h3", { text: "Latência dos últimos testes" }), spark(s.lh, 520, 70),
+      el("h3", { text: "Uptime: hoje " + pct(s.up1) + " · 7 dias " + pct(s.up7) + " · 30 dias " + pct(s.up30) }), barras30(s.h30));
+    const evs = st.eventos.filter((e) => e.alvoId === id).slice(0, 10);
+    if (evs.length) { box.appendChild(el("h3", { text: "Eventos deste alvo" })); box.appendChild(tabelaEventos(evs)); }
+    if (a.obs) box.appendChild(el("p", { class: "muted small", text: a.obs }));
+    $("btnLxDetEditar").hidden = !importado();
+    $("dlgLynxDet").showModal();
   }
 
   /* ---------- Alvos ---------- */
@@ -249,7 +403,7 @@ export function criarLynx(ctx) {
     const b = st.filtro.busca.toLowerCase();
     return montarAlvos(st.cadastro.map((a) => Object.assign({}, a, { ativo: true })), st.estado)
       .map((a) => Object.assign(a, { ativoReal: (st.cadastro.find((x) => x.id === a.id) || {}).ativo !== false }))
-      .filter((a) => (!st.filtro.loja || a.loja === st.filtro.loja) && (!st.filtro.estado || (st.filtro.estado === "INATIVO" ? !a.ativoReal : a.ativoReal && a.st.e === st.filtro.estado))
+      .filter((a) => (!st.filtro.loja || lojaDe(a) === st.filtro.loja) && (!st.filtro.cat || a.categoria === st.filtro.cat) && (!st.filtro.estado || (st.filtro.estado === "INATIVO" ? !a.ativoReal : a.ativoReal && a.st.e === st.filtro.estado))
         && (!b || [a.nome, a.host, a.loja, nomeCat(a.categoria), a.referencia].join(" ").toLowerCase().includes(b)))
       .sort((a, b2) => String(a.loja).localeCompare(String(b2.loja), "pt-BR") || String(a.categoria).localeCompare(String(b2.categoria)) || String(a.nome).localeCompare(String(b2.nome), "pt-BR"));
   }
@@ -265,6 +419,10 @@ export function criarLynx(ctx) {
       const imp = el("button", { type: "button", class: "pill-btn btn-ghost", text: importado() ? "Importar de novo do SigaTI" : "Importar alvos do SigaTI" });
       imp.addEventListener("click", importar);
       barra.appendChild(imp);
+      const inv = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Importar do inventário" });
+      inv.disabled = !importado();
+      inv.addEventListener("click", importarInventario);
+      barra.appendChild(inv);
     }
     box.appendChild(barra);
     if (!importado()) box.appendChild(el("p", { class: "msg erro", text: "Antes de cadastrar, importe os alvos que o SigaTI já monitora (botão acima, gestão). Assim nada que as sondas testam hoje se perde." }));
@@ -272,7 +430,8 @@ export function criarLynx(ctx) {
     const busca = el("input", { type: "search", id: "lxBusca", placeholder: "Buscar nome, IP, loja...", "aria-label": "Buscar", value: st.filtro.busca });
     let t = null;
     busca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { st.filtro.busca = busca.value; render(); }, 250); });
-    const selL = el("select", { "aria-label": "Loja" }, [el("option", { value: "", text: "Todas as lojas" })].concat(lojas().map((l) => el("option", { value: l, text: l }))));
+    const lojasTodas = [...new Set(st.cadastro.map(lojaDe))].sort((x, y) => x.localeCompare(y, "pt-BR"));
+    const selL = el("select", { "aria-label": "Loja" }, [el("option", { value: "", text: "Todas as lojas" })].concat(lojasTodas.map((l) => el("option", { value: l, text: l }))));
     selL.value = st.filtro.loja;
     selL.addEventListener("change", () => { st.filtro.loja = selL.value; render(); });
     const selE = el("select", { "aria-label": "Estado" }, [el("option", { value: "", text: "Todos os estados" })]
@@ -288,7 +447,7 @@ export function criarLynx(ctx) {
       const e = a.ativoReal ? (ESTADOS[a.st.e] || ESTADOS.SEM_DADOS) : { nome: "Desativado", cls: "lx-off" };
       const tr = el("tr", { class: "iv-linha" + (a.ativoReal ? "" : " off") }, [
         el("td", {}, [el("b", { text: a.nome }), el("span", { class: "muted small", text: nomeCat(a.categoria) + " · criticidade " + (CRIT[a.criticidade] || CRIT.MEDIA).nome.toLowerCase() + (a.horario === "COMERCIAL" ? " · horário comercial" : "") })]),
-        el("td", { text: a.loja || "—" }),
+        el("td", {}, [el("span", { text: lojaDe(a) }), a.loja && a.loja !== lojaDe(a) ? el("span", { class: "muted small", text: "testado de " + a.loja }) : null]),
         el("td", { class: "mono small", text: a.host + (a.metodo === "TCP" ? ":" + a.porta : "") + (a.metodo !== "PING" ? " (" + a.metodo + ")" : "") }),
         el("td", {}, [el("span", { class: "badge " + e.cls, text: e.nome })]),
         el("td", { class: "num small", text: a.st.lat !== null && a.st.lat !== undefined && a.st.e !== "DOWN" ? a.st.lat + " ms" : "—" }),
@@ -320,7 +479,7 @@ export function criarLynx(ctx) {
     CATEGORIAS.forEach((c) => sc.appendChild(el("option", { value: c.id, text: c.nome })));
     const dl = $("lxLojas"); dl.textContent = "";
     lojas().forEach((l) => dl.appendChild(el("option", { value: l })));
-    ["nome", "host", "porta", "limiteMs", "loja", "referencia", "obs"].forEach((k) => { $("lx_" + k).value = a && a[k] !== null && a[k] !== undefined ? a[k] : ""; });
+    ["nome", "host", "porta", "limiteMs", "loja", "lojaDona", "referencia", "obs"].forEach((k) => { $("lx_" + k).value = a && a[k] !== null && a[k] !== undefined ? a[k] : ""; });
     $("lx_categoria").value = (a && a.categoria) || "OUTRO";
     $("lx_metodo").value = (a && a.metodo) || "PING";
     $("lx_criticidade").value = (a && a.criticidade) || "MEDIA";
@@ -354,11 +513,11 @@ export function criarLynx(ctx) {
     e.preventDefault();
     const msg = $("lxFormMsg");
     const bruto = {};
-    ["nome", "host", "porta", "limiteMs", "loja", "referencia", "obs", "categoria", "metodo", "criticidade", "horario"].forEach((k) => { bruto[k] = $("lx_" + k).value; });
+    ["nome", "host", "porta", "limiteMs", "loja", "lojaDona", "referencia", "obs", "categoria", "metodo", "criticidade", "horario"].forEach((k) => { bruto[k] = $("lx_" + k).value; });
     const v = validarAlvo(bruto);
     if (v.erro) return setMsg(msg, v.erro, true);
     const d = Object.assign(v.dados, { ativo: $("lx_ativo").checked, atualizadoEm: serverTimestamp(), atualizadoPor: estado.email });
-    d.referencia = String(d.referencia || "").trim(); d.obs = String(d.obs || "").trim();
+    d.referencia = String(d.referencia || "").trim(); d.obs = String(d.obs || "").trim(); d.lojaDona = String(d.lojaDona || "").trim();
     const id = st.ed ? st.ed.id : "LX-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
     if (!st.ed) { d.origem = "apis"; d.criadoEm = serverTimestamp(); }
     const btn = $("btnLxSalvar"); btn.disabled = true;
@@ -388,6 +547,68 @@ export function criarLynx(ctx) {
     filtrados().forEach((a) => linhas.push([a.id, a.nome, nomeCat(a.categoria), a.loja, a.metodo, a.host, a.porta || "", a.criticidade, a.horario, a.limiteMs || "", a.ativoReal ? "Sim" : "Não",
       (ESTADOS[a.st.e] || ESTADOS.SEM_DADOS).nome, a.st.lat ?? "", a.st.up7 ?? "", a.st.up30 ?? ""]));
     baixarCsv("lynx-alvos.csv", linhas);
+  }
+
+  /* ---------- importar do inventário (gestão) ---------- */
+  function categoriaDoTipo(tipo) {
+    const t = String(tipo || "").toLowerCase();
+    if (/dvr|nvr|c[aâ]mera/.test(t)) return { categoria: "CFTV", metodo: "PING" };
+    if (/impressora|printer|multifuncional/.test(t)) return { categoria: "IMPRESSORA", metodo: "TCP", porta: 9100 };
+    if (/switch/.test(t)) return { categoria: "SWITCH", metodo: "PING" };
+    if (/firewall|sonicwall|roteador|router|fortigate|mikrotik/.test(t)) return { categoria: "FIREWALL", metodo: "PING" };
+    if (/access point|\bap\b|unifi|wi-?fi|wireless/.test(t)) return { categoria: "WIFI", metodo: "PING" };
+    if (/servidor|server|nas|storage/.test(t)) return { categoria: "SERVIDOR", metodo: "PING" };
+    if (/coletor/.test(t)) return { categoria: "COLETOR", metodo: "PING" };
+    if (/computador|desktop|notebook|pc\b|all.?in.?one|esta[cç][aã]o/.test(t)) return { categoria: "COMPUTADOR", metodo: "TCP", porta: 445 };
+    return { categoria: "OUTRO", metodo: "PING" };
+  }
+  async function importarInventario() {
+    const box = $("lxInvLista"); box.textContent = "";
+    setMsg($("lxInvMsg"), "Lendo o inventário...");
+    $("dlgLynxInv").showModal();
+    const sel = $("lxInvSonda"); sel.textContent = "";
+    lojas().forEach((l) => sel.appendChild(el("option", { value: l, text: l })));
+    try {
+      const s = await getDocs(col("ativos"));
+      const hosts = new Set(st.cadastro.map((a) => String(a.host).trim()));
+      const ativos = s.docs.map((d) => Object.assign({ id: d.id }, d.data()))
+        .filter((a) => a.enderecoIp && /^[0-9.]{7,15}$/.test(String(a.enderecoIp).trim()) && !/baixad|descart|inativ/i.test(String(a.status || "")) && !hosts.has(String(a.enderecoIp).trim()))
+        .sort((a, b) => String(a.unidadeNome).localeCompare(String(b.unidadeNome), "pt-BR") || String(a.tipo).localeCompare(String(b.tipo)));
+      st.invAtivos = ativos;
+      if (!ativos.length) { setMsg($("lxInvMsg"), "Nenhum ativo com IP que ainda não seja monitorado."); return; }
+      ativos.forEach((a, i) => {
+        const c = categoriaDoTipo(a.tipo);
+        box.appendChild(el("label", { class: "f-check lx-inv-item" }, [el("input", { type: "checkbox", value: String(i), checked: c.categoria !== "COMPUTADOR" }),
+          el("span", {}, [el("b", { text: (a.nome || a.tipo || a.qr) + " · " + a.enderecoIp }), el("span", { class: "muted small", text: [a.qr, a.tipo, a.unidadeNome, nomeCat(c.categoria) + " (" + c.metodo + (c.porta ? " " + c.porta : "") + ")"].filter(Boolean).join(" · ") })])]));
+      });
+      setMsg($("lxInvMsg"), ativos.length + " ativos com IP. Computadores vêm desmarcados (o Windows costuma bloquear ping).");
+    } catch (err) { setMsg($("lxInvMsg"), "Não foi possível ler o inventário: " + (err.code || err.message), true); }
+  }
+  async function confirmarInventario() {
+    const marcados = [...$("lxInvLista").querySelectorAll("input:checked")].map((i) => st.invAtivos[Number(i.value)]);
+    const sonda = $("lxInvSonda").value;
+    if (!marcados.length) return setMsg($("lxInvMsg"), "Marque pelo menos um ativo.", true);
+    if (!sonda) return setMsg($("lxInvMsg"), "Escolha a sonda (loja) que vai testar.", true);
+    const btn = $("btnLxInvConfirmar"); btn.disabled = true;
+    try {
+      for (let i = 0; i < marcados.length; i += 400) {
+        const b = writeBatch(db);
+        marcados.slice(i, i + 400).forEach((a) => {
+          const c = categoriaDoTipo(a.tipo);
+          b.set(doc(col("lynxAlvos"), "LX-" + String(a.id).replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 60)), {
+            nome: String(a.nome || a.tipo || a.qr).slice(0, 80) + (a.unidadeNome ? " · " + a.unidadeNome : ""), categoria: c.categoria, loja: sonda, lojaDona: a.unidadeNome || sonda,
+            host: String(a.enderecoIp).trim(), metodo: c.metodo, porta: c.porta || null, criticidade: c.categoria === "COMPUTADOR" || c.categoria === "IMPRESSORA" ? "BAIXA" : "MEDIA",
+            horario: c.categoria === "COMPUTADOR" || c.categoria === "IMPRESSORA" || c.categoria === "COLETOR" ? "COMERCIAL" : "24x7", limiteMs: null, ativo: true,
+            referencia: a.qr || "", obs: "", origem: "inventario", criadoEm: serverTimestamp(), atualizadoEm: serverTimestamp(), atualizadoPor: estado.email
+          });
+        });
+        b.set(doc(db, "empresas", st.empresaId, "lynx", "config"), { alvosVersao: "inv-" + Date.now(), alvosVersaoPor: estado.email }, { merge: true });
+        await b.commit();
+      }
+      $("dlgLynxInv").close();
+      setMsg($("lxMsg"), marcados.length + " alvos criados a partir do inventário. As sondas recebem em até 5 minutos.");
+    } catch (err) { setMsg($("lxInvMsg"), "Não foi possível criar: " + (err.code || err.message), true); }
+    finally { btn.disabled = false; }
   }
 
   /* ---------- Eventos ---------- */
@@ -453,6 +674,8 @@ export function criarLynx(ctx) {
     $("lx_metodo").addEventListener("change", ajustarMetodo);
     $("lx_categoria").addEventListener("change", ajustarMetodo);
     $("btnLxExcluir").addEventListener("click", excluir);
+    $("btnLxDetEditar").addEventListener("click", () => { const id = st.det && st.det.id; $("dlgLynxDet").close(); if (id) abrir(id); });
+    $("btnLxInvConfirmar").addEventListener("click", confirmarInventario);
     $("lxEmpresa").addEventListener("change", (e) => {
       st.empresaId = e.target.value;
       try { localStorage.setItem("axia-lx-empresa", st.empresaId); } catch (er) {}
