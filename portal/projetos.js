@@ -4,11 +4,12 @@
 //   empresas/{e}/projetos/{id} -> { nome, descricao, tipo: "projeto" | "implantacao", unidadeId, unidadeNome,
 //        responsavel: { email, nome }, time: [{ email, nome }], participantes: [emails], etiquetas: [textos],
 //        situacao: "aberto" | "andamento" | "pausado" | "concluido" | "cancelado",
-//        inicioPlanejado, fimPlanejado ("AAAA-MM-DD"), fases: [{ id, nome }], marcos: [{ id, nome, data, feito }],
+//        inicioPlanejado, fimPlanejado ("AAAA-MM-DD"), fases: [{ id, nome }], faseAtual (P5), marcos: [{ id, nome, data, feito }],
 //        historico: [{ quando, por, texto }] (últimos 80), modeloId, criadoPor, criadoEm, atualizadoEm }
 //   empresas/{e}/tarefas/{id}  -> { titulo, descricao, projetoId ("" = tarefa avulsa), projetoNome, faseId,
 //        responsavel: { email, nome }, responsavelEmail, participantes: [emails], status: "afazer" | "andamento" | "concluida" | "cancelada",
 //        prioridade: "baixa" | "media" | "alta", prazo ("AAAA-MM-DD"), itens: [{ t, ok }], comentarios: [{ por, nome, texto, quando }],
+//        checkpoint (P5: precisa estar concluída para o projeto avançar da fase dela),
 //        criadoPor, criadoEm, atualizadoEm, concluidaEm }
 //   empresas/{e}/projetoModelos/{id} -> { nome, tipo, descricao, fases: [{ id, nome }], tarefas: [{ titulo, faseId, dia, prioridade }],
 //        marcos: [{ nome, dia }], duracao (dias) }
@@ -155,6 +156,7 @@ export function criarProjetos(ctx) {
     const out = [el("span", { class: "st st-" + (t.status === "concluida" ? "concluido" : t.status === "andamento" ? "andamento" : t.status === "cancelada" ? "resolvido" : "novo"), text: SIT_TAREFA[t.status] || t.status })];
     if (t.prioridade === "alta") out.push(el("span", { class: "pri pri-alta", text: "Alta" }));
     if (tarefaAtrasada(t)) out.push(el("span", { class: "atraso", text: "Atrasada" }));
+    if (t.checkpoint) out.push(el("span", { class: "tag tag-fix", text: "Checkpoint" }));
     return out;
   }
   function renderTarefas() {
@@ -229,6 +231,7 @@ export function criarProjetos(ctx) {
     $("tfPrioridade").value = t ? t.prioridade || "media" : "media";
     $("tfStatus").value = t ? t.status : "afazer";
     $("tfStatusBox").hidden = !t;
+    $("tfCheckpoint").checked = !!(t && t.checkpoint);
     const selP = $("tfProjeto");
     selP.textContent = "";
     selP.appendChild(el("option", { value: "", text: "Avulsa (sem projeto)" }));
@@ -252,6 +255,7 @@ export function criarProjetos(ctx) {
     sel.textContent = "";
     (p ? p.fases || [] : []).forEach((f) => sel.appendChild(el("option", { value: f.id, text: f.nome })));
     $("tfFaseBox").hidden = !p || !(p.fases || []).length;
+    $("tfCheckpointBox").hidden = $("tfFaseBox").hidden;
     if (faseId) sel.value = faseId;
   }
   function preencherResp(email) {
@@ -301,6 +305,7 @@ export function criarProjetos(ctx) {
     const dados = {
       titulo, descricao: $("tfDesc").value.trim(), prazo: $("tfPrazo").value || "", prioridade: $("tfPrioridade").value, status,
       projetoId: p ? p.id : "", projetoNome: p ? p.nome : "", faseId: p && !$("tfFaseBox").hidden ? $("tfFase").value : "",
+      checkpoint: !$("tfCheckpointBox").hidden && $("tfCheckpoint").checked,
       responsavel: resp, responsavelEmail: resp.email, itens: st.itens.filter((x) => String(x.t || "").trim()).map((x) => ({ t: String(x.t).trim(), ok: !!x.ok })),
       participantes: participantesTarefa(resp.email, p, t ? t.criadoPor : estado.email), atualizadoEm: serverTimestamp()
     };
@@ -397,6 +402,8 @@ export function criarProjetos(ctx) {
     if (!st.iniciado) return;
     const nome = st.tipoP === "implantacao" ? "implantação" : "projeto";
     $("btnNovoProjeto").textContent = st.tipoP === "implantacao" ? "+ Nova implantação" : "+ Novo projeto";
+    const abaLista = document.querySelector('#prAbas [data-aba="projetos"]');
+    if (abaLista) abaLista.textContent = st.tipoP === "implantacao" ? "Implantações" : "Projetos";
     document.querySelectorAll("#prAbas [data-aba]").forEach((b) => b.classList.toggle("on", b.dataset.aba === st.abaP));
     document.querySelectorAll("[data-modo-p]").forEach((b) => b.classList.toggle("on", b.dataset.modoP === st.modoP));
     $("prFiltros").hidden = st.abaP !== "projetos";
@@ -518,7 +525,7 @@ export function criarProjetos(ctx) {
     const dados = {
       nome, descricao: $("npDesc").value.trim(), tipo: st.tipoP, unidadeId: uni ? uni.id : "", unidadeNome: uni ? uni.nome : "",
       responsavel: resp, time, participantes, etiquetas: $("npEtiquetas").value.split(",").map((x) => x.trim()).filter(Boolean),
-      situacao: "aberto", inicioPlanejado: inicio, fimPlanejado: fim || "", fases,
+      situacao: "aberto", inicioPlanejado: inicio, fimPlanejado: fim || "", fases, faseAtual: fases.length ? fases[0].id : "",
       marcos: modelo ? (modelo.marcos || []).map((m) => ({ id: novoId(), nome: m.nome, data: somaDias(inicio, m.dia), feito: false })) : [],
       historico: [{ quando: new Date().toISOString(), por: euNome(), texto: "Criou" + (modelo ? " a partir do modelo " + modelo.nome : "") }],
       modeloId: modelo ? modelo.id : "", criadoPor: estado.email, criadoEm: serverTimestamp(), atualizadoEm: serverTimestamp()
@@ -527,11 +534,16 @@ export function criarProjetos(ctx) {
     setMsg(msg, "Criando...");
     try {
       const ref = await addDoc(col("projetos"), dados);
+      // Implantação: a unidade fica "em implantação" até a implantação ser concluída.
+      if (st.tipoP === "implantacao" && uni && ehGestor() && uni.situacao !== "implantacao") {
+        await setDoc(doc(db, "empresas", st.empresaId, "unidades", uni.id), { situacao: "implantacao" }, { merge: true }).catch(() => {});
+        uni.situacao = "implantacao";
+      }
       if (modelo && (modelo.tarefas || []).length) {
         const batch = writeBatch(db);
         modelo.tarefas.forEach((t) => batch.set(doc(col("tarefas")), {
           titulo: t.titulo, descricao: t.descricao || "", projetoId: ref.id, projetoNome: nome, faseId: t.faseId || "", responsavel: resp, responsavelEmail: resp.email,
-          participantes, status: "afazer", prioridade: t.prioridade || "media", prazo: somaDias(inicio, t.dia || 0), itens: (t.itens || []).map((x) => ({ t: x, ok: false })),
+          participantes, status: "afazer", prioridade: t.prioridade || "media", checkpoint: !!t.checkpoint, prazo: somaDias(inicio, t.dia || 0), itens: (t.itens || []).map((x) => ({ t: x, ok: false })),
           comentarios: [], criadoPor: estado.email, criadoPorNome: euNome(), criadoEm: serverTimestamp(), atualizadoEm: serverTimestamp()
         }));
         await batch.commit();
@@ -543,6 +555,13 @@ export function criarProjetos(ctx) {
       setMsg(msg, "Não foi possível criar: " + (err.code || err.message), true);
     } finally { $("btnCriarProjeto").disabled = false; }
   }
+
+  /* ---------- fases e checkpoints (Etapa P5) ---------- */
+  function faseAtualDe(p) {
+    const fs_ = p.fases || [];
+    return fs_.find((f) => f.id === p.faseAtual) || fs_[0] || null;
+  }
+  const pendentesCheckpoint = (p, faseId) => tarefasDe(p.id).filter((t) => t.checkpoint && t.faseId === faseId && !["concluida", "cancelada"].includes(t.status));
 
   /* ---------- detalhe do projeto ---------- */
   const podeEditarProjeto = (p) => ehGestor() || (p.participantes || []).includes(estado.email);
@@ -575,6 +594,8 @@ export function criarProjetos(ctx) {
     linha("Fim planejado", fmtData(p.fimPlanejado));
     linha("Fim projetado", fmtData(r.fimProjetado) + (r.atrasado ? " (atrasado)" : ""));
     linha("Progresso", r.pct + "% · " + r.feitas + " de " + r.total + " tarefas");
+    const faseAt = faseAtualDe(p);
+    if (faseAt) linha("Fase atual", faseAt.nome);
     $("pdDesc").textContent = p.descricao || "";
     // ações
     const ac = $("pdAcoes"); ac.textContent = "";
@@ -582,6 +603,11 @@ export function criarProjetos(ctx) {
       const sit = el("select", { "aria-label": "Situação" }, Object.entries(SIT_PROJ).map(([k, v]) => el("option", { value: k, text: v })));
       sit.value = p.situacao;
       sit.addEventListener("change", () => {
+        const pendTodos = tarefasDe(p.id).filter((t) => t.checkpoint && !["concluida", "cancelada"].includes(t.status));
+        if (sit.value === "concluido" && pendTodos.length) {
+          sit.value = p.situacao;
+          return setMsg($("pdMsg"), "Ainda há " + pendTodos.length + " checkpoint(s) pendente(s): " + pendTodos.map((t) => t.titulo).join(", ") + ".", true);
+        }
         const extra = { situacao: sit.value };
         if (p.tipo === "implantacao" && sit.value === "concluido") extra.unidadeAtivada = true;
         alterarProjeto(extra, "Situação: " + SIT_PROJ[sit.value]).then(() => { if (extra.unidadeAtivada) ativarUnidade(p); });
@@ -590,6 +616,17 @@ export function criarProjetos(ctx) {
       const nt = el("button", { type: "button", class: "pill-btn btn-primary", text: "+ Tarefa" });
       nt.addEventListener("click", () => abrirTarefa(null, { projetoId: p.id }));
       ac.appendChild(nt);
+      // Checkpoints (Etapa P5): só avança de fase com as tarefas-checkpoint da fase atual concluídas.
+      const fs_ = p.fases || [], i = fs_.findIndex((f) => faseAt && f.id === faseAt.id);
+      if (faseAt && i < fs_.length - 1) {
+        const pend = pendentesCheckpoint(p, faseAt.id);
+        const prox = fs_[i + 1];
+        const av = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Avançar para " + prox.nome, disabled: pend.length > 0,
+          title: pend.length ? "Conclua antes: " + pend.map((t) => t.titulo).join(", ") : "" });
+        av.addEventListener("click", () => alterarProjeto({ faseAtual: prox.id, situacao: p.situacao === "aberto" ? "andamento" : p.situacao }, "Avançou para a fase " + prox.nome));
+        ac.appendChild(av);
+        if (pend.length) ac.appendChild(el("span", { class: "muted small", text: pend.length + " checkpoint(s) pendente(s) em " + faseAt.nome }));
+      }
       if (ehGestor()) {
         const mod = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Salvar como modelo" });
         mod.addEventListener("click", () => salvarModelo(p, mod));
@@ -603,7 +640,8 @@ export function criarProjetos(ctx) {
     fases.forEach((f) => {
       const dela = ts.filter((t) => (f.id ? t.faseId === f.id : !t.faseId || !(p.fases || []).some((x) => x.id === t.faseId)));
       const feitas = dela.filter((t) => t.status === "concluida").length;
-      const c = el("div", { class: "kb-col pj-fase" }, [el("h3", {}, [f.nome, el("span", { class: "muted", text: feitas + "/" + dela.length })])]);
+      const atual = faseAt && f.id === faseAt.id;
+      const c = el("div", { class: "kb-col pj-fase" + (atual ? " pj-fase-atual" : "") }, [el("h3", {}, [f.nome + (atual ? " · atual" : ""), el("span", { class: "muted", text: feitas + "/" + dela.length })])]);
       dela.sort((a, b) => String(a.prazo || "9").localeCompare(String(b.prazo || "9"))).forEach((t) => c.appendChild(cartaoTarefa(t)));
       if (edita && f.id) {
         const add = el("button", { type: "button", class: "lnk-btn", text: "+ tarefa" });
@@ -677,7 +715,7 @@ export function criarProjetos(ctx) {
     const ts = tarefasDe(p.id).filter((t) => t.status !== "cancelada");
     const modelo = {
       nome: p.nome, tipo: p.tipo || "projeto", descricao: p.descricao || "", fases: (p.fases || []).map((f) => ({ id: f.id, nome: f.nome })),
-      tarefas: ts.map((t) => ({ titulo: t.titulo, descricao: t.descricao || "", faseId: t.faseId || "", prioridade: t.prioridade || "media", dia: t.prazo ? Math.max(0, difDias(ini, t.prazo)) : 0, itens: (t.itens || []).map((x) => x.t) })),
+      tarefas: ts.map((t) => ({ titulo: t.titulo, descricao: t.descricao || "", faseId: t.faseId || "", prioridade: t.prioridade || "media", checkpoint: !!t.checkpoint, dia: t.prazo ? Math.max(0, difDias(ini, t.prazo)) : 0, itens: (t.itens || []).map((x) => x.t) })),
       marcos: (p.marcos || []).map((m) => ({ nome: m.nome, dia: m.data ? Math.max(0, difDias(ini, m.data)) : 0 })),
       duracao: p.fimPlanejado ? Math.max(1, difDias(ini, p.fimPlanejado)) : null, criadoEm: serverTimestamp(), criadoPor: estado.email
     };
