@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261207d">
+<link rel="stylesheet" href="/assets/portal.css?v=20261207e">
 </head>
 <body class="portal">
 
@@ -120,6 +120,9 @@
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
     <a href="#comunicados" class="p-nav" data-nav="comunicados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8.5a4 4 0 010 7M18.5 6a7.5 7.5 0 010 12"/></svg><span class="nav-t" data-curto="Avisos">Comunicados</span><span class="nav-cnt" id="cntComunicados" hidden></span></a>
     <a href="#checklist" class="p-nav" data-nav="checklist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg><span class="nav-t" data-curto="Checklist">Checklist</span><span class="nav-cnt" id="ckCntAcoes" hidden></span></a>
+    <span class="p-side-sep" data-grupo="tarefas,projetos">PROCESSOS</span>
+    <a href="#tarefas" class="p-nav" data-nav="tarefas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span class="nav-t" data-curto="Tarefas">Tarefas</span><span class="nav-cnt" id="cntTarefas" hidden></span></a>
+    <a href="#projetos" class="p-nav" data-nav="projetos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/><path d="M8 14h8"/></svg><span class="nav-t" data-curto="Projetos">Projetos</span></a>
     <span class="p-side-sep" data-grupo="inventario,ordens,termos,almoxarifado,servicos">GESTÃO DE TI</span>
     <a href="#inventario" class="p-nav" data-nav="inventario"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="nav-t" data-curto="Ativos">Inventário</span></a>
     <a href="#ordens" class="p-nav" data-nav="ordens"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span class="nav-t" data-curto="OS">Ordens de serviço</span></a>
@@ -439,6 +442,52 @@
       <section id="coRelatorio" aria-label="Relatório de comunicados" hidden></section>
     </section>
 
+    <!-- ===== Tarefas (Etapa P4) ===== -->
+    <section class="p-page" data-page="tarefas" aria-label="Tarefas" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs" id="taAbas" role="tablist" aria-label="Tarefas">
+          <button type="button" role="tab" class="cfg-tab on" data-aba="minhas">Minhas tarefas</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="criadas">Criadas por mim</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="equipe">Da equipe</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="todas" data-gestor hidden>Todas</button>
+        </div>
+        <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovaTarefa">+ Nova tarefa</button>
+      </div>
+      <div class="cfg-filtros ch-filtros">
+        <select id="taEmpresa" aria-label="Empresa" hidden></select>
+        <input type="search" id="taBusca" placeholder="Buscar tarefa" aria-label="Buscar tarefa">
+        <select id="taSituacao" aria-label="Situação"><option value="abertas">Em aberto</option><option value="atrasadas">Atrasadas</option><option value="concluidas">Concluídas</option><option value="">Todas</option></select>
+        <select id="taProjeto" aria-label="Projeto"></select>
+        <div class="seg" role="group" aria-label="Modo de exibição"><button type="button" class="seg-b on" data-modo-t="lista">Lista</button><button type="button" class="seg-b" data-modo-t="kanban">Quadro</button></div>
+      </div>
+      <p class="msg" id="taMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="taConteudo"></div>
+    </section>
+
+    <!-- ===== Projetos (Etapa P4) ===== -->
+    <section class="p-page" data-page="projetos" aria-label="Projetos" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs" id="prAbas" role="tablist" aria-label="Projetos">
+          <button type="button" role="tab" class="cfg-tab on" data-aba="projetos">Projetos</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="marcos">Marcos</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="modelos" data-gestor hidden>Modelos</button>
+        </div>
+        <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoProjeto">+ Novo projeto</button>
+      </div>
+      <div class="cfg-filtros ch-filtros" id="prFiltros">
+        <select id="prEmpresa" aria-label="Empresa" hidden></select>
+        <input type="search" id="prBusca" placeholder="Buscar" aria-label="Buscar projeto">
+        <select id="prSituacao" aria-label="Situação"><option value="abertos">Em aberto</option><option value="atrasados">Atrasados</option><option value="pausado">Pausados</option><option value="concluido">Concluídos</option><option value="cancelado">Cancelados</option><option value="">Todos</option></select>
+        <select id="prUnidade" aria-label="Unidade"></select>
+        <select id="prResp" aria-label="Responsável"></select>
+        <select id="prEtiqueta" aria-label="Etiqueta"></select>
+        <div class="seg" role="group" aria-label="Modo de exibição"><button type="button" class="seg-b on" data-modo-p="cartoes">Cartões</button><button type="button" class="seg-b" data-modo-p="tabela">Tabela</button><button type="button" class="seg-b" data-modo-p="kanban">Quadro</button></div>
+        <button type="button" class="pill-btn btn-ghost" id="btnPrCsv">Exportar CSV</button>
+      </div>
+      <p class="msg" id="prMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="prConteudo"></div>
+    </section>
+
     <!-- ===== Checklist (Etapa 6) ===== -->
     <section class="p-page" data-page="checklist" aria-label="Checklist" hidden>
       <div class="ch-bar">
@@ -746,6 +795,81 @@
       <button type="submit" class="pill-btn btn-primary" id="btnSalvarPerfil">Salvar</button>
     </div>
   </form>
+</dialog>
+
+<!-- ===== Diálogo: tarefa (Etapa P4) ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgTarefa">
+  <form id="formTarefa" method="dialog" novalidate>
+    <h2 id="tfTitulo">Tarefa</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Título</span><input type="text" id="tfNome" maxlength="140" required></label>
+      <label class="f-field f-span"><span>Descrição</span><textarea id="tfDesc" rows="3" maxlength="4000"></textarea></label>
+      <label class="f-field"><span>Projeto</span><select id="tfProjeto"></select></label>
+      <label class="f-field" id="tfFaseBox" hidden><span>Fase</span><select id="tfFase"></select></label>
+      <label class="f-field"><span>Responsável</span><select id="tfResp"></select></label>
+      <label class="f-field"><span>Prazo</span><input type="date" id="tfPrazo"></label>
+      <label class="f-field"><span>Prioridade</span><select id="tfPrioridade"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option></select></label>
+      <label class="f-field" id="tfStatusBox"><span>Situação</span><select id="tfStatus"><option value="afazer">A fazer</option><option value="andamento">Em andamento</option><option value="concluida">Concluída</option><option value="cancelada">Cancelada</option></select></label>
+      <div class="f-field f-span"><span>Itens (subtarefas)</span><div id="tfItens" class="tf-itens"></div><button type="button" class="lnk-btn" id="btnTfItem" style="align-self:flex-start">+ Item</button></div>
+    </div>
+    <div id="tfComentBox" class="tf-coment">
+      <h3 class="co-h3">Comentários</h3>
+      <div class="ch-conversa" id="tfComentarios"></div>
+      <div class="tf-coment-bar"><input type="text" id="tfComentario" maxlength="2000" placeholder="Escreva um comentário" aria-label="Comentário"><button type="button" class="pill-btn btn-ghost" id="btnTfComentar">Comentar</button></div>
+    </div>
+    <p class="msg" id="tfMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="lnk-btn danger" id="btnExcluirTarefa" style="margin-right:auto" hidden>Excluir</button>
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarTarefa">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: novo projeto (Etapa P4) ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgNovoProjeto">
+  <form id="formNovoProjeto" method="dialog" novalidate>
+    <h2 id="npTitulo">Novo projeto</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Nome</span><input type="text" id="npNome" maxlength="120" required></label>
+      <label class="f-field f-span"><span>Descrição</span><textarea id="npDesc" rows="2" maxlength="3000"></textarea></label>
+      <label class="f-field"><span>Modelo</span><select id="npModelo"></select></label>
+      <label class="f-field"><span>Unidade</span><select id="npUnidade"></select></label>
+      <label class="f-field"><span>Início planejado</span><input type="date" id="npInicio"></label>
+      <label class="f-field"><span>Fim planejado</span><input type="date" id="npFim"></label>
+      <label class="f-field"><span>Responsável</span><select id="npResp"></select></label>
+      <label class="f-field"><span>Etiquetas (separadas por vírgula)</span><input type="text" id="npEtiquetas" maxlength="200" placeholder="Ex.: Urgente, Marketing"></label>
+      <fieldset class="f-sist f-span"><legend>Time (quem vê e trabalha no projeto)</legend><div id="npTime" class="chk-grid"></div></fieldset>
+    </div>
+    <p class="msg" id="npMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnCriarProjeto">Criar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: projeto (Etapa P4) ===== -->
+<dialog class="p-dialog p-dialog-xl" id="dlgProjeto">
+  <div class="ch-det">
+    <div class="ch-det-head">
+      <div style="min-width:0"><span class="mono muted small" id="pdTipo"></span><h2 id="pdNome"></h2><div class="tags" id="pdTags"></div></div>
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+    </div>
+    <dl class="ch-info" id="pdInfo"></dl>
+    <p class="muted" id="pdDesc"></p>
+    <div class="row-btns ch-acoes" id="pdAcoes"></div>
+    <p class="msg" id="pdMsg" role="status" aria-live="polite"></p>
+    <h3 class="co-h3">Fases e tarefas</h3>
+    <div class="ch-kanban pj-fases" id="pdFases"></div>
+    <div class="pj-det-grade">
+      <section><h3 class="co-h3">Marcos</h3><div id="pdMarcos" class="pj-marcos-l"></div>
+        <div class="row-btns" id="pdMarcoForm"><input type="text" id="pdMarcoNome" maxlength="80" placeholder="Novo marco" aria-label="Nome do marco"><input type="date" id="pdMarcoData" aria-label="Data do marco"><button type="button" class="pill-btn btn-ghost" id="btnPdMarco">+ Marco</button></div>
+      </section>
+      <section id="pdTimeBox"><h3 class="co-h3">Time</h3><div id="pdTimeLista" class="chk-grid" hidden></div><button type="button" class="pill-btn btn-ghost" id="btnPdTime">Editar time</button></section>
+    </div>
+    <details class="ch-hist"><summary class="small">Histórico (auditoria)</summary><ul class="pj-hist" id="pdHistorico"></ul></details>
+  </div>
 </dialog>
 
 <!-- ===== Diálogo: módulos contratados por empresa (Etapa P0, só Axia) ===== -->
@@ -1360,6 +1484,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261207d"></script>
+<script type="module" src="/portal/portal.js?v=20261207e"></script>
 </body>
 </html>

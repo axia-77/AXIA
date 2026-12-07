@@ -93,7 +93,9 @@ service cloud.firestore {
     }
     // Todos os módulos (master sem lista individual vê todos, como nas telas).
     function modulosTodos() {
-      return modulosPadrao().concat(['inventario', 'senhas', 'configuracoes']).concat(tiExtra());
+      return modulosPadrao().concat(['inventario', 'senhas', 'configuracoes']).concat(tiExtra())
+        .concat(['tarefas', 'projetos', 'implantacao', 'analytics', 'pesquisas', 'disco', 'universidade', 'social',
+                 'expansao', 'compras', 'marketing', 'lgpd', 'links', 'lynx']);
     }
     // Etapa P0: ordens, termos, almoxarifado e serviços viraram módulos próprios. Lista antiga com "inventario"
     // e sem nenhum deles libera os quatro (mesma regra das telas e do robô).
@@ -269,6 +271,40 @@ service cloud.firestore {
                 || myEmail() in comPublicado(empresaId, comId).destinatarios);
           allow update, delete: if false;
         }
+      }
+
+      // ---------- Tarefas e projetos (Etapa P4) / implantação de unidades (P5) ----------
+      // A gestão vê tudo; os demais veem os projetos em que estão no time e as tarefas em que participam.
+      match /projetos/{projetoId} {
+        allow read: if isAdmin()
+          || (isMaster() && myEmpresa() == empresaId && (naEmpresaCom(empresaId, 'projetos') || naEmpresaCom(empresaId, 'implantacao')))
+          || ((naEmpresaCom(empresaId, 'projetos') || naEmpresaCom(empresaId, 'implantacao')) && myEmail() in resource.data.participantes);
+        allow create: if (isAdmin() || naEmpresaCom(empresaId, request.resource.data.get('tipo', 'projeto') == 'implantacao' ? 'implantacao' : 'projetos'))
+          && request.resource.data.criadoPor == myEmail()
+          && myEmail() in request.resource.data.participantes;
+        allow update: if (isAdmin()
+            || (naEmpresaCom(empresaId, resource.data.get('tipo', 'projeto') == 'implantacao' ? 'implantacao' : 'projetos')
+                && (isMaster() || myEmail() in resource.data.participantes)))
+          && request.resource.data.get('tipo', 'projeto') == resource.data.get('tipo', 'projeto');
+        allow delete: if isAdmin() || gestorCom(empresaId, resource.data.get('tipo', 'projeto') == 'implantacao' ? 'implantacao' : 'projetos');
+      }
+      match /tarefas/{tarefaId} {
+        allow read: if isAdmin()
+          || ((naEmpresaCom(empresaId, 'tarefas') || naEmpresaCom(empresaId, 'projetos') || naEmpresaCom(empresaId, 'implantacao'))
+              && (isMaster() || myEmail() in resource.data.participantes));
+        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'tarefas') || naEmpresaCom(empresaId, 'projetos') || naEmpresaCom(empresaId, 'implantacao'))
+          && request.resource.data.criadoPor == myEmail()
+          && myEmail() in request.resource.data.participantes;
+        allow update: if isAdmin()
+          || ((naEmpresaCom(empresaId, 'tarefas') || naEmpresaCom(empresaId, 'projetos') || naEmpresaCom(empresaId, 'implantacao'))
+              && (isMaster() || myEmail() in resource.data.participantes));
+        allow delete: if isAdmin()
+          || ((naEmpresaCom(empresaId, 'tarefas') || naEmpresaCom(empresaId, 'projetos') || naEmpresaCom(empresaId, 'implantacao'))
+              && (isMaster() || resource.data.criadoPor == myEmail()));
+      }
+      match /projetoModelos/{modeloId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'projetos') || naEmpresaCom(empresaId, 'implantacao');
+        allow write: if isAdmin() || gestorCom(empresaId, 'projetos') || gestorCom(empresaId, 'implantacao');
       }
 
       // Modelos de comunicado (Etapa P2): só a gestão.

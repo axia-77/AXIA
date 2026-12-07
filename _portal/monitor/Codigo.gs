@@ -466,6 +466,7 @@ function notificarAcao_(b) {
   var chamadoId = String(b.chamadoId || '').replace(/[^a-z0-9_-]/gi, '');
   var evento = String(b.evento || '');
   if (evento === 'comunicado') return avisarComunicado_(u, b);
+  if (evento === 'tarefa') return avisarTarefa_(u, b);
   if (['novo', 'transferido', 'status', 'mensagem', 'apoio'].indexOf(evento) === -1) return { ok: false, erro: 'Evento inválido.' };
   if (!empresaId || !chamadoId) return { ok: false, erro: 'Chamado inválido.' };
   var caminho = 'empresas/' + empresaId + '/chamados/' + chamadoId;
@@ -612,6 +613,39 @@ function enviarAviso_(para, empresaId, chamadoId, c, empresaNome, titulo, linha,
  * Comunicado publicado (Etapa 5): e-mail para quem deve ler. Só o master da empresa ou a Axia dispara,
  * e cada comunicado só é avisado uma vez (o portal marca avisadoEm depois).
  */
+/** Etapa P4: tarefa nova ou passada para alguém avisa o responsável (e-mail e celular). */
+function avisarTarefa_(u, b) {
+  var empresaId = String(b.empresaId || '').replace(/[^a-z0-9_-]/gi, '');
+  var tarefaId = String(b.tarefaId || '').replace(/[^a-z0-9_-]/gi, '');
+  if (!empresaId || !tarefaId) return { ok: false, erro: 'Tarefa inválida.' };
+  var t = fsGet_('empresas/' + empresaId + '/tarefas/' + tarefaId);
+  if (!t) return { ok: false, erro: 'Tarefa não encontrada.' };
+  var pode = u.papel === 'admin' || (u.empresaId === empresaId && (u.papel === 'master' || (t.participantes || []).indexOf(u.email) !== -1));
+  if (!pode) return { ok: false, erro: 'Você não participa desta tarefa.' };
+  var para = t.responsavelEmail;
+  if (!para || para === u.email) return { ok: true, enviados: 0 };
+  var cache = CacheService.getScriptCache();
+  var k = 'tarefa:' + tarefaId + ':' + para;
+  if (cache.get(k)) return { ok: true, enviados: 0 };
+  cache.put(k, '1', 3600);
+  var perfil = fsGet_('usuarios/' + para);
+  if (!perfil || perfil.ativo !== true) return { ok: true, enviados: 0 };
+  var titulo = 'Nova tarefa para você: ' + String(t.titulo || '').slice(0, 80);
+  var corpo = (t.projetoNome ? t.projetoNome + ' · ' : '') + (t.prazo ? 'prazo ' + String(t.prazo).split('-').reverse().join('/') : 'sem prazo') + ' · de ' + u.nome;
+  enviarPush_(para, perfil, titulo, corpo, '/apis/#tarefas?id=' + encodeURIComponent(tarefaId), 'tf-' + tarefaId);
+  if (perfil.avisosEmail === false) return { ok: true, enviados: 0 };
+  var emp = fsGet_('empresas/' + empresaId) || {};
+  var link = MAIL.apis + '#tarefas?id=' + encodeURIComponent(tarefaId) + '&e=' + encodeURIComponent(empresaId);
+  var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#0A1C2E;font-size:14px;line-height:1.5">'
+    + '<p style="margin:0;color:#5B6B7B;font-size:12px">' + esc_(emp.nome || empresaId) + ' · Tarefa</p>'
+    + '<h2 style="font-size:18px;margin:4px 0 12px">' + esc_(t.titulo) + '</h2>'
+    + '<p style="margin:0 0 12px">' + esc_(corpo) + '</p>'
+    + (t.descricao ? '<blockquote style="margin:0 0 12px;padding:8px 12px;border-left:3px solid #2BC4C4;background:#F2F7F9;white-space:pre-wrap">' + esc_(String(t.descricao).slice(0, 600)) + '</blockquote>' : '')
+    + '<p style="margin:0 0 20px"><a href="' + link + '" style="display:inline-block;background:#2BC4C4;color:#0A1C2E;padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Abrir a tarefa</a></p></div>';
+  try { MailApp.sendEmail({ to: para, subject: '[Tarefa] ' + String(t.titulo || '').slice(0, 100), htmlBody: html, name: MAIL.remetente, noReply: true }); return { ok: true, enviados: 1 }; }
+  catch (e) { return { ok: true, enviados: 0 }; }
+}
+
 /**
  * Etapa P3: avisa o responsável quando um checklist programado vence (uma vez por vencimento), das 7h às 20h.
  * Vence em (ultimaEm ou inicio) + período da frequência.
@@ -1053,7 +1087,8 @@ var TI_EXTRA = ['ordens', 'termos', 'almoxarifado', 'servicos'];
 function modulosDoUsuario_(u) {
   var lista;
   if (u.modulos && u.modulos.length) lista = u.modulos;
-  else if (u.papel === 'master') lista = SEG.padrao.concat(['inventario', 'senhas', 'configuracoes']).concat(TI_EXTRA);
+  else if (u.papel === 'master') lista = SEG.padrao.concat(['inventario', 'senhas', 'configuracoes']).concat(TI_EXTRA)
+    .concat(['tarefas', 'projetos', 'implantacao', 'analytics', 'pesquisas', 'disco', 'universidade', 'social', 'expansao', 'compras', 'marketing', 'lgpd', 'links', 'lynx']);
   else {
     var p = u.perfilId ? fsGet_('empresas/' + u.empresaId + '/perfis/' + u.perfilId) : null;
     lista = p && Array.isArray(p.modulos) ? p.modulos : SEG.padrao;

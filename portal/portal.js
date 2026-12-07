@@ -24,22 +24,23 @@ import { criarTermos } from "./termos.js?v=20261206d";
 import { criarAlmox } from "./almox.js?v=20261206d";
 import { criarServicos } from "./servicos.js?v=20261206d";
 import { criarSuporte, criarAvisos } from "./suporte.js?v=20261206e";
+import { criarProjetos } from "./projetos.js?v=20261207e";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
 const MODO = location.pathname.startsWith("/apis") ? "apis" : "portal";
 const RAIZ = MODO === "apis" ? "/apis/" : "/portal/";
-const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "inventario", "ordens", "termos", "almoxarifado", "servicos", "configuracoes", "conta"];
+const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "tarefas", "projetos", "inventario", "ordens", "termos", "almoxarifado", "servicos", "configuracoes", "conta"];
 const SO_APIS = ["inventario", "ordens", "termos", "almoxarifado", "servicos"];
 // Etapa A3: o portal da Axia fica só com a relação Axia ↔ cliente. Chamados, comunicados e checklist da rede moram no APIS.
 const PAGINAS_PORTAL = ["painel", "sistemas", "suporte", "avisos", "configuracoes", "conta"];
-const DA_REDE = ["chamados", "comunicados", "checklist"].concat(SO_APIS); // módulos que só existem no APIS (não aparecem no portal da Axia)
+const DA_REDE = ["chamados", "comunicados", "checklist", "tarefas", "projetos"].concat(SO_APIS); // módulos que só existem no APIS (não aparecem no portal da Axia)
 const SISTEMA_APIS = { id: "apis", ordem: 0, nome: "APIS", descricao: "Gestão de processos: chamados, comunicados, checklist e gestão de TI", cor: "#D4AF37",
   plataforma: "Portal Axia", icone: "M12 3l7 4v8l-7 4-7-4V7z", url: "https://www.axiasuporte.com.br/apis/", auth: false, monitorar: true, ativo: true };
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
-const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "inventario", "ordens", "termos", "almoxarifado", "servicos", "suporte", "avisos", "configuracoes", "conta"];
+const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "tarefas", "projetos", "inventario", "ordens", "termos", "almoxarifado", "servicos", "suporte", "avisos", "configuracoes", "conta"];
 const TITULOS = {
-  painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados", checklist: "Checklist",
+  painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados", checklist: "Checklist", tarefas: "Tarefas", projetos: "Projetos",
   inventario: "Inventário", ordens: "Ordens de serviço", termos: "Termos e colaboradores", almoxarifado: "Almoxarifado", servicos: "Serviços de TI", suporte: "Suporte Axia", avisos: "Avisos da Axia", configuracoes: "Configurações", conta: "Minha conta"
 };
 const PAPEIS = { admin: "Administrador Axia", master: "Master do cliente", usuario: "Usuário" };
@@ -65,8 +66,10 @@ const MODULOS = [
   { id: "checklist", grupo: "atendimento", nome: "Checklist", pronto: true,
     menus: [{ id: "aplicar", nome: "Aplicar" }, { id: "historico", nome: "Histórico" }, { id: "acoes", nome: "Plano de ação" }, { id: "painel", nome: "Painel" },
       { id: "agenda", nome: "Agenda (master)" }, { id: "modelos", nome: "Modelos (master)" }] },
-  { id: "tarefas", grupo: "processos", nome: "Tarefas", pronto: false },
-  { id: "projetos", grupo: "processos", nome: "Projetos", pronto: false },
+  { id: "tarefas", grupo: "processos", nome: "Tarefas", pronto: true,
+    menus: [{ id: "minhas", nome: "Minhas tarefas" }, { id: "criadas", nome: "Criadas por mim" }, { id: "equipe", nome: "Da equipe" }, { id: "todas", nome: "Todas (master)" }] },
+  { id: "projetos", grupo: "processos", nome: "Projetos", pronto: true,
+    menus: [{ id: "projetos", nome: "Projetos" }, { id: "marcos", nome: "Marcos" }, { id: "modelos", nome: "Modelos (master)" }] },
   { id: "implantacao", grupo: "processos", nome: "Implantação de unidades", pronto: false },
   { id: "analytics", grupo: "processos", nome: "Unidades e analytics", pronto: false },
   { id: "pesquisas", grupo: "processos", nome: "Pesquisas (NPS, clima e enquetes)", pronto: false },
@@ -109,7 +112,8 @@ const nomeModulo = (id) => (MODULOS.find((x) => x.id === id) || { nome: id }).no
 const SUBTITULOS = {
   painel: "Disponibilidade e uso dos sistemas", sistemas: "Os sistemas liberados para você",
   chamados: "Abra, acompanhe e atenda chamados", comunicados: "Avisos da empresa para as equipes",
-  checklist: "Inspeções, notas e planos de ação", inventario: "Ativos de TI, etiquetas QR e depreciação",
+  checklist: "Inspeções, notas e planos de ação", tarefas: "O que cada um tem para fazer, com prazo e responsável",
+  projetos: "Fases, tarefas, marcos e prazos planejados x projetados", inventario: "Ativos de TI, etiquetas QR e depreciação",
   ordens: "Manutenção dos ativos, do chamado à solução", termos: "Quem está com cada equipamento, com termo assinado",
   almoxarifado: "Estoque de insumos de TI, entradas e saídas", servicos: "Domínios, e-mails, certificados, linhas e manutenções, com senhas cifradas",
   suporte: "Chamados para a equipe Axia: correções, melhorias e dúvidas", avisos: "Novidades e manutenções dos sistemas da Axia",
@@ -522,6 +526,8 @@ function mostrarPagina() {
   if (p === "almoxarifado") almox.entrar().then(() => aplicarMenus(p)).catch((err) => setMsg($("axMsg"), "Não foi possível abrir o almoxarifado: " + (err.code || err.message), true));
   if (p === "ordens") ordens.entrar(parametrosHash()).catch((err) => setMsg($("osMsg"), "Não foi possível abrir as ordens de serviço: " + (err.code || err.message), true));
   if (p === "inventario") inventario.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("ivMsg"), "Não foi possível abrir o inventário: " + (err.code || err.message), true));
+  if (p === "tarefas") projetos.entrarTarefas(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("taMsg"), "Não foi possível abrir as tarefas: " + (err.code || err.message), true));
+  if (p === "projetos") projetos.entrarProjetos(parametrosHash(), "projeto").then(() => aplicarMenus(p)).catch((err) => setMsg($("prMsg"), "Não foi possível abrir os projetos: " + (err.code || err.message), true));
   if (p === "chamados") chamados.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
 }
 window.addEventListener("hashchange", () => { if (!$("view-app").hidden) mostrarPagina(); });
@@ -558,6 +564,12 @@ const termos = criarTermos({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
   fs: { doc, getDoc, getDocs, setDoc, updateDoc, collection, onSnapshot, serverTimestamp, writeBatch, runTransaction }
 });
+const projetos = criarProjetos({
+  db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
+  fs: { doc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, limit, serverTimestamp, writeBatch },
+  podeProjetos: () => podeVer("projetos"),
+  aoMudarMinhas: (n, atrasadas) => { const b = $("cntTarefas"); b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n); b.classList.toggle("cnt-alerta", !!atrasadas); }
+});
 const almox = criarAlmox({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a),
   fs: { doc, getDocs, setDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch, runTransaction }
@@ -590,6 +602,7 @@ function limparSessao() {
   ordens.sair();
   termos.sair();
   almox.sair();
+  projetos.sair();
   servicos.sair();
   unsubs.forEach((u) => { try { u(); } catch (e) {} });
   unsubs = [];
@@ -737,6 +750,7 @@ function entrarNoPortal() {
     if (estado.admin) getDoc(doc(db, "sistemas", "apis")).then((s) => { if (!s.exists()) return setDoc(doc(db, "sistemas", "apis"), (({ id, ...d }) => d)(SISTEMA_APIS)); }).catch(() => {});
   }
   if (podeVer("comunicados")) comunicados.iniciar().catch(() => {});
+  if (podeVer("tarefas") || podeVer("projetos")) projetos.iniciar().catch(() => {}); // número de tarefas no menu
   if (podeVer("avisos")) avisos.iniciar();
   if (podeVer("suporte")) suporte.entrar({}).catch(() => {}); // já conta o que espera resposta (número no menu)
   registrarAcesso("login");
