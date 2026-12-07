@@ -996,3 +996,6 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .lx-totais{grid-template-columns:repeat(3,minmax(0,1fr))}
 .lx-total{padding:7px 8px;min-width:0}
 .lx-total span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* Logos dos sistemas no lugar do ícone (07/12) */
+.app-logo{background:transparent;overflow:hidden;border:1px solid var(--bd)}
+.app-logo img{width:100%;height:100%;object-fit:cover;display:block}

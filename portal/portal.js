@@ -176,6 +176,13 @@ function el(tag, attrs, kids) {
   (kids || []).forEach((c) => c && n.appendChild(typeof c === "string" ? document.createTextNode(c) : c));
   return n;
 }
+// Logos dos sistemas (07/12): quem tem logo mostra a imagem; os demais seguem com o ícone e a cor do catálogo.
+const LOGOS = { apis: "apis", "monitor-sefaz": "monitor-sefaz", octopus: "octopus", sigati: "sigati", "rh-valpemec": "strix" };
+function iconeSistema(s, tamanhoSvg) {
+  const arq = LOGOS[s.id];
+  if (arq) return el("span", { class: "app-icon app-logo" }, [el("img", { src: "/assets/logos/" + arq + ".png?v=1", alt: "", width: "44", height: "44", loading: "lazy" })]);
+  return el("span", { class: "app-icon", style: "background:" + (s.cor || "#2BC4C4") }, [svgIcon(s.icone, tamanhoSvg)]);
+}
 function svgIcon(d, size) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
@@ -1001,7 +1008,7 @@ function renderPainel() {
     Object.keys(mHoje.usuarios || {}).forEach((u) => usuariosHoje.add(u));
 
     const rotulo = { ok: "No ar", lento: "Lento", fora: "Fora do ar", "sem-dados": "Aguardando" }[est] || est;
-    const icon = el("span", { class: "app-icon", style: "background:" + (s.cor || "#2BC4C4") }, [svgIcon(s.icone, 20)]);
+    const icon = iconeSistema(s, 20);
 
     const bars = el("div", { class: "bars24", role: "img", "aria-label": "Disponibilidade por hora nas últimas 24 horas" });
     barras.forEach((v, i) => {
@@ -1071,7 +1078,7 @@ function renderApps() {
     const btn = el("button", { type: "button", class: "app-open", text: "Acessar sistema ↗" });
     btn.addEventListener("click", () => openSystem(s).catch(() => { btn.textContent = "Tente de novo ↗"; }));
     const head = el("div", { class: "app-head" }, [
-      el("span", { class: "app-icon", style: "background:" + (s.cor || "#2BC4C4") }, [svgIcon(s.icone)]),
+      iconeSistema(s),
       el("span", { class: "app-name" }, [el("b", { text: s.nome || "Sistema" }), el("span", { class: "muted", text: s.descricao || "" })])
     ]);
     wrap.appendChild(el("div", { class: "app-card" }, [head, el("span", { class: "mono muted app-url", text: host }), btn]));
