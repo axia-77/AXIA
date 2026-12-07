@@ -2417,6 +2417,8 @@ function lynxPorqueLogin_(idToken) {
     if (!u) return 'sem usuário';
     if (!u.emailVerified) return 'e-mail não verificado';
     if (u.disabled) return 'conta desativada';
+    var rr = UrlFetchApp.fetch(fsBase_() + '/usuarios/' + String(u.email).toLowerCase(), { headers: fsHeaders_(), muteHttpExceptions: true });
+    if (rr.getResponseCode() !== 200) return 'perfil ' + rr.getResponseCode() + ' ' + rr.getContentText().slice(0, 160).replace(/\s+/g, ' ');
     var perfil = fsGet_('usuarios/' + String(u.email).toLowerCase());
     if (!perfil) return 'perfil não lido';
     if (perfil.ativo !== true) return 'perfil inativo';
