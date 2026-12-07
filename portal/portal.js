@@ -16,7 +16,7 @@
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
 import { criarChamados } from "./chamados.js?v=20261207b";
-import { criarComunicados } from "./comunicados.js?v=20261205m";
+import { criarComunicados } from "./comunicados.js?v=20261207c";
 import { criarChecklist } from "./checklist.js?v=20261205m";
 import { criarInventario } from "./inventario.js?v=20261207a";
 import { criarOrdens } from "./ordens.js?v=20261206d";
@@ -60,7 +60,8 @@ const MODULOS = [
   { id: "chamados", grupo: "atendimento", nome: "Chamados", pronto: true,
     menus: [{ id: "recebidos", nome: "Recebidos" }, { id: "fila", nome: "Fila" }, { id: "comigo", nome: "Comigo" }, { id: "meus", nome: "Enviados" },
       { id: "apoio", nome: "Apoio" }, { id: "acompanhando", nome: "Acompanhando" }, { id: "todos", nome: "Todos (master)" }, { id: "relatorios", nome: "Relatórios (master)" }] },
-  { id: "comunicados", grupo: "atendimento", nome: "Comunicados", pronto: true },
+  { id: "comunicados", grupo: "atendimento", nome: "Comunicados", pronto: true,
+    menus: [{ id: "recebidos", nome: "Recebidos" }, { id: "enviados", nome: "Enviados (master)" }, { id: "modelos", nome: "Modelos (master)" }, { id: "relatorios", nome: "Relatórios (master)" }] },
   { id: "checklist", grupo: "atendimento", nome: "Checklist", pronto: true,
     menus: [{ id: "aplicar", nome: "Aplicar" }, { id: "historico", nome: "Histórico" }, { id: "acoes", nome: "Plano de ação" }, { id: "modelos", nome: "Modelos" }] },
   { id: "tarefas", grupo: "processos", nome: "Tarefas", pronto: false },
@@ -247,7 +248,7 @@ const {
 } = fbAuth;
 const {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, onSnapshot, query, where,
-  orderBy, limit, writeBatch, serverTimestamp, Timestamp, runTransaction
+  orderBy, limit, writeBatch, serverTimestamp, Timestamp, runTransaction, getCountFromServer, deleteField
 } = fbStore;
 
 const app = initializeApp(firebaseConfig);
@@ -514,7 +515,7 @@ function mostrarPagina() {
   if (p === "checklist") checklist.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
   if (p === "suporte") suporte.entrar(parametrosHash()).catch((err) => setMsg($("spMsg"), "Não foi possível abrir o suporte: " + (err.code || err.message), true));
   if (p === "avisos") avisos.entrar().catch((err) => setMsg($("avMsg"), "Não foi possível abrir os avisos: " + (err.code || err.message), true));
-  if (p === "comunicados") comunicados.entrar(parametrosHash()).catch((err) => setMsg($("coMsg"), "Não foi possível abrir os comunicados: " + (err.code || err.message), true));
+  if (p === "comunicados") comunicados.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("coMsg"), "Não foi possível abrir os comunicados: " + (err.code || err.message), true));
   if (p === "termos") termos.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("tmMsg"), "Não foi possível abrir os termos: " + (err.code || err.message), true));
   if (p === "servicos") servicos.entrar().then(() => aplicarMenus(p)).catch((err) => setMsg($("svMsg"), "Não foi possível abrir os serviços: " + (err.code || err.message), true));
   if (p === "almoxarifado") almox.entrar().then(() => aplicarMenus(p)).catch((err) => setMsg($("axMsg"), "Não foi possível abrir o almoxarifado: " + (err.code || err.message), true));
@@ -541,7 +542,7 @@ const chamados = criarChamados({
 });
 const comunicados = criarComunicados({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
-  fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp },
+  fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, Timestamp, getCountFromServer },
   aoMudarNaoLidos: (n) => { const b = $("cntComunicados"); b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n); }
 });
 const checklist = criarChecklist({

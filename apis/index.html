@@ -28,7 +28,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261207b">
+<link rel="stylesheet" href="/assets/portal.css?v=20261207c">
 </head>
 <body class="portal">
 
@@ -402,19 +402,31 @@
 
     <!-- ===== Comunicados (Etapa 5) ===== -->
     <section class="p-page" data-page="comunicados" aria-label="Comunicados" hidden>
-      <div class="cfg-filtros ch-filtros">
-        <select id="coEmpresa" aria-label="Empresa" hidden></select>
-        <input type="search" id="coBusca" placeholder="Buscar comunicado" aria-label="Buscar comunicado">
-        <select id="coCategoria" aria-label="Categoria"><option value="">Todas as categorias</option></select>
-        <select id="coSituacao" aria-label="Situação">
-          <option value="publicado">Publicados</option>
-          <option value="naolidos">Não lidos</option>
-          <option value="arquivado" data-gestor>Arquivados</option>
-        </select>
+      <div class="ch-bar">
+        <div class="cfg-tabs" id="coAbas" role="tablist" aria-label="Comunicados">
+          <button type="button" role="tab" class="cfg-tab on" data-aba="recebidos">Recebidos</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="enviados" data-gestor hidden>Enviados</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="modelos" data-gestor hidden>Modelos</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="relatorios" data-gestor hidden>Relatórios</button>
+        </div>
         <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoCom" hidden>+ Novo comunicado</button>
       </div>
+      <div class="cfg-filtros ch-filtros" id="coFiltros">
+        <select id="coEmpresa" aria-label="Empresa" hidden></select>
+        <input type="search" id="coBusca" placeholder="Buscar comunicado" aria-label="Buscar comunicado">
+        <select id="coSituacao" aria-label="Situação"></select>
+        <select id="coCategoria" aria-label="Categoria"><option value="">Todas as categorias</option></select>
+        <select id="coAutor" aria-label="Autor"><option value="">Todos os autores</option></select>
+        <select id="coPeriodo" aria-label="Período">
+          <option value="">Todo o período</option><option value="hoje">Hoje</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option>
+        </select>
+        <button type="button" class="pill-btn btn-ghost" id="btnCoCal">Calendário</button>
+      </div>
       <p class="msg" id="coMsg" role="status" aria-live="polite"></p>
+      <section class="p-card co-cal" id="coCalendario" aria-label="Calendário de comunicados" hidden></section>
       <section class="co-lista" id="coLista" aria-label="Lista de comunicados"></section>
+      <section class="co-lista" id="coModelos" aria-label="Modelos de comunicado" hidden></section>
+      <section id="coRelatorio" aria-label="Relatório de comunicados" hidden></section>
     </section>
 
     <!-- ===== Checklist (Etapa 6) ===== -->
@@ -835,12 +847,14 @@
         <button type="button" class="pill-btn btn-ghost" id="btnComArquivar">Arquivar</button>
         <button type="button" class="pill-btn btn-ghost" id="btnComCsv">Exportar leituras</button>
       </div>
-      <h3 class="co-h3">Leituras <span class="muted small" id="cmLeitResumo"></span></h3>
-      <div class="tbl-wrap">
-        <table class="u-table co-leit">
-          <thead><tr><th>Pessoa</th><th>Unidades</th><th>Leu em</th></tr></thead>
-          <tbody id="tbLeituras"></tbody>
-        </table>
+      <div id="cmLeituras">
+        <h3 class="co-h3">Leituras <span class="muted small" id="cmLeitResumo"></span></h3>
+        <div class="tbl-wrap">
+          <table class="u-table co-leit">
+            <thead><tr><th>Pessoa</th><th>Unidades</th><th>Leu em</th></tr></thead>
+            <tbody id="tbLeituras"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -850,16 +864,20 @@
 <dialog class="p-dialog p-dialog-lg" id="dlgComEd">
   <form id="formCom" method="dialog" novalidate>
     <h2 id="ceTitulo">Novo comunicado</h2>
+    <label class="f-field" id="ceModeloBox" style="margin-bottom:10px"><span>Modelo</span><select id="ceModelo" aria-label="Começar de um modelo"></select></label>
     <div class="f-grid">
       <label class="f-field f-span"><span>Título</span><input type="text" id="ceNome" maxlength="140" required></label>
       <label class="f-field"><span>Categoria</span><input type="text" id="ceCategoria" list="ceCategorias" maxlength="40" placeholder="Ex.: RH, Operação, Comercial"><datalist id="ceCategorias"></datalist></label>
       <label class="f-field"><span>Para quem</span>
-        <select id="cePublico"><option value="todos">Toda a empresa</option><option value="unidades">Só algumas unidades</option></select>
+        <select id="cePublico"><option value="todos">Toda a empresa</option><option value="selecao">Escolher unidades, departamentos, perfis ou pessoas</option></select>
       </label>
-      <div class="f-span" id="ceUnidadesBox" hidden>
-        <div class="row-btns" style="margin:0 0 6px"><button type="button" class="lnk-btn" id="ceTodas">Marcar todas</button><button type="button" class="lnk-btn" id="ceNenhuma">Desmarcar</button></div>
-        <div id="ceUnidades" class="chk-grid"></div>
-        <p class="muted small" style="margin:6px 0 0">Recebem as pessoas ligadas às unidades marcadas. Quem for ligado depois entra com "Atualizar destinatários".</p>
+      <div class="f-span ce-publico" id="ceUnidadesBox" hidden>
+        <div class="row-btns" style="margin:0 0 6px"><button type="button" class="lnk-btn" id="ceTodas">Todas as unidades</button><button type="button" class="lnk-btn" id="ceNenhuma">Desmarcar tudo</button></div>
+        <details open><summary>Unidades</summary><div id="ceUnidades" class="chk-grid"></div></details>
+        <details><summary>Departamentos (integrantes)</summary><div id="ceDeps" class="chk-grid"></div></details>
+        <details><summary>Perfis de acesso</summary><div id="cePerfis" class="chk-grid"></div></details>
+        <details><summary>Pessoas</summary><div id="cePessoas" class="chk-grid"></div></details>
+        <p class="muted small" style="margin:6px 0 0">Recebe quem estiver em qualquer um dos grupos marcados. Quem entrar depois num grupo é incluído com "Atualizar destinatários".</p>
       </div>
       <label class="f-field f-span"><span>Texto</span><textarea id="ceTexto" rows="8" maxlength="10000"></textarea></label>
       <div class="f-field f-span">
@@ -869,11 +887,17 @@
       </div>
       <label class="f-check f-span"><input type="checkbox" id="ceLeitura" checked> Pedir confirmação de leitura ("Li e estou ciente")</label>
       <label class="f-check f-span"><input type="checkbox" id="ceFixado"> Fixar no topo da lista</label>
-      <label class="f-check f-span" id="ceEmailBox"><input type="checkbox" id="ceEmail" checked> Avisar por e-mail quem deve ler</label>
+      <label class="f-check f-span" id="ceEmailBox"><input type="checkbox" id="ceEmail" checked> Avisar por e-mail e no celular quem deve ler</label>
+      <div class="f-span ce-agenda" id="ceAgendaBox">
+        <label class="f-check"><input type="checkbox" id="ceAgendar"> Agendar a publicação</label>
+        <input type="datetime-local" id="ceQuando" aria-label="Data e hora da publicação" hidden>
+      </div>
     </div>
     <p class="msg" id="ceMsg" role="status" aria-live="polite"></p>
     <div class="row-btns dlg-btns">
+      <button type="button" class="lnk-btn" id="btnModeloCom">Salvar como modelo</button>
       <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="button" class="pill-btn btn-ghost" id="btnRascunhoCom">Salvar rascunho</button>
       <button type="submit" class="pill-btn btn-primary" id="btnPublicarCom">Publicar</button>
     </div>
   </form>
@@ -1324,6 +1348,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261207b"></script>
+<script type="module" src="/portal/portal.js?v=20261207c"></script>
 </body>
 </html>

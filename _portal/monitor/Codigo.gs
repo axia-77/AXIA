@@ -524,6 +524,7 @@ function notificarAcao_(b) {
 
 /** Gatilho de 15 em 15 minutos: avisa prazos perto de vencer e vencidos (uma vez por prazo). */
 function verificarPrazos() {
+  try { publicarAgendados_(); } catch (e) { Logger.log('Agendados: ' + e); }
   var hora = Number(Utilities.formatDate(new Date(), MON.fuso, 'H'));
   if (hora < MAIL.janelaInicio || hora >= MAIL.janelaFim) return;
   var agora = Date.now();
@@ -610,6 +611,28 @@ function enviarAviso_(para, empresaId, chamadoId, c, empresaNome, titulo, linha,
  * Comunicado publicado (Etapa 5): e-mail para quem deve ler. Só o master da empresa ou a Axia dispara,
  * e cada comunicado só é avisado uma vez (o portal marca avisadoEm depois).
  */
+/**
+ * Etapa P2: publica os comunicados agendados cuja hora chegou e, se pedido, avisa por e-mail e no celular.
+ * Roda no gatilho de 15 em 15 minutos (verificarPrazos), em qualquer horário.
+ */
+function publicarAgendados_() {
+  var agora = Date.now();
+  fsList_('empresas').forEach(function (emp) {
+    var lista = fsQuery_('empresas/' + emp._id, {
+      from: [{ collectionId: 'comunicados' }],
+      where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'agendado' } } }
+    });
+    lista.forEach(function (c) {
+      if (!c.publicarEm || new Date(c.publicarEm).getTime() > agora) return;
+      fsSet_('empresas/' + emp._id + '/comunicados/' + c._id, { status: 'publicado', publicadoEm: new Date(c.publicarEm), atualizadoEm: new Date() }, true);
+      if (c.avisar !== false) {
+        var autor = (c.autor && c.autor.email) || '';
+        avisarComunicado_({ email: autor, nome: (c.autor && c.autor.nome) || autor, papel: 'admin', empresaId: emp._id }, { empresaId: emp._id, comunicadoId: c._id });
+      }
+    });
+  });
+}
+
 function avisarComunicado_(u, b) {
   var empresaId = String(b.empresaId || '').replace(/[^a-z0-9_-]/gi, '');
   var comId = String(b.comunicadoId || '').replace(/[^a-z0-9_-]/gi, '');

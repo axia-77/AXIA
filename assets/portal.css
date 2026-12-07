@@ -738,3 +738,23 @@ body.side-compacta .p-side-logo > svg{height:34px!important}
 .dp-membros td:first-child{text-align:left}
 .aval-rot{margin-left:8px}
 .ch-mais{border:0!important;padding:0!important;background:none!important;box-shadow:none!important}
+
+/* ===== Etapa P2: comunicados completos ===== */
+.co-cal{padding:14px}
+.cal-topo{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.cal-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dsem{font-size:11px;color:var(--mu);text-align:center;text-transform:uppercase}
+.cal-dia{position:relative;border:1px solid var(--bd);background:transparent;border-radius:8px;padding:8px 0;font:600 13px Inter,system-ui,sans-serif;color:var(--mu);cursor:default}
+.cal-dia.tem{color:var(--hd);background:var(--alt);cursor:pointer}
+.cal-dia.on{outline:2px solid var(--ac,#2BC4C4)}
+.cal-q{position:absolute;top:2px;right:4px;font-size:10px;color:var(--ac,#2BC4C4)}
+#btnCoCal.on{background:var(--alt)}
+.co-modelo{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.co-pct{display:inline-flex;align-items:center;gap:6px;min-width:90px}
+.co-pct span{display:inline-block;height:6px;border-radius:3px;background:var(--ac,#2BC4C4);max-width:60px}
+.ce-publico details{border:1px solid var(--bd);border-radius:10px;padding:6px 10px;margin:6px 0}
+.ce-publico summary{cursor:pointer;font-weight:600;font-size:13px}
+.ce-agenda{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ce-agenda input[type=datetime-local][hidden]{display:none}
+#dlgComEd .dlg-btns{flex-wrap:wrap}
+#btnModeloCom{margin-right:auto}

@@ -248,9 +248,10 @@ service cloud.firestore {
               && (isMaster()
                   || (resource.data.status == 'publicado'
                       && (resource.data.publico == 'todos' || myEmail() in resource.data.destinatarios))));
+        // Etapa P2: rascunho e agendado (só a gestão vê; o robô publica o agendado) e público por seleção.
         allow create, update: if (isAdmin() || gestorCom(empresaId, 'comunicados'))
-          && request.resource.data.status in ['publicado', 'arquivado']
-          && request.resource.data.publico in ['todos', 'unidades'];
+          && request.resource.data.status in ['publicado', 'arquivado', 'rascunho', 'agendado']
+          && request.resource.data.publico in ['todos', 'unidades', 'selecao'];
         allow delete: if false;
 
         // Confirmação de leitura: o documento tem o e-mail de quem leu; cada um grava só a própria, uma vez.
@@ -268,6 +269,11 @@ service cloud.firestore {
                 || myEmail() in comPublicado(empresaId, comId).destinatarios);
           allow update, delete: if false;
         }
+      }
+
+      // Modelos de comunicado (Etapa P2): só a gestão.
+      match /comunicadosModelos/{modeloId} {
+        allow read, write: if isAdmin() || gestorCom(empresaId, 'comunicados');
       }
 
       // ---------- Checklist (Etapa 6) ----------
