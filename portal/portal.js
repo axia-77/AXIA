@@ -142,7 +142,7 @@ const CATALOGO = [
   { id: "nchaves", ordem: 4, nome: "NChaves", descricao: "Clientes, processos e documentos", cor: "#7FD1C9", plataforma: "Apps Script", icone: "M4 4h12l4 4v12H4zM8 12h8M8 16h6", url: "https://script.google.com/macros/s/AKfycbxDOHyT2j_vfmlkDrc7denX0DkxFPAIyOJJnvjXkqtI-qea2PfnaNEnk-TK1WX0uXuXdA/exec" },
   { id: "koa", ordem: 5, nome: "KOA Validade", descricao: "Controle de validade", cor: "#9FE3D8", plataforma: "Apps Script", icone: "M7 2h10v20H7zM11 18h2", url: "https://script.google.com/macros/s/AKfycbyb4q6M0MBgpabMvALUJeomrTe62-LFy9ALS_fXC-fQmPx_dRZXiMHQetp-aImwfqVT/exec" },
   { id: "harpia", ordem: 6, nome: "HARPIA", descricao: "Precificação e inteligência de mercado", cor: "#D4AF37", plataforma: "Apps Script", icone: "M3 3v18h18M7 15l4-4 3 3 6-6", url: "https://script.google.com/macros/s/AKfycbxsFJ8VousWk8_k4x-d0HOKwajNen1LPba42D3YecZwLoTiU-VtwQbOIfTdtTorvYacNw/exec" },
-  { id: "rh-valpemec", ordem: 7, nome: "RH Valpemec", descricao: "Gestão de RH", cor: "#F0A868", plataforma: "Apps Script", icone: "M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0", url: "https://script.google.com/macros/s/AKfycbxKjAnquxI_MnYFSatBhc5armSANd_FyIYXkPvbXMr1MgjLHuqRLdOldnYESuROASIn/exec" },
+  { id: "rh-valpemec", ordem: 7, nome: "STRIX", descricao: "Gestão de RH", cor: "#F0A868", plataforma: "Apps Script", icone: "M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0", url: "https://script.google.com/macros/s/AKfycbxKjAnquxI_MnYFSatBhc5armSANd_FyIYXkPvbXMr1MgjLHuqRLdOldnYESuROASIn/exec" },
   { id: "catalogo-mecar", ordem: 8, nome: "Catálogo MECAR", descricao: "Catálogo de produtos", cor: "#C9D6E2", plataforma: "Apps Script", icone: "M4 6h16M4 12h16M4 18h10", url: "https://script.google.com/macros/s/AKfycbwt_VABTwvwXX4qLnb7Ccte3onC43dt9BQZzZ_Gv6r2j2dM6yZ35TZ2IFKOaUEFVgfsfQ/exec" },
   { id: "drive-analyzer", ordem: 9, nome: "Drive Enterprise Analyzer", descricao: "Análise do Google Drive", cor: "#A9BCCD", plataforma: "Apps Script", icone: "M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4", url: "https://script.google.com/macros/s/AKfycbyErhCbi5fIwwth3H_uIbq16HEaiKHlCyVqDYrTBFrJWLTmDJhGhCygGgCdfplD8t3P/exec" },
   { id: "tantto-qr", ordem: 10, nome: "Tantto QR", descricao: "Etiquetas QR multilíngue", cor: "#F3B27A", plataforma: "cPanel", icone: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z", url: "https://qr.tanttoautomotive.com/" }
@@ -472,8 +472,12 @@ $("formNovaSenha").addEventListener("submit", async (e) => {
 /* ============================================================
  * Navegação
  * ============================================================ */
+// APIS no celular (ajustes de 07/12): qualquer acesso pelo celular fica só com Chamados, Checklist e Tarefas (e Minha conta).
+const NO_CELULAR = ["chamados", "checklist", "tarefas", "conta"];
+const noCelular = () => ehCelular || window.matchMedia("(max-width: 760px)").matches; // aparelho de celular ou tela estreita
 function podeVer(p) {
   if (MODO === "apis" && !PAGINAS_APIS.includes(p)) return false;
+  if (MODO === "apis" && noCelular() && !NO_CELULAR.includes(p)) return false;
   if (MODO !== "apis" && !PAGINAS_PORTAL.includes(p)) return false;
   if (p === "suporte" || p === "avisos") return true; // todo usuário ativo fala com a Axia
   if (p === "conta") return true;
@@ -521,6 +525,7 @@ function mostrarPagina() {
   const secao = SECAO_DE[p] || p;
   document.querySelectorAll(".p-page").forEach((s) => { s.hidden = s.getAttribute("data-page") !== secao; });
   document.querySelectorAll(".p-nav").forEach((a) => a.classList.toggle("on", a.getAttribute("data-nav") === p));
+  if (document.querySelector(".p-side-sep[data-ligado]")) prepararGruposMenu();
   $("pageTitle").textContent = TITULOS[p];
   $("pageSub").textContent = SUBTITULOS[p] || "";
   $("pageCrumb").textContent = ((estado.empresa && estado.empresa.nome) || "Portal") + " / " + TITULOS[p];
@@ -760,6 +765,7 @@ function entrarNoPortal() {
     const grupo = (sep.getAttribute("data-grupo") || "").split(",");
     sep.hidden = !grupo.some((g) => { const a = document.querySelector('.p-nav[data-nav="' + g + '"]'); return a && !a.hidden; });
   });
+  prepararGruposMenu();
   prepararAlertas();
 
 
@@ -779,17 +785,55 @@ function entrarNoPortal() {
   registrarAcesso("login");
 }
 
+/* ---------- menu lateral: grupos que abrem e fecham (ajustes de 07/12) ---------- */
+function prepararGruposMenu() {
+  let fechados = {};
+  try { fechados = JSON.parse(localStorage.getItem("axia-menu-fechados") || "{}"); } catch (e) {}
+  document.querySelectorAll(".p-side-sep").forEach((sep) => {
+    const chave = sep.textContent.trim();
+    const itens = (sep.getAttribute("data-grupo") || "").split(",").map((g) => document.querySelector('.p-nav[data-nav="' + g + '"]')).filter(Boolean);
+    const aplicar = (fechado) => {
+      sep.classList.toggle("fechado", fechado);
+      sep.setAttribute("aria-expanded", fechado ? "false" : "true");
+      // A página aberta nunca some do menu.
+      itens.forEach((a) => a.classList.toggle("recolhido", fechado && !a.classList.contains("on")));
+    };
+    if (!sep.dataset.ligado) {
+      sep.dataset.ligado = "1";
+      sep.setAttribute("role", "button");
+      sep.setAttribute("tabindex", "0");
+      sep.setAttribute("title", "Mostrar ou ocultar " + chave);
+      const alternar = () => {
+        const f = !sep.classList.contains("fechado");
+        fechados[chave] = f;
+        try { localStorage.setItem("axia-menu-fechados", JSON.stringify(fechados)); } catch (e) {}
+        aplicar(f);
+      };
+      sep.addEventListener("click", alternar);
+      sep.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alternar(); } });
+    }
+    aplicar(!!fechados[chave]);
+  });
+}
+
 /* ============================================================
  * Dados: catálogo, status e métricas
  * ============================================================ */
+// Ordem do menu de sistemas (ajustes de 07/12): APIS, HARPIA, SEFAZ, STRIX e os demais sempre em ordem alfabética.
+const ORDEM_FIXA = ["apis", "harpia", "monitor-sefaz", "rh-valpemec"];
+const NOMES_NOVOS = { "rh-valpemec": "STRIX" }; // o antigo "RH Valpemec" passa a se chamar STRIX
 function ordenar(lista) {
-  return lista.sort((a, b) => (a.ordem || 99) - (b.ordem || 99) || String(a.nome).localeCompare(String(b.nome)));
+  lista.forEach((s) => { if (NOMES_NOVOS[s.id] && s.nome !== NOMES_NOVOS[s.id]) { s.nomeAntigo = s.nome; s.nome = NOMES_NOVOS[s.id]; } });
+  const pos = (s) => { const i = ORDEM_FIXA.indexOf(s.id); return i === -1 ? 99 : i; };
+  return lista.sort((a, b) => pos(a) - pos(b) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
 }
 
 async function iniciarDados() {
   if (estado.admin) {
     unsubs.push(onSnapshot(collection(db, "sistemas"), (snap) => {
       estado.sistemas = ordenar(snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((s) => s.ativo !== false));
+      // O administrador grava o nome novo no catálogo uma vez (STRIX).
+      estado.sistemas.filter((s) => s.nomeAntigo).forEach((s) => { updateDoc(doc(db, "sistemas", s.id), { nome: s.nome }).catch(() => {}); delete s.nomeAntigo; });
       renderTudo();
     }, () => renderTudo()));
     unsubs.push(onSnapshot(collection(db, "status"), (snap) => {
