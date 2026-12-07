@@ -179,3 +179,10 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - `comunicadosModelos/{id}`: { nome, titulo, texto, categoria } (só gestão).
 - Robô v15: `publicarAgendados_()` roda dentro de `verificarPrazos` (gatilho de 15 min), publica e avisa.
 - Publicado: regras (commit f3eeb38), robô v15, site.
+
+## Etapa P3 — checklist completo (validada em 07/12/2026)
+- `checklistAgenda/{id}`: { modeloId, modeloNome, unidadeId, unidadeNome, responsavel, frequencia (diaria|semanal|quinzenal|mensal), inicio, ativo, ultimaEm, ultimaNota, ultimaAplicacaoId, alertaCiclo }.
+- Vence em (ultimaEm ou inicio) + período. Concluir uma aplicação atualiza as agendas do mesmo checklist e unidade.
+- Abas novas: Painel (ranking, evolução mensal, não conformidades frequentes, CSV de ações) e Agenda (gestão).
+- Robô v16: `avisarAgendaChecklist_()` no gatilho de 15 min (7h–20h), uma vez por vencimento.
+- Publicado: regras (commit 601f87d), robô v16, site.
