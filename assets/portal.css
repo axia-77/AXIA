@@ -811,3 +811,33 @@ body.side-compacta .p-side-logo > svg{height:34px!important}
 .pj-fase-nova input,#pdMarcoForm input{padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--hd);font:14px Inter,system-ui,sans-serif}
 .pj-fase-nova .pill-btn,#btnPdTime{padding:9px 16px;font-size:14px;width:auto;align-self:flex-start}
 .pj-fase-atual{border-color:var(--ac,#2BC4C4);box-shadow:inset 0 3px 0 var(--ac,#2BC4C4)}
+
+/* ===== Etapa P6: unidades, analytics e pesquisas ===== */
+.an-ufs{display:flex;flex-wrap:wrap;gap:8px}
+.an-uf{display:flex;flex-direction:column;align-items:center;min-width:80px;padding:8px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--alt);font-size:12px}
+.an-uf b{font-size:20px;color:var(--hd)}
+.an-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.an-grupo{grid-column:1/-1;margin:10px 0 0;font-size:13px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.an-uni{display:flex;flex-direction:column;gap:8px}
+.an-info{grid-template-columns:1fr}
+.rp-perguntas{display:flex;flex-direction:column;gap:16px;margin:10px 0}
+.rp-perg{display:flex;flex-direction:column;gap:8px}
+.rp-escala{display:flex;flex-wrap:wrap;gap:6px}
+.rp-op{position:relative;cursor:pointer}
+.rp-op input{position:absolute;opacity:0;pointer-events:none}
+.rp-op span{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;padding:0 8px;border:1px solid var(--bd);border-radius:10px;font-weight:700;color:var(--hd);background:var(--card)}
+.rp-op input:checked+span{background:var(--ac,#2BC4C4);border-color:var(--ac,#2BC4C4);color:#0A1C2E}
+.rp-op input:focus-visible+span{outline:2px solid var(--ac,#2BC4C4);outline-offset:2px}
+.rp-humor .rp-op{display:flex;flex-direction:column;align-items:center;gap:2px}
+.rp-humor .rp-op span{font-size:26px;min-width:52px;height:52px}
+.rp-humor small{font-size:11px;color:var(--mu)}
+.rp-legenda{display:flex;justify-content:space-between;max-width:520px}
+.pq-perg{grid-template-columns:auto 1fr}
+.pq-perg input[type=text]{flex:1 1 220px}
+.pq-result{display:flex;flex-direction:column;gap:12px}
+.pq-barras{display:flex;flex-direction:column;gap:6px}
+.pq-barra{display:grid;grid-template-columns:minmax(80px,200px) 1fr 40px;gap:8px;align-items:center;font-size:13px}
+.pq-trilho{height:10px;background:var(--alt);border-radius:5px;overflow:hidden}
+.pq-trilho span{display:block;height:100%;background:var(--ac,#2BC4C4);border-radius:5px}
+.pq-textos{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13px;max-height:260px;overflow:auto}
+#anBusca[hidden]{display:none}

@@ -307,6 +307,34 @@ service cloud.firestore {
         allow write: if isAdmin() || gestorCom(empresaId, 'projetos') || gestorCom(empresaId, 'implantacao');
       }
 
+      // ---------- Pesquisas (Etapa P6): NPS, clima e enquetes ----------
+      // A gestão cria e vê os resultados. Os demais veem as ativas que são para eles e respondem uma vez:
+      // "respondentes/{e-mail}" marca quem respondeu e a resposta só entra junto com essa marca (mesma gravação).
+      match /pesquisas/{pesqId} {
+        allow read: if isAdmin() || gestorCom(empresaId, 'pesquisas')
+          || (naEmpresaCom(empresaId, 'pesquisas') && resource.data.status == 'ativa'
+              && (resource.data.publico == 'todos' || myEmail() in resource.data.destinatarios));
+        allow write: if isAdmin() || gestorCom(empresaId, 'pesquisas');
+        match /respondentes/{email} {
+          allow read: if isAdmin() || gestorCom(empresaId, 'pesquisas') || (isActive() && email == myEmail());
+          allow create: if naEmpresaCom(empresaId, 'pesquisas') && email == myEmail()
+            && get(/databases/$(database)/documents/empresas/$(empresaId)/pesquisas/$(pesqId)).data.status == 'ativa'
+            && (get(/databases/$(database)/documents/empresas/$(empresaId)/pesquisas/$(pesqId)).data.publico == 'todos'
+                || myEmail() in get(/databases/$(database)/documents/empresas/$(empresaId)/pesquisas/$(pesqId)).data.destinatarios);
+          allow update, delete: if false;
+        }
+        match /respostas/{respId} {
+          allow read: if isAdmin() || gestorCom(empresaId, 'pesquisas');
+          allow create: if naEmpresaCom(empresaId, 'pesquisas')
+            && !exists(/databases/$(database)/documents/empresas/$(empresaId)/pesquisas/$(pesqId)/respondentes/$(myEmail()))
+            && existsAfter(/databases/$(database)/documents/empresas/$(empresaId)/pesquisas/$(pesqId)/respondentes/$(myEmail()))
+            && (get(/databases/$(database)/documents/empresas/$(empresaId)/pesquisas/$(pesqId)).data.anonima == true
+                ? !('email' in request.resource.data)
+                : request.resource.data.get('email', '') == myEmail());
+          allow update, delete: if false;
+        }
+      }
+
       // Modelos de comunicado (Etapa P2): só a gestão.
       match /comunicadosModelos/{modeloId} {
         allow read, write: if isAdmin() || gestorCom(empresaId, 'comunicados');

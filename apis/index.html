@@ -28,7 +28,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261207f">
+<link rel="stylesheet" href="/assets/portal.css?v=20261207g">
 </head>
 <body class="portal">
 
@@ -110,10 +110,12 @@
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
     <a href="#comunicados" class="p-nav" data-nav="comunicados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8.5a4 4 0 010 7M18.5 6a7.5 7.5 0 010 12"/></svg><span class="nav-t" data-curto="Avisos">Comunicados</span><span class="nav-cnt" id="cntComunicados" hidden></span></a>
     <a href="#checklist" class="p-nav" data-nav="checklist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/></svg><span class="nav-t" data-curto="Checklist">Checklist</span><span class="nav-cnt" id="ckCntAcoes" hidden></span></a>
-    <span class="p-side-sep" data-grupo="tarefas,projetos,implantacao">PROCESSOS</span>
+    <span class="p-side-sep" data-grupo="tarefas,projetos,implantacao,analytics,pesquisas">PROCESSOS</span>
     <a href="#tarefas" class="p-nav" data-nav="tarefas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span class="nav-t" data-curto="Tarefas">Tarefas</span><span class="nav-cnt" id="cntTarefas" hidden></span></a>
     <a href="#projetos" class="p-nav" data-nav="projetos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/><path d="M8 14h8"/></svg><span class="nav-t" data-curto="Projetos">Projetos</span></a>
     <a href="#implantacao" class="p-nav" data-nav="implantacao"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M10 21v-6h4v6"/></svg><span class="nav-t" data-curto="Implantação">Implantação de unidades</span></a>
+    <a href="#analytics" class="p-nav" data-nav="analytics"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="nav-t" data-curto="Unidades">Unidades e analytics</span></a>
+    <a href="#pesquisas" class="p-nav" data-nav="pesquisas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-6M22 20H2"/></svg><span class="nav-t" data-curto="Pesquisas">Pesquisas</span><span class="nav-cnt" id="cntPesquisas" hidden></span></a>
     <span class="p-side-sep" data-grupo="inventario,ordens,termos,almoxarifado,servicos">GESTÃO DE TI</span>
     <a href="#inventario" class="p-nav" data-nav="inventario"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="nav-t" data-curto="Ativos">Inventário</span></a>
     <a href="#ordens" class="p-nav" data-nav="ordens"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span class="nav-t" data-curto="OS">Ordens de serviço</span></a>
@@ -479,6 +481,32 @@
       <div class="ck-conteudo" id="prConteudo"></div>
     </section>
 
+    <!-- ===== Unidades e analytics (Etapa P6) ===== -->
+    <section class="p-page" data-page="analytics" aria-label="Unidades e analytics" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs" id="anAbas" role="tablist" aria-label="Unidades e analytics">
+          <button type="button" role="tab" class="cfg-tab on" data-aba="unidades">Unidades</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="painel" data-gestor hidden>Analytics</button>
+        </div>
+        <input type="search" id="anBusca" placeholder="Buscar unidade" aria-label="Buscar unidade">
+      </div>
+      <p class="msg" id="anMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="anConteudo"></div>
+    </section>
+
+    <!-- ===== Pesquisas (Etapa P6) ===== -->
+    <section class="p-page" data-page="pesquisas" aria-label="Pesquisas" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs" id="peAbas" role="tablist" aria-label="Pesquisas">
+          <button type="button" role="tab" class="cfg-tab on" data-aba="responder">Para responder</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="gerenciar" data-gestor hidden>Gerenciar e resultados</button>
+        </div>
+        <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovaPesq" hidden>+ Nova pesquisa</button>
+      </div>
+      <p class="msg" id="peMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="peConteudo"></div>
+    </section>
+
     <!-- ===== Checklist (Etapa 6) ===== -->
     <section class="p-page" data-page="checklist" aria-label="Checklist" hidden>
       <div class="ch-bar">
@@ -756,6 +784,12 @@
       <label class="f-field"><span>Cidade</span><input type="text" id="unCidade" maxlength="80"></label>
       <label class="f-field"><span>UF</span><input type="text" id="unUf" maxlength="2" style="text-transform:uppercase"></label>
       <label class="f-field f-span"><span>E-mail da unidade</span><input type="email" id="unEmail" maxlength="120"></label>
+      <label class="f-field f-span"><span>Endereço</span><input type="text" id="unEndereco" maxlength="200" placeholder="Rua, número, bairro"></label>
+      <label class="f-field"><span>CEP</span><input type="text" id="unCep" maxlength="9" inputmode="numeric"></label>
+      <label class="f-field"><span>Inauguração</span><input type="date" id="unInauguracao"></label>
+      <label class="f-field"><span>Responsável (gerente)</span><input type="text" id="unResponsavel" maxlength="80"></label>
+      <label class="f-field"><span>Horário de funcionamento</span><input type="text" id="unHorario" maxlength="120" placeholder="Seg a sex 8h–18h; sáb 8h–12h"></label>
+      <label class="f-field f-span"><span>Observações</span><textarea id="unObs" rows="2" maxlength="1000"></textarea></label>
     </div>
     <p class="msg" id="dlgUnidadeMsg" role="status" aria-live="polite"></p>
     <div class="row-btns dlg-btns">
@@ -786,6 +820,46 @@
       <button type="submit" class="pill-btn btn-primary" id="btnSalvarPerfil">Salvar</button>
     </div>
   </form>
+</dialog>
+
+<!-- ===== Diálogos: pesquisas (Etapa P6) ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgPesquisa">
+  <form id="formPesquisa" method="dialog" novalidate>
+    <h2 id="pqTitulo">Nova pesquisa</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Tipo</span><select id="pqTipo"><option value="nps">NPS</option><option value="clima">Clima da equipe</option><option value="enquete">Enquete</option></select></label>
+      <label class="f-field"><span>Situação</span><select id="pqStatus"><option value="ativa">Ativa</option><option value="rascunho">Rascunho</option><option value="encerrada">Encerrada</option></select></label>
+      <label class="f-field f-span"><span>Título</span><input type="text" id="pqNome" maxlength="140" required></label>
+      <label class="f-field f-span"><span>Descrição</span><input type="text" id="pqDesc" maxlength="300"></label>
+      <label class="f-field"><span>Início</span><input type="date" id="pqInicio"></label>
+      <label class="f-field"><span>Fim</span><input type="date" id="pqFim"></label>
+      <label class="f-field"><span>Para quem</span><select id="pqPublico"><option value="todos">Toda a empresa</option><option value="selecao">Unidades ou perfis escolhidos</option></select></label>
+      <div class="f-field"><span>Opções</span><label class="f-check"><input type="checkbox" id="pqObrig"> Obrigatória (abre sozinha ao entrar)</label><label class="f-check"><input type="checkbox" id="pqAnon" checked> Anônima</label></div>
+      <div class="f-span ce-publico" id="pqPublicoBox" hidden>
+        <details open><summary>Unidades</summary><div id="pqUnidades" class="chk-grid"></div></details>
+        <details><summary>Perfis de acesso</summary><div id="pqPerfis" class="chk-grid"></div></details>
+      </div>
+      <div class="f-field f-span"><span>Perguntas</span><div id="pqPerguntas" class="dp-cats"></div><button type="button" class="lnk-btn" id="btnPqPergunta" style="align-self:flex-start">+ Pergunta</button></div>
+    </div>
+    <p class="msg" id="pqMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns"><button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button><button type="submit" class="pill-btn btn-primary" id="btnSalvarPesq">Salvar</button></div>
+  </form>
+</dialog>
+<dialog class="p-dialog p-dialog-lg" id="dlgResponder">
+  <form id="formResponder" method="dialog" novalidate>
+    <h2 id="rpTitulo"></h2>
+    <p class="muted" id="rpDesc"></p>
+    <label class="f-field" id="rpUnidadeBox" hidden><span>Respondendo pela unidade</span><select id="rpUnidade"></select></label>
+    <div id="rpPerguntas" class="rp-perguntas"></div>
+    <p class="msg" id="rpMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns"><button type="button" class="pill-btn btn-ghost" id="rpFechar" data-close>Depois</button><button type="submit" class="pill-btn btn-primary" id="btnEnviarResp">Enviar</button></div>
+  </form>
+</dialog>
+<dialog class="p-dialog p-dialog-xl" id="dlgResultado">
+  <div class="ch-det">
+    <div class="ch-det-head"><div><h2 id="prsTitulo"></h2><span class="muted small" id="prsSub"></span></div><button type="button" class="pill-btn btn-ghost" data-close>Fechar</button></div>
+    <div id="prsCorpo" class="pq-result"></div>
+  </div>
 </dialog>
 
 <!-- ===== Diálogo: tarefa (Etapa P4) ===== -->
@@ -1476,6 +1550,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261207f"></script>
+<script type="module" src="/portal/portal.js?v=20261207g"></script>
 </body>
 </html>
