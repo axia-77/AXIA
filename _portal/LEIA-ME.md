@@ -233,3 +233,14 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Liberação por usuário em `usuarios/{email}.terceiros` [ids] (diálogo do usuário em Configurações); master e Axia veem todos. Regras: get por id liberado, list só gestão, gravação master com Configurações ou Axia.
 - Lista de TI da Valpemec (8 acessos) carregada em `valpemec-autopecas` em 07/12. CARCARA (celulares e dispositivos móveis) entrou no catálogo como "em breve".
 - Publicado: regras (commit bef3393) e site. Backup: `backup-terceiros`.
+
+## LYNX L1 + painel NOC + Tatu (publicados em 07/12/2026, aguardando validação)
+- APIS > GESTÃO DE TI > LYNX (primeiro do grupo; o resto em ordem alfabética). Tela `portal/lynx.js`.
+  - Painel no formato do Monitoramento do SigaTI: filtros, 01 disponibilidade (anel + totais), 02 lojas × categorias, cartões por loja, 03 problemas, 04 eventos, 05 alvos (latência dos últimos testes e barras dos 30 dias), 06 sondas; detalhe do alvo.
+  - Alvos programáveis no APIS (PING/TCP/HTTP, categoria, loja dona, sonda que testa, criticidade, horário, limite de latência); "Importar alvos do SigaTI" e "Importar do inventário" (ativos com IP).
+  - Firestore: `empresas/{e}/lynx/config` (planilhaId só a Axia), `lynx/estado` (um documento: alvos + sondas), `lynxAlvos/{id}`, `lynxEventos/{id}`.
+- Robô (Axia Monitor): `lynxSincronizar()` no gatilho de 5 min. APIS -> aba DB_Monitor_Alvos (quando `alvosVersao` muda); planilha (DB_Monitor_Status/Sondas/Eventos) -> `lynx/estado` (só quando muda ou a cada 15 min) e `lynxEventos`. Precisa do escopo de planilhas (`autorizarLynx`, já autorizado).
+  - v19 ponte; v20/v21 diagnóstico de login; v22 economia de leituras; v23 histórico (latência `lh`, 30 dias `h30`, ciclo da sonda, loja dona).
+- Valpemec Autopeças ligada à planilha BD_SIGATI_MASTER (1CPbmw1u9SgmGQJaS1zPQdBQvyMDNpC6DBqDJ4PAw8WA). Importação dos alvos agendada para 08/12 05h40 (cota).
+- TATU (`tatu/`): sonda nova em PowerShell (Windows Server 2012+, PS 3, .NET 4.5). Fala com o SigaTI_Coletor (protocolo sonda_config/sonda_resultados, token sgt_ com loja). Instalar-Tatu.ps1 (token cifrado DPAPI, tarefa "Axia Tatu" a cada 2 min como SYSTEM), Desinstalar-Tatu.ps1, LEIA-ME.txt. Instalado pelo cliente no servidor da Valpemec em 07/12 (loja "Valpemec São José"); a sonda antiga (TDV92) estava parada havia ~10 dias.
+- Incidente de cota (07/12): ~100 mil leituras em 24 h (limite gratuito 50 mil). Causa principal: o robô listava todas as presenças a cada 5 min. v22: presenças só dos últimos 3 min, limpeza 1x/hora, sistemas e empresas 30 min em cache.
