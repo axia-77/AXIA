@@ -900,3 +900,33 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .ac-acoes{gap:8px;margin-top:auto}
 .ac-btn{height:36px;padding:0 14px;font-size:13px}
 .ac-div-titulo{margin:6px 0 0;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+/* LYNX — monitoramento (ajustes 07/12) */
+.lx-ok{background:#0B3B3A;color:#7FE3D3}
+.lx-deg{background:#3D3314;color:#F0D27A}
+.lx-down{background:#3D1416;color:#FF9C9F}
+.lx-ver,.lx-sem{background:var(--alt);color:var(--mu)}
+.lx-off{background:var(--alt);color:var(--mu);opacity:.75}
+[data-theme="light"] .lx-ok{background:#DFF6F3;color:#0B6E5E}
+[data-theme="light"] .lx-deg{background:#FFF4D6;color:#7A5B00}
+[data-theme="light"] .lx-down{background:#FDE7E8;color:#A1161C}
+.lx-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.lx-kpi{border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--bd)}
+.lx-kpi b{font:700 26px 'Space Grotesk',sans-serif}
+.lx-kpi span{font-size:12.5px;opacity:.85}
+.lx-atual{margin:-4px 0 0}
+.lx-lista{display:flex;flex-direction:column;gap:6px}
+.lx-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:transparent;color:var(--hd);font:inherit;cursor:pointer}
+.lx-item:hover{border-color:var(--ac)}
+.lx-item-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.lx-item-d{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.lx-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.lx-dot.lx-ok{background:#2BC4A0}.lx-dot.lx-deg{background:#E5B53A}.lx-dot.lx-down{background:#E5484D}.lx-dot.lx-sem,.lx-dot.lx-ver,.lx-dot.lx-off{background:#8A97A5}
+.lx-grade th,.lx-grade td{white-space:nowrap;text-align:center}
+.lx-grade th[scope=row]{text-align:left}
+.lx-cel{font-weight:700;font-size:12.5px;cursor:pointer;border-radius:6px}
+.lx-cel.vazio{cursor:default}
+.lx-estado-alvo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 12px}
+.lx-up{flex-basis:100%}
+.lx-dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:10px 0;font-size:13.5px}
+.lx-dl dt{color:var(--mu)}
+.lx-dl dd{margin:0;color:var(--hd)}

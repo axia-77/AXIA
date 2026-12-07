@@ -78,6 +78,8 @@ function verificarTudo() {
     transforms.push({ fieldPath: 'picoOnline.' + h, maximum: { integerValue: String(usuariosOnline.length) } });
     fsCommit_('metricas/' + s._id + '_' + dia, { sistemaId: s._id, dia: dia }, transforms);
   });
+  // LYNX (07/12): no mesmo gatilho de 5 minutos, sincroniza alvos, estado e eventos das sondas.
+  try { lynxSincronizar(); } catch (e) { Logger.log('LYNX: ' + e); }
 }
 
 /** Acessa a URL e decide se o sistema está no ar. */
@@ -118,6 +120,7 @@ function doPost(e) {
     if (b.acao === 'segredo') return json_(segredoAcao_(b));
     if (b.acao === 'contato') return json_(contatoAcao_(b));
     if (b.acao === 'suporte') return json_(suporteAcao_(b));
+    if (b.acao === 'lynx') return json_(lynxAcao_(b));
     var chave = PropertiesService.getScriptProperties().getProperty('CHAVE_TELEMETRIA');
     if (!chave || b.k !== chave) return json_({ ok: false, erro: 'chave' });
     var sistemaId = String(b.s || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 60);
@@ -1173,7 +1176,7 @@ function modulosDoUsuario_(u) {
   var lista;
   if (u.modulos && u.modulos.length) lista = u.modulos;
   else if (u.papel === 'master') lista = SEG.padrao.concat(['inventario', 'senhas', 'configuracoes']).concat(TI_EXTRA)
-    .concat(['tarefas', 'projetos', 'implantacao', 'analytics', 'pesquisas', 'disco', 'universidade', 'social', 'expansao', 'compras', 'marketing', 'lgpd', 'links', 'lynx', 'colaboradores']);
+    .concat(['tarefas', 'projetos', 'implantacao', 'analytics', 'pesquisas', 'disco', 'universidade', 'social', 'expansao', 'compras', 'marketing', 'lgpd', 'links', 'lynx', 'colaboradores', 'carcara']);
   else {
     var p = u.perfilId ? fsGet_('empresas/' + u.empresaId + '/perfis/' + u.perfilId) : null;
     lista = p && Array.isArray(p.modulos) ? p.modulos : SEG.padrao;
@@ -2192,3 +2195,213 @@ function suporteAcao_(b) {
 
 
 })(this);
+
+/* ===================================================================
+ * LYNX — monitoramento (ajustes 07/12/2026), etapa L1
+ * As sondas das lojas continuam falando com o SigaTI_Coletor, que grava na planilha do SigaTI
+ * (abas DB_Monitor_*). O robô faz a ponte com o APIS:
+ *   - alvos cadastrados no APIS (empresas/{e}/lynxAlvos) -> aba DB_Monitor_Alvos (que as sondas leem);
+ *   - aba DB_Monitor_Status + DB_Monitor_Sondas -> empresas/{e}/lynx/estado (um documento, só quando muda
+ *     ou a cada 15 min);
+ *   - novas linhas de DB_Monitor_Eventos -> empresas/{e}/lynxEventos.
+ * Configuração: empresas/{e}/lynx/config { planilhaId (só a Axia), alvosVersao (muda a cada edição no APIS),
+ *   alvosSincVersao, ultimaLinhaEvento, sincEm, erro }.
+ * =================================================================== */
+var LYNX = {
+  abaAlvos: 'DB_Monitor_Alvos', abaStatus: 'DB_Monitor_Status', abaEventos: 'DB_Monitor_Eventos', abaSondas: 'DB_Monitor_Sondas',
+  sondaOfflineMin: 7, batidaMin: 15, eventosPorVez: 200,
+  cabAlvos: ['ID_ALVO', 'NOME', 'CATEGORIA', 'LOJA', 'SONDA_LOJA', 'HOST', 'METODO', 'PORTA', 'CRITICIDADE', 'HORARIO',
+    'LIMITE_LATENCIA_MS', 'ATIVO', 'ORIGEM', 'REFERENCIA', 'OBSERVACOES', 'CRIADO_EM', 'ATUALIZADO_EM', 'ATUALIZADO_POR']
+};
+
+/** Rode uma vez no editor depois de publicar a versão com o LYNX: autoriza o robô a abrir a planilha do SigaTI. */
+function autorizarLynx() {
+  var empresas = fsList_('empresas');
+  var feitos = 0;
+  empresas.forEach(function (emp) {
+    var cfg = fsGet_('empresas/' + emp._id + '/lynx/config');
+    if (!cfg || !cfg.planilhaId) return;
+    var ss = SpreadsheetApp.openById(cfg.planilhaId);
+    Logger.log(emp._id + ': planilha "' + ss.getName() + '" ok');
+    feitos++;
+  });
+  if (!feitos) Logger.log('Nenhuma empresa com planilha configurada ainda (Axia: LYNX > Configuração no APIS). A autorização já vale.');
+}
+
+function lynxSincronizar() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return;
+  try {
+    fsList_('empresas').forEach(function (emp) {
+      var caminho = 'empresas/' + emp._id + '/lynx/config';
+      var cfg = fsGet_(caminho);
+      if (!cfg || !cfg.planilhaId) return;
+      try {
+        lynxSincEmpresa_(emp._id, cfg);
+      } catch (e) {
+        Logger.log('LYNX ' + emp._id + ': ' + e);
+        fsSet_(caminho, { erro: String(e.message || e).slice(0, 300), erroEm: new Date() }, true);
+      }
+    });
+  } finally { lock.releaseLock(); }
+}
+
+function lynxLerAba_(ss, nome) {
+  var aba = ss.getSheetByName(nome);
+  if (!aba || aba.getLastRow() < 2) return { aba: aba, cab: aba ? lynxCab_(aba) : [], linhas: [] };
+  var v = aba.getDataRange().getValues();
+  var cab = v[0].map(function (c) { return String(c || '').trim(); });
+  return { aba: aba, cab: cab, linhas: v.slice(1).map(function (l) { var o = {}; cab.forEach(function (c, i) { o[c] = l[i]; }); return o; }) };
+}
+function lynxCab_(aba) {
+  return aba.getLastColumn() ? aba.getRange(1, 1, 1, aba.getLastColumn()).getValues()[0].map(function (c) { return String(c || '').trim(); }) : [];
+}
+function lynxData_(v) {
+  var d = v instanceof Date ? v : (v ? new Date(v) : null);
+  return d && !isNaN(d.getTime()) ? d : null;
+}
+
+function lynxSincEmpresa_(empresaId, cfg) {
+  var base = 'empresas/' + empresaId;
+  var ss = SpreadsheetApp.openById(cfg.planilhaId);
+  var agora = new Date();
+  var mudou = {};
+
+  // 1) Alvos do APIS -> planilha (só quando alguém editou no APIS)
+  if (cfg.alvosVersao && cfg.alvosVersao !== cfg.alvosSincVersao) {
+    lynxEscreverAlvos_(ss, fsList_(base + '/lynxAlvos'));
+    mudou.alvosSincVersao = cfg.alvosVersao;
+    mudou.alvosSincEm = agora;
+  }
+
+  // 2) Estado atual
+  // Alvos ativos lidos da própria planilha (espelho do APIS): não gasta leituras do Firestore a cada 5 min.
+  var nomes = {};
+  lynxLerAba_(ss, LYNX.abaAlvos).linhas.forEach(function (a) {
+    var id = String(a.ID_ALVO || '').trim();
+    if (id) nomes[id] = { ativo: String(a.ATIVO || 'Sim').toLowerCase().indexOf('n') !== 0 };
+  });
+  var st = lynxLerAba_(ss, LYNX.abaStatus).linhas;
+  var alvos = {};
+  st.forEach(function (r) {
+    var id = String(r.ID_ALVO || '').trim();
+    if (!id || !nomes[id] || nomes[id].ativo === false) return;
+    var hist = {};
+    try { hist = JSON.parse(r.HIST_DIAS_JSON || '{}'); } catch (e) { hist = {}; }
+    var dias = Object.keys(hist).sort().reverse();
+    var soma = function (n) {
+      var ok = Number(r.DIA_OK) || 0, tot = Number(r.DIA_TOTAL) || 0;
+      dias.slice(0, n - 1).forEach(function (d) { ok += Number(hist[d][0]) || 0; tot += Number(hist[d][1]) || 0; });
+      return tot ? Math.round(ok / tot * 1000) / 10 : null;
+    };
+    var desde = lynxData_(r.DESDE), ult = lynxData_(r.ULTIMA_VERIFICACAO);
+    alvos[id] = {
+      e: String(r.ESTADO || 'SEM_DADOS'), desde: desde ? desde.toISOString() : '', ult: ult ? ult.toISOString() : '',
+      lat: r.LATENCIA_MS === '' ? null : Number(r.LATENCIA_MS), perda: Number(r.PERDA_PCT) || 0, det: String(r.DETALHE || '').slice(0, 120),
+      up1: Number(r.DIA_TOTAL) ? Math.round((Number(r.DIA_OK) || 0) / Number(r.DIA_TOTAL) * 1000) / 10 : null, up7: soma(7), up30: soma(30)
+    };
+    // Sem leitura recente = sem dados (sonda parada)
+    if (ult && (agora - ult) > LYNX.sondaOfflineMin * 60000 * 2 && alvos[id].e !== 'FORA_HORARIO') alvos[id].e = 'SEM_DADOS';
+  });
+  var sondas = lynxLerAba_(ss, LYNX.abaSondas).linhas.filter(function (s) { return s.SONDA_ID; }).map(function (s) {
+    var ult = lynxData_(s.ULTIMO_CONTATO);
+    var min = ult ? Math.round((agora - ult) / 60000) : null;
+    return { id: String(s.SONDA_ID), loja: String(s.LOJA || ''), host: String(s.HOSTNAME || ''), ip: String(s.IP_LOCAL || ''),
+      versao: String(s.VERSAO || ''), ult: ult ? ult.toISOString() : '', alvos: Number(s.ALVOS) || 0, fora: Number(s.FORA) || 0,
+      online: min !== null && min <= LYNX.sondaOfflineMin };
+  });
+  // Grava só se mudou algo que importa (estado, sondas on/off) ou a cada 15 min.
+  var assinatura = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify({
+    a: Object.keys(alvos).sort().map(function (k) { return k + alvos[k].e; }),
+    s: sondas.map(function (s) { return s.id + s.online + s.fora; })
+  })));
+  var ultimaGrav = lynxData_(cfg.estadoEm);
+  if (assinatura !== cfg.estadoAssinatura || !ultimaGrav || (agora - ultimaGrav) > LYNX.batidaMin * 60000) {
+    fsSet_(base + '/lynx/estado', { atualizadoEm: agora, alvos: alvos, sondas: sondas }, false);
+    mudou.estadoAssinatura = assinatura;
+    mudou.estadoEm = agora;
+  }
+
+  // 3) Eventos novos
+  var abaEv = ss.getSheetByName(LYNX.abaEventos);
+  if (abaEv) {
+    var ultimaLinha = abaEv.getLastRow();
+    var desdeLinha = Number(cfg.ultimaLinhaEvento);
+    if (!desdeLinha || desdeLinha > ultimaLinha) desdeLinha = Math.max(1, ultimaLinha - 50); // primeira vez: traz os 50 últimos
+    if (ultimaLinha > desdeLinha) {
+      var ate = Math.min(ultimaLinha, desdeLinha + LYNX.eventosPorVez);
+      var cab = lynxCab_(abaEv);
+      abaEv.getRange(desdeLinha + 1, 1, ate - desdeLinha, cab.length).getValues().forEach(function (l, i) {
+        var o = {}; cab.forEach(function (c, j) { o[c] = l[j]; });
+        var q = lynxData_(o.DATA_HORA);
+        if (!q || !o.ID_ALVO) return;
+        fsSet_(base + '/lynxEventos/ev' + (desdeLinha + 1 + i), {
+          quando: q, alvoId: String(o.ID_ALVO), nome: String(o.NOME || ''), categoria: String(o.CATEGORIA || ''), loja: String(o.LOJA || ''),
+          criticidade: String(o.CRITICIDADE || 'MEDIA'), de: String(o.DE || ''), para: String(o.PARA || ''), detalhe: String(o.DETALHE || '').slice(0, 200),
+          duracaoMin: o.DURACAO_MIN === '' ? null : Number(o.DURACAO_MIN)
+        }, false);
+      });
+      mudou.ultimaLinhaEvento = ate;
+    }
+  }
+  mudou.sincEm = agora;
+  mudou.erro = '';
+  fsSet_(base + '/lynx/config', mudou, true);
+}
+
+/** Reescreve a aba de alvos com o cadastro do APIS (a sonda lê dali). */
+function lynxEscreverAlvos_(ss, lista) {
+  var aba = ss.getSheetByName(LYNX.abaAlvos) || ss.insertSheet(LYNX.abaAlvos);
+  var agora = new Date();
+  var linhas = lista.filter(function (a) { return a.host; }).map(function (a) {
+    return [a._id, a.nome || '', a.categoria || 'OUTRO', a.loja || '', a.loja || '', a.host, a.metodo || 'PING',
+      a.metodo === 'TCP' ? (Number(a.porta) || '') : '', a.criticidade || 'MEDIA', a.horario || '24x7', Number(a.limiteMs) || '',
+      a.ativo === false ? 'Não' : 'Sim', 'APIS', a.referencia || '', a.obs || '', a.criadoEm || '', agora, a.atualizadoPor || ''];
+  });
+  aba.clearContents();
+  aba.getRange(1, 1, 1, LYNX.cabAlvos.length).setValues([LYNX.cabAlvos]);
+  if (linhas.length) aba.getRange(2, 1, linhas.length, LYNX.cabAlvos.length).setValues(linhas);
+  SpreadsheetApp.flush();
+}
+
+/** APIS -> robô: { acao: 'lynx', op: 'importar' | 'sincronizar', empresaId, idToken }. Só a gestão. */
+function lynxAcao_(b) {
+  var u = verificarUsuario_(String(b.idToken || ''));
+  if (!u) return { ok: false, erro: 'Faça login de novo.' };
+  var empresaId = String(b.empresaId || '').replace(/[^a-z0-9_-]/gi, '');
+  var gestor = u.papel === 'admin' || (u.papel === 'master' && u.empresaId === empresaId && modulosDoUsuario_(u).indexOf('lynx') !== -1);
+  if (!gestor) return { ok: false, erro: 'Só a gestão do LYNX faz isso.' };
+  var caminho = 'empresas/' + empresaId + '/lynx/config';
+  var cfg = fsGet_(caminho);
+  if (!cfg || !cfg.planilhaId) return { ok: false, erro: 'A Axia ainda não ligou a planilha das sondas desta empresa.' };
+  if (b.op === 'sincronizar') {
+    lynxSincEmpresa_(empresaId, cfg);
+    return { ok: true };
+  }
+  if (b.op === 'importar') {
+    var ss = SpreadsheetApp.openById(cfg.planilhaId);
+    var linhas = lynxLerAba_(ss, LYNX.abaAlvos).linhas;
+    var n = 0;
+    linhas.forEach(function (a) {
+      var id = String(a.ID_ALVO || '').trim().replace(/[^A-Za-z0-9_-]/g, '-');
+      if (!id || !String(a.HOST || '').trim()) return;
+      var metodo = String(a.METODO || 'PING').toUpperCase();
+      fsSet_('empresas/' + empresaId + '/lynxAlvos/' + id, {
+        nome: String(a.NOME || id).slice(0, 80), categoria: String(a.CATEGORIA || 'OUTRO').toUpperCase(),
+        loja: String(a.SONDA_LOJA || a.LOJA || ''), host: String(a.HOST).trim(), metodo: ['PING', 'TCP', 'HTTP'].indexOf(metodo) === -1 ? 'PING' : metodo,
+        porta: Number(a.PORTA) || null, criticidade: String(a.CRITICIDADE || 'MEDIA').toUpperCase(), horario: String(a.HORARIO || '24x7').toUpperCase() === 'COMERCIAL' ? 'COMERCIAL' : '24x7',
+        limiteMs: Number(a.LIMITE_LATENCIA_MS) || null, ativo: String(a.ATIVO || 'Sim').toLowerCase().indexOf('n') !== 0,
+        referencia: String(a.REFERENCIA || ''), obs: String(a.OBSERVACOES || ''), origem: 'sigati',
+        atualizadoEm: new Date(), atualizadoPor: u.email
+      }, true);
+      n++;
+    });
+    // A planilha já tem esses alvos: marca como sincronizado para não reescrever à toa.
+    var v = 'imp-' + Date.now();
+    fsSet_(caminho, { alvosVersao: v, alvosSincVersao: v, importadoEm: new Date(), importadoPor: u.email }, true);
+    lynxSincEmpresa_(empresaId, fsGet_(caminho));
+    return { ok: true, importados: n };
+  }
+  return { ok: false, erro: 'Operação inválida.' };
+}
+

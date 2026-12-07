@@ -464,6 +464,28 @@ service cloud.firestore {
           && request.resource.data.get('atualizadoPor', '') == myEmail();
         allow delete: if isAdmin() || (isMaster() && myEmpresa() == empresaId && 'configuracoes' in expandir(meusModulos()));
       }
+      // LYNX (monitoramento, L1). Estado, eventos e campos de sincronização: só o robô grava.
+      match /lynx/{docId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'lynx');
+        // config: a Axia liga a planilha; quem edita alvos só marca a nova versão (o robô leva para as sondas).
+        allow create, update: if docId == 'config' && (isAdmin()
+          || (naEmpresaCom(empresaId, 'lynx')
+              && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['alvosVersao', 'alvosVersaoPor'])));
+        allow delete: if false;
+      }
+      match /lynxAlvos/{alvoId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'lynx');
+        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'lynx'))
+          && request.resource.data.get('nome', '') is string && request.resource.data.get('nome', '').size() > 0
+          && request.resource.data.get('host', '') is string && request.resource.data.get('host', '').size() > 0
+          && request.resource.data.get('metodo', '') in ['PING', 'TCP', 'HTTP']
+          && request.resource.data.get('atualizadoPor', '') == myEmail();
+        allow delete: if isAdmin() || gestorCom(empresaId, 'lynx');
+      }
+      match /lynxEventos/{evId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'lynx');
+        allow write: if false;
+      }
       // Avisos guardados pelo robô até a pessoa ficar disponível (só o robô mexe).
       match /avisosRetidos/{avId} {
         allow read, write: if false;
