@@ -194,3 +194,8 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Master sem lista individual passa a ter todos os módulos do catálogo (telas, regras e robô).
 - Robô v17: evento `tarefa` avisa o responsável (e-mail e celular).
 - Publicado: regras (commit afc8ce8), robô v17, site.
+
+## Etapa P5 — implantação de unidades (validada em 07/12/2026)
+- Página `#implantacao` (módulo `implantacao`) usa a tela de projetos com `tipo: "implantacao"`; a unidade vai para "implantacao" ao criar e para "ativa" ao concluir (só gestão grava unidades).
+- Checkpoints: tarefa com `checkpoint: true`; projeto com `faseAtual`; só avança de fase (e só conclui) sem checkpoint pendente. Vale também para projetos.
+- Publicado só o site (commit 20ed50e).
