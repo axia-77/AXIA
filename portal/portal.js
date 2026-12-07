@@ -29,7 +29,7 @@ import { criarPesquisas } from "./pesquisas.js?v=20261207g";
 import { criarAnalytics } from "./analytics.js?v=20261207g";
 import { criarColaboradores } from "./colaboradores.js?v=20261207a";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
-import { criarLynx } from "./lynx.js?v=20261207b";
+import { criarLynx } from "./lynx.js?v=20261207c";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
@@ -656,7 +656,7 @@ const analytics = criarAnalytics({
 });
 const lynx = criarLynx({
   db, estado, el, $, setMsg, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
-  fs: { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch }
+  fs: { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch }
 });
 const terceiros = criarTerceiros({
   db, estado, el, $, setMsg,

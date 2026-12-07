@@ -13,14 +13,16 @@ Requisitos
 - Windows Server 2012 / 2012 R2 ou mais novo (ou Windows 8.1/10/11).
 - PowerShell 3.0+ e .NET Framework 4.5+ (o Server 2012 já vem com os dois).
 - Saída para a internet em HTTPS (porta 443) para script.google.com e script.googleusercontent.com.
+- Uma conta no APIS com o módulo LYNX (a gestão gera o token).
 - Máquina ligada 24 h (de preferência o servidor).
 
 Antes de instalar: o token da loja
 ----------------------------------
-1. Abra o SigaTI > Agentes > Tokens.
-2. Gere um token novo com a LOJA preenchida (ex.: "Valpemec São José").
-   O nome da loja é o que aparece no APIS > LYNX como "loja da sonda".
-3. Copie o token (começa com sgt_). Ele aparece uma vez só.
+1. No APIS, abra LYNX > Configuração > Sondas Tatu (gestão).
+2. Informe a loja onde a sonda vai ficar (ex.: "Loja Centro") e clique em Gerar token.
+   O nome da loja é o mesmo do campo "Testado a partir da sonda de" nos alvos.
+3. Copie o token (começa com lnx_). Ele aparece uma vez só. A tela já mostra o comando pronto.
+   (Na Valpemec, que ainda usa o SigaTI, vale também o token sgt_ do SigaTI > Agentes > Tokens.)
 
 Instalação (uns 2 minutos)
 --------------------------
@@ -29,7 +31,7 @@ Instalação (uns 2 minutos)
 3. Rode:
 
    cd C:\Instalar\Tatu
-   powershell -ExecutionPolicy Bypass -File .\Instalar-Tatu.ps1 -Token "COLE_AQUI_O_TOKEN"
+   powershell -ExecutionPolicy Bypass -File .\Instalar-Tatu.ps1 -Token "lnx_COLE_AQUI"
 
 4. O instalador copia tudo para C:\ProgramData\Tatu, guarda o token cifrado (só esta máquina lê),
    cria a tarefa agendada "Axia Tatu" (a cada 2 min, conta SYSTEM) e faz uma rodada de teste.
@@ -46,8 +48,7 @@ Onde ver o que está acontecendo
 
 Problemas comuns
 ----------------
-- "Token inválido ou revogado": gere outro token no SigaTI e rode o instalador de novo.
-- "O token não tem unidade (loja)": o token foi gerado sem loja. Gere outro com a loja.
+- "Token inválido ou revogado": gere outro token no APIS (LYNX > Configuração) e rode o instalador de novo.
 - Erro de conexão/TLS: confirme a saída HTTPS para script.google.com (firewall/proxy).
 - Nenhum alvo: cadastre os alvos da loja no APIS > LYNX > Alvos (campo "Loja (sonda que testa)"
   igual ao nome da loja do token). A lista chega à sonda em até 5 minutos.

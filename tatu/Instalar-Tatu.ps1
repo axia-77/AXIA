@@ -3,17 +3,18 @@
   -------------------------------------------------------------------------------------------
   Rode no servidor ou PC da loja, em um PowerShell aberto como Administrador:
 
-    powershell -ExecutionPolicy Bypass -File .\Instalar-Tatu.ps1 -Token "sgt_..."
+    powershell -ExecutionPolicy Bypass -File .\Instalar-Tatu.ps1 -Token "lnx_..."
 
-  - Endpoint (opcional): endereço do SigaTI_Coletor; já vem preenchido com o da Axia.
-  - Token: token da loja (SigaTI > Agentes > Tokens, com a loja preenchida). Ele fica guardado cifrado
+  - Token: token da loja, gerado no APIS > LYNX > Configuração > Sondas Tatu (começa com lnx_).
+    Na Valpemec, que ainda usa o SigaTI, o token sgt_ (SigaTI > Agentes > Tokens) também funciona.
+  - Endpoint (opcional): o endereço certo é escolhido pelo tipo de token. O token fica guardado cifrado
     nesta máquina (DPAPI do Windows); só esta máquina consegue ler.
   O instalador copia o Tatu para C:\ProgramData\Tatu, cria a tarefa "Axia Tatu" (a cada 2 minutos, conta SYSTEM)
   e faz uma primeira rodada de teste.
   Para trocar o token ou o endereço, rode de novo. Para remover: Desinstalar-Tatu.ps1.
 #>
 param(
-  [string]$Endpoint = 'https://script.google.com/macros/s/AKfycbyxJsTBHBrbN69I_vA6SyKbUUJFX72kZ_FDs4QiJqZVvRnDQNgeWlR0E5dhLHC0cl5PUA/exec',
+  [string]$Endpoint = '',
   [Parameter(Mandatory = $true)][string]$Token,
   [string]$Pasta = "$env:ProgramData\Tatu"
 )
@@ -32,8 +33,12 @@ if (-not $admin) { throw 'Abra o PowerShell como Administrador (botão direito >
 if ($PSVersionTable.PSVersion.Major -lt 3) { throw 'É preciso o PowerShell 3.0 ou mais novo (Windows Server 2012 já vem com ele).' }
 $net = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full' -ErrorAction SilentlyContinue).Release
 if (-not $net -or $net -lt 378389) { throw 'É preciso o .NET Framework 4.5 ou mais novo (para TLS 1.2).' }
+# Endereço padrão: tokens lnx_ (APIS) vão para o coletor da Axia; tokens sgt_ (SigaTI da Valpemec) para o SigaTI_Coletor.
+if (-not $Endpoint) {
+  $Endpoint = if ($Token.StartsWith('lnx_')) { 'https://script.google.com/macros/s/AKfycbwe4xOd4-lwBvHRjylPP_2syLPLq0-lF_Mmpoqr6NjwKUtHT25EBPFFo2YN7-Ox3nE8/exec' } else { 'https://script.google.com/macros/s/AKfycbyxJsTBHBrbN69I_vA6SyKbUUJFX72kZ_FDs4QiJqZVvRnDQNgeWlR0E5dhLHC0cl5PUA/exec' }
+}
 if ($Endpoint -notmatch '^https://script\.google\.com/macros/s/[A-Za-z0-9_\-]+/exec$') { throw 'Endpoint inválido. Use o endereço do SigaTI_Coletor que termina em /exec.' }
-if ($Token -notmatch '^sgt_[A-Za-z0-9_\-]{20,100}$') { throw 'Token inválido. Ele começa com sgt_ (SigaTI > Agentes > Tokens).' }
+if ($Token -notmatch '^(sgt|lnx)_[A-Za-z0-9_\-]{20,100}$') { throw 'Token inválido. Gere no APIS > LYNX > Configuração (começa com lnx_) ou, na Valpemec, no SigaTI (sgt_).' }
 
 # 2) Pasta e arquivos
 Passo "Copiando para $Pasta"

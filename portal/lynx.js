@@ -90,7 +90,7 @@ export function validarAlvo(d) {
  * ============================================================ */
 export function criarLynx(ctx) {
   const { db, fs, estado, el, $, setMsg, baixarCsv, roboUrl } = ctx;
-  const { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch } = fs;
+  const { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch } = fs;
   const st = {
     iniciado: false, empresaId: "", empresas: [], aba: "painel", unsubs: [], cadastro: [], estado: null, config: null, eventos: [],
     filtro: { loja: "", cat: "", busca: "", estado: "" }, ed: null, det: null, relogio: null
@@ -128,7 +128,7 @@ export function criarLynx(ctx) {
     st.relogio = setInterval(() => { if (!$("lxConteudo").closest(".p-page").hidden) render(); else clearInterval(st.relogio); }, 60000);
   }
   function sair() {
-    st.unsubs.forEach((u) => u()); st.unsubs = []; st.iniciado = false;
+    st.unsubs.forEach((u) => u()); st.unsubs = []; st.iniciado = false; st.tokenGerado = null;
     st.cadastro = []; st.estado = null; st.config = null; st.eventos = [];
     clearInterval(st.relogio);
   }
@@ -160,8 +160,19 @@ export function criarLynx(ctx) {
     const foco = document.activeElement && document.activeElement.id === "lxBusca";
     box.textContent = "";
     if (!ligado() && st.aba !== "config") {
-      box.appendChild(el("div", { class: "p-card" }, [el("h2", { text: "LYNX ainda não ligado" }),
-        el("p", { class: "muted", text: estado.admin ? "Abra a aba Configuração e informe a planilha do SigaTI que as sondas desta empresa usam." : "A Axia vai ligar as sondas da sua empresa. Assim que estiver pronto, o painel aparece aqui." })]));
+      const cardA = el("div", { class: "p-card" }, [el("h2", { text: "LYNX ainda não ativado" }),
+        el("p", { class: "muted", text: gestor() ? "Ative o LYNX para cadastrar os alvos e instalar as sondas Tatu nas lojas. A Axia cria a base de monitoramento da sua empresa (sem custo)." : "A gestão da sua empresa ainda não ativou o monitoramento." })]);
+      if (gestor()) {
+        const at = el("button", { type: "button", class: "pill-btn btn-primary", text: "Ativar o LYNX" });
+        at.addEventListener("click", async () => {
+          at.disabled = true; setMsg($("lxMsg"), "Ativando (cerca de 10 segundos)...");
+          try { await robo({ op: "preparar" }); setMsg($("lxMsg"), "LYNX ativado. Cadastre os alvos (aba Alvos) e gere o token do Tatu (aba Configuração)."); }
+          catch (err) { setMsg($("lxMsg"), "Não foi possível ativar: " + err.message, true); at.disabled = false; }
+        });
+        cardA.appendChild(el("div", { class: "row-btns" }, [at]));
+        if (estado.admin) cardA.appendChild(el("p", { class: "muted small", text: "Axia: se o cliente já usa o SigaTI, ligue a planilha dele na aba Configuração em vez de ativar." }));
+      }
+      box.appendChild(cardA);
       return;
     }
     if (st.aba === "painel") renderPainel(box);
@@ -632,6 +643,86 @@ export function criarLynx(ctx) {
     box.appendChild(tabelaEventos(st.eventos));
   }
 
+  /* ---------- Sondas Tatu: tokens (gestão) ---------- */
+  const TATU_ZIP = "/tatu/Tatu-sonda-Axia.zip";
+  async function gerarToken(loja, descricao) {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const token = "lnx_" + btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const hashBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    const hash = [...new Uint8Array(hashBuf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    await setDoc(doc(db, "lynxTokens", hash), { empresaId: st.empresaId, loja, descricao: descricao || "", prefixo: token.slice(0, 10), ativo: true, criadoEm: serverTimestamp(), criadoPor: estado.email });
+    return token;
+  }
+  async function cardTokens(box) {
+    const card = el("section", { class: "p-card" }, [el("h2", { text: "Sondas Tatu" }),
+      el("p", { class: "muted small", text: "Para instalar o Tatu num servidor ou PC sempre ligado de cada loja: gere o token da loja, baixe o Tatu e rode o comando no PowerShell (como administrador). O token aparece uma vez só." })]);
+    const loja = el("input", { type: "text", list: "lxLojasTok", maxlength: "80", placeholder: "Loja onde a sonda vai ficar", "aria-label": "Loja" });
+    const dl = el("datalist", { id: "lxLojasTok" }, lojas().map((l) => el("option", { value: l })));
+    const desc = el("input", { type: "text", maxlength: "80", placeholder: "Descrição (ex.: servidor da matriz)", "aria-label": "Descrição" });
+    const gerar = el("button", { type: "button", class: "pill-btn btn-primary", text: "Gerar token" });
+    const baixar = el("a", { class: "pill-btn btn-ghost", href: TATU_ZIP, download: "", text: "Baixar o Tatu (.zip)" });
+    const saida = el("div", { class: "lx-token-saida" });
+    gerar.addEventListener("click", async () => {
+      const lj = loja.value.trim();
+      if (!lj) return setMsg($("lxMsg"), "Informe a loja da sonda.", true);
+      gerar.disabled = true;
+      try {
+        const tk = await gerarToken(lj, desc.value.trim());
+        // Fica guardado só nesta tela (memória), para sobreviver às atualizações do painel; some ao sair do LYNX.
+        st.tokenGerado = { loja: lj, cmd: 'powershell -ExecutionPolicy Bypass -File .\\Instalar-Tatu.ps1 -Token "' + tk + '"' };
+        mostrarToken(saida);
+        loja.value = ""; desc.value = "";
+        listarTokens();
+      } catch (err) { setMsg($("lxMsg"), "Não foi possível gerar: " + (err.code || err.message), true); }
+      finally { gerar.disabled = false; }
+    });
+    mostrarToken(saida);
+    card.append(el("div", { class: "lx-token-form" }, [loja, dl, desc, gerar, baixar]), saida, el("div", { id: "lxTokens" }));
+    box.appendChild(card);
+    listarTokens();
+  }
+  function mostrarToken(saida) {
+    saida.textContent = "";
+    const g = st.tokenGerado;
+    if (!g) return;
+    const copiar = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Copiar comando" });
+    copiar.addEventListener("click", () => { navigator.clipboard.writeText(g.cmd).then(() => { copiar.textContent = "Copiado"; }).catch(() => {}); });
+    const fechar = el("button", { type: "button", class: "lnk-btn", text: "Já copiei, esconder" });
+    fechar.addEventListener("click", () => { st.tokenGerado = null; saida.textContent = ""; });
+    saida.append(el("p", { class: "small", text: "Token da loja " + g.loja + " gerado. Copie agora: ele não aparece de novo. No servidor, rode o comando na pasta do Tatu (PowerShell como administrador)." }),
+      el("pre", { class: "lx-token-cmd", text: g.cmd }), el("div", { class: "row-btns" }, [copiar, fechar]));
+  }
+  async function listarTokens() {
+    const alvo = $("lxTokens");
+    if (!alvo) return;
+    try {
+      const s = await getDocs(query(collection(db, "lynxTokens"), where("empresaId", "==", st.empresaId)));
+      const lista = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => (b.ativo === true) - (a.ativo === true) || String(a.loja).localeCompare(String(b.loja), "pt-BR"));
+      alvo.textContent = "";
+      if (!lista.length) { alvo.appendChild(el("p", { class: "muted small", text: "Nenhum token gerado ainda." })); return; }
+      const sondas = (st.estado && st.estado.sondas) || [];
+      const tb = el("tbody");
+      lista.forEach((t) => {
+        const s = sondas.find((x) => x.loja === t.loja);
+        const rev = el("button", { type: "button", class: "lnk-btn", text: "Revogar" });
+        rev.hidden = t.ativo !== true;
+        rev.addEventListener("click", async () => {
+          if (rev.dataset.c !== "1") { rev.dataset.c = "1"; rev.textContent = "Confirmar"; setTimeout(() => { rev.dataset.c = ""; rev.textContent = "Revogar"; }, 4000); return; }
+          try { await setDoc(doc(db, "lynxTokens", t.id), { ativo: false, revogadoEm: serverTimestamp(), revogadoPor: estado.email }, { merge: true }); listarTokens(); setMsg($("lxMsg"), "Token revogado. A sonda para de ser aceita em até 30 minutos."); }
+          catch (err) { setMsg($("lxMsg"), "Não foi possível revogar: " + (err.code || err.message), true); }
+        });
+        tb.appendChild(el("tr", { class: t.ativo === true ? "" : "off" }, [
+          el("td", {}, [el("b", { text: t.loja }), el("span", { class: "muted small", text: t.descricao || "" })]),
+          el("td", { class: "mono small", text: (t.prefixo || "") + "…" }),
+          el("td", {}, [el("span", { class: "badge " + (t.ativo !== true ? "lx-off" : s ? (s.online ? "lx-ok" : "lx-down") : "lx-sem"), text: t.ativo !== true ? "Revogado" : s ? (s.online ? "Sonda online" : "Sonda sem contato") : "Aguardando a sonda" })]),
+          el("td", { class: "small muted", text: t.criadoEm && t.criadoEm.toDate ? t.criadoEm.toDate().toLocaleDateString("pt-BR") + " · " + (t.criadoPor || "") : "" }),
+          el("td", {}, [rev])
+        ]));
+      });
+      alvo.appendChild(el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table" }, [el("thead", {}, [el("tr", {}, ["Loja", "Token", "Situação", "Gerado", ""].map((x) => el("th", { text: x })))]), tb])]));
+    } catch (err) { alvo.textContent = ""; alvo.appendChild(el("p", { class: "msg erro", text: "Não foi possível listar os tokens: " + (err.code || err.message) })); }
+  }
+
   /* ---------- Configuração (gestão) ---------- */
   function renderConfig(box) {
     const c = st.config || {};
@@ -666,6 +757,7 @@ export function criarLynx(ctx) {
     if (c.erro) card.appendChild(el("p", { class: "msg erro", text: "Último erro do robô: " + c.erro }));
     card.appendChild(el("div", { class: "row-btns" }, [sinc]));
     box.appendChild(card);
+    if (ligado()) cardTokens(box);
   }
 
   function ligarEventos() {

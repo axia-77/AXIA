@@ -139,6 +139,7 @@ function doPost(e) {
     if (b.acao === 'contato') return json_(contatoAcao_(b));
     if (b.acao === 'suporte') return json_(suporteAcao_(b));
     if (b.acao === 'lynx') return json_(lynxAcao_(b));
+    if (Number(b.schema) === 1 && (b.tipo === 'sonda_config' || b.tipo === 'sonda_resultados')) return json_(tatuReceber_(b));
     var chave = PropertiesService.getScriptProperties().getProperty('CHAVE_TELEMETRIA');
     if (!chave || b.k !== chave) return json_({ ok: false, erro: 'chave' });
     var sistemaId = String(b.s || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 60);
@@ -2414,7 +2415,13 @@ function lynxAcao_(b) {
   if (!gestor) return { ok: false, erro: 'Só a gestão do LYNX faz isso.' };
   var caminho = 'empresas/' + empresaId + '/lynx/config';
   var cfg = fsGet_(caminho);
-  if (!cfg || !cfg.planilhaId) return { ok: false, erro: 'A Axia ainda não ligou a planilha das sondas desta empresa.' };
+  // Cliente novo (sem SigaTI): cria a planilha de monitoramento da empresa no Drive da Axia.
+  if (b.op === 'preparar') {
+    if (cfg && cfg.planilhaId) return { ok: true, jaExistia: true };
+    tatuCriarPlanilha_(empresaId);
+    return { ok: true, criada: true };
+  }
+  if (!cfg || !cfg.planilhaId) return { ok: false, erro: 'O LYNX desta empresa ainda não foi ativado.' };
   if (b.op === 'sincronizar') {
     lynxSincEmpresa_(empresaId, cfg);
     return { ok: true };
@@ -2465,4 +2472,230 @@ function lynxPorqueLogin_(idToken) {
     if (perfil.ativo !== true) return 'perfil inativo';
     return 'ok?';
   } catch (e) { return 'erro ' + String(e.message || e).slice(0, 120); }
+}
+
+/* ===================================================================
+ * LYNX — coletor da Axia para as sondas Tatu de qualquer cliente (07/12/2026)
+ * A sonda manda (sem login Google) { schema: 1, tipo: 'sonda_config' | 'sonda_resultados', token: 'lnx_...', sondaId, ... }.
+ * Token: gerado no APIS (LYNX > Configuração); no Firestore só fica o hash: lynxTokens/{sha256} { empresaId, loja, ativo }.
+ * Os dados vão para a planilha de monitoramento da empresa (empresas/{e}/lynx/config.planilhaId), no mesmo formato
+ * do SigaTI_Coletor (abas DB_Monitor_*), e o lynxSincronizar leva para o APIS. Sem a planilha, o robô cria uma.
+ * Mesmas regras do coletor do SigaTI: DOWN depois de 2 falhas seguidas; DEGRADADO acima do limite de latência
+ * ou com perda >= 34%; horário COMERCIAL fora do horário = FORA_HORARIO (não conta no uptime).
+ * =================================================================== */
+var TATU = {
+  falhasParaDown: 2, latenciaPadrao: 300, histDias: 35, histLat: 30, intervaloSeg: 120, freqMinSeg: 50,
+  comercial: { 1: [7, 19], 2: [7, 19], 3: [7, 19], 4: [7, 19], 5: [7, 19], 6: [7, 13] },
+  cabStatus: ['ID_ALVO', 'ESTADO', 'DESDE', 'ULTIMA_VERIFICACAO', 'LATENCIA_MS', 'PERDA_PCT', 'FALHAS_SEGUIDAS', 'DETALHE', 'SONDA_ID', 'DIA', 'DIA_OK', 'DIA_TOTAL', 'HIST_DIAS_JSON', 'LAT_JSON'],
+  cabEventos: ['DATA_HORA', 'ID_ALVO', 'NOME', 'CATEGORIA', 'LOJA', 'CRITICIDADE', 'DE', 'PARA', 'DETALHE', 'DURACAO_MIN'],
+  cabSondas: ['SONDA_ID', 'LOJA', 'HOSTNAME', 'IP_LOCAL', 'VERSAO', 'ULTIMO_CONTATO', 'ALVOS', 'FORA', 'DURACAO_SEG', 'TOKEN_ID', 'PRIMEIRO_CONTATO']
+};
+
+function tatuHash_(texto) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texto, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function tatuNorm_(t) {
+  return String(t || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+}
+function tatuSanear_(v) {
+  if (v === null || v === undefined) return '';
+  if (v instanceof Date || typeof v === 'number') return v;
+  var t = String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').slice(0, 300);
+  return /^[=+\-@\t\r]/.test(t) ? "'" + t : t;
+}
+
+/** Valida o token (30 min em cache): devolve { empresaId, loja, id } ou null. */
+function tatuToken_(token) {
+  if (!/^lnx_[A-Za-z0-9_\-]{30,100}$/.test(token)) return null;
+  var h = tatuHash_(token);
+  var cache = CacheService.getScriptCache();
+  var c = cache.get('tok:' + h);
+  if (c) return c === '-' ? null : JSON.parse(c);
+  var d = fsGet_('lynxTokens/' + h);
+  var info = d && d.ativo !== false && d.empresaId && d.loja ? { empresaId: String(d.empresaId), loja: String(d.loja), id: h.slice(0, 12) } : null;
+  cache.put('tok:' + h, info ? JSON.stringify(info) : '-', 1800);
+  return info;
+}
+
+/** Planilha de monitoramento da empresa (cria se não houver). */
+function tatuPlanilha_(empresaId) {
+  var caminho = 'empresas/' + empresaId + '/lynx/config';
+  var cache = CacheService.getScriptCache();
+  var id = cache.get('lxss:' + empresaId);
+  if (!id) {
+    var cfg = fsGet_(caminho) || {};
+    id = cfg.planilhaId || '';
+    if (!id) id = tatuCriarPlanilha_(empresaId);
+    cache.put('lxss:' + empresaId, id, 21600);
+  }
+  return SpreadsheetApp.openById(id);
+}
+function tatuCriarPlanilha_(empresaId) {
+  var emp = fsGet_('empresas/' + empresaId) || {};
+  var ss = SpreadsheetApp.create('LYNX - ' + (emp.nome || empresaId) + ' (monitoramento)');
+  var pasta = subpasta_(pastaRaizAnexos_(), 'LYNX');
+  DriveApp.getFileById(ss.getId()).moveTo(pasta);
+  tatuAba_(ss, LYNX.abaAlvos, LYNX.cabAlvos);
+  tatuAba_(ss, LYNX.abaStatus, TATU.cabStatus);
+  tatuAba_(ss, LYNX.abaEventos, TATU.cabEventos);
+  tatuAba_(ss, LYNX.abaSondas, TATU.cabSondas);
+  var primeira = ss.getSheets()[0];
+  if (ss.getSheets().length > 4 && primeira.getLastRow() === 0) ss.deleteSheet(primeira);
+  var v = 'novo-' + Date.now();
+  fsSet_('empresas/' + empresaId + '/lynx/config', { planilhaId: ss.getId(), importadoEm: new Date(), importadoPor: 'robô (planilha criada)', alvosVersao: v, alvosSincVersao: '' }, true);
+  return ss.getId();
+}
+function tatuAba_(ss, nome, cab) {
+  var aba = ss.getSheetByName(nome) || ss.insertSheet(nome);
+  if (aba.getLastRow() === 0) aba.getRange(1, 1, 1, cab.length).setValues([cab]);
+  return aba;
+}
+
+function tatuAlvosDaLoja_(ss, loja) {
+  var cache = CacheService.getScriptCache();
+  var k = 'lxcfg:' + ss.getId().slice(0, 20) + ':' + tatuHash_(tatuNorm_(loja)).slice(0, 16);
+  var c = cache.get(k);
+  if (c) return JSON.parse(c);
+  var alvo = tatuNorm_(loja);
+  var lista = lynxLerAba_(ss, LYNX.abaAlvos).linhas.filter(function (a) {
+    var metodo = String(a.METODO || 'PING').toUpperCase();
+    if (!String(a.ID_ALVO || '').trim() || !String(a.HOST || '').trim()) return false;
+    if (String(a.ATIVO || 'Sim').toLowerCase().indexOf('n') === 0) return false;
+    if (['PING', 'TCP', 'HTTP'].indexOf(metodo) === -1) return false;
+    if (metodo === 'TCP' && !(Number(a.PORTA) > 0)) return false;
+    if (metodo === 'HTTP' && !/^https?:\/\//i.test(String(a.HOST))) return false;
+    return tatuNorm_(a.SONDA_LOJA || a.LOJA) === alvo;
+  });
+  var cfg = { versao: tatuHash_(JSON.stringify(lista.map(function (a) { return [a.ID_ALVO, a.HOST, a.METODO, a.PORTA, a.LIMITE_LATENCIA_MS, a.HORARIO]; }))).slice(0, 12), alvos: lista };
+  try { cache.put(k, JSON.stringify(cfg), 120); } catch (e) { }
+  return cfg;
+}
+
+function tatuDentroComercial_(d) {
+  var dia = Number(Utilities.formatDate(d, MON.fuso, 'u')) % 7;
+  var f = TATU.comercial[dia];
+  if (!f) return false;
+  var h = Number(Utilities.formatDate(d, MON.fuso, 'H')) + Number(Utilities.formatDate(d, MON.fuso, 'm')) / 60;
+  return h >= f[0] && h < f[1];
+}
+
+function tatuReceber_(b) {
+  var info = tatuToken_(String(b.token || ''));
+  if (!info) return { sucesso: false, erro: 'Token inválido ou revogado.' };
+  var sondaId = String(b.sondaId || '').toUpperCase();
+  if (!/^SD-[A-Z0-9\-]{8,64}$/.test(sondaId)) return { sucesso: false, erro: 'Sonda ID inválido.' };
+  var ss = tatuPlanilha_(info.empresaId);
+  var cfg = tatuAlvosDaLoja_(ss, info.loja);
+  if (b.tipo === 'sonda_config') {
+    return { sucesso: true, loja: info.loja, intervaloSeg: TATU.intervaloSeg, versao: cfg.versao,
+      alvos: cfg.alvos.map(function (a) {
+        var x = { id: String(a.ID_ALVO), n: String(a.NOME || '').slice(0, 60), h: String(a.HOST).trim(), m: String(a.METODO || 'PING').toUpperCase() };
+        if (x.m === 'TCP') x.p = Number(a.PORTA) || 0;
+        return x;
+      }) };
+  }
+  var cache = CacheService.getScriptCache();
+  if (cache.get('sfreq:' + sondaId)) return { sucesso: true, ignorado: true, motivo: 'Envio muito frequente.', versaoAlvos: cfg.versao };
+  cache.put('sfreq:' + sondaId, '1', TATU.freqMinSeg);
+  var r = tatuProcessar_(ss, sondaId, b, Array.isArray(b.resultados) ? b.resultados.slice(0, 3000) : [], cfg.alvos, info);
+  r.versaoAlvos = cfg.versao;
+  return r;
+}
+
+function tatuProcessar_(ss, sondaId, dados, resultados, alvosLista, info) {
+  var agora = new Date();
+  var alvos = {};
+  alvosLista.forEach(function (a) { alvos[String(a.ID_ALVO)] = a; });
+  var comercialAgora = tatuDentroComercial_(agora);
+  var diaHoje = Utilities.formatDate(agora, MON.fuso, 'yyyyMMdd');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    var abaStatus = tatuAba_(ss, LYNX.abaStatus, TATU.cabStatus);
+    var cab = lynxCab_(abaStatus);
+    var col = {};
+    cab.forEach(function (c, i) { col[c] = i; });
+    var ultima = abaStatus.getLastRow();
+    var linhas = ultima >= 2 ? abaStatus.getRange(2, 1, ultima - 1, cab.length).getValues() : [];
+    var indice = {};
+    linhas.forEach(function (l, i) { if (l[0]) indice[String(l[0])] = i; });
+    var eventos = [], fora = 0, aceitos = 0;
+    resultados.forEach(function (r) {
+      var id = String(r && r.id || '');
+      var alvo = alvos[id];
+      if (!alvo) return;
+      aceitos++;
+      var i = indice[id], linha;
+      if (i === undefined) {
+        linha = cab.map(function () { return ''; });
+        linha[col.ID_ALVO] = id; linha[col.ESTADO] = 'SEM_DADOS'; linha[col.FALHAS_SEGUIDAS] = 0;
+        linhas.push(linha); indice[id] = linhas.length - 1;
+      } else linha = linhas[i];
+      var anterior = String(linha[col.ESTADO] || 'SEM_DADOS');
+      var falhas = Number(linha[col.FALHAS_SEGUIDAS]) || 0;
+      var ok = r.ok === true;
+      var lat = r.lat === null || r.lat === undefined || isNaN(Number(r.lat)) ? null : Math.round(Number(r.lat));
+      var perda = Math.max(0, Math.min(100, Number(r.perda) || 0));
+      var limite = Number(alvo.LIMITE_LATENCIA_MS) || TATU.latenciaPadrao;
+      var comercial = String(alvo.HORARIO || '24x7').toUpperCase() === 'COMERCIAL';
+      var estado;
+      if (comercial && !comercialAgora) { estado = 'FORA_HORARIO'; falhas = 0; }
+      else if (ok) { falhas = 0; estado = (lat !== null && lat > limite) || perda >= 34 ? 'DEGRADADO' : 'OK'; }
+      else {
+        falhas++;
+        estado = falhas >= TATU.falhasParaDown ? 'DOWN' : (anterior === 'OK' || anterior === 'DEGRADADO' ? anterior : 'VERIFICANDO');
+      }
+      if (!ok && estado !== 'FORA_HORARIO') fora++;
+      if (String(linha[col.DIA]) !== diaHoje) {
+        var hist = {};
+        try { hist = JSON.parse(linha[col.HIST_DIAS_JSON] || '{}'); } catch (e1) { hist = {}; }
+        if (linha[col.DIA] && Number(linha[col.DIA_TOTAL]) > 0) hist[String(linha[col.DIA])] = [Number(linha[col.DIA_OK]) || 0, Number(linha[col.DIA_TOTAL]) || 0];
+        var dias = Object.keys(hist).sort();
+        while (dias.length > TATU.histDias) delete hist[dias.shift()];
+        linha[col.HIST_DIAS_JSON] = JSON.stringify(hist);
+        linha[col.DIA] = diaHoje; linha[col.DIA_OK] = 0; linha[col.DIA_TOTAL] = 0;
+      }
+      if (estado !== 'FORA_HORARIO') {
+        linha[col.DIA_TOTAL] = (Number(linha[col.DIA_TOTAL]) || 0) + 1;
+        if (ok) linha[col.DIA_OK] = (Number(linha[col.DIA_OK]) || 0) + 1;
+      }
+      var latHist = [];
+      try { latHist = JSON.parse(linha[col.LAT_JSON] || '[]'); } catch (e2) { latHist = []; }
+      latHist.push(ok ? (lat === null ? 0 : lat) : -1);
+      if (latHist.length > TATU.histLat) latHist = latHist.slice(-TATU.histLat);
+      var relevante = function (e) { return e === 'OK' || e === 'DEGRADADO' || e === 'DOWN'; };
+      if (estado !== anterior && estado !== 'VERIFICANDO') {
+        var desde = linha[col.DESDE] instanceof Date ? linha[col.DESDE] : (linha[col.DESDE] ? new Date(linha[col.DESDE]) : null);
+        if (relevante(estado) && (relevante(anterior) || estado === 'DOWN')) {
+          eventos.push([agora, id, tatuSanear_(alvo.NOME), alvo.CATEGORIA || '', tatuSanear_(alvo.LOJA || info.loja), alvo.CRITICIDADE || 'MEDIA', anterior, estado,
+            tatuSanear_(ok ? (lat !== null ? lat + ' ms' : '') : (r.det || 'Sem resposta')),
+            anterior === 'DOWN' && desde && !isNaN(desde.getTime()) ? Math.round((agora - desde) / 60000) : '']);
+        }
+        linha[col.DESDE] = agora;
+      }
+      if (!linha[col.DESDE]) linha[col.DESDE] = agora;
+      linha[col.ESTADO] = estado; linha[col.ULTIMA_VERIFICACAO] = agora; linha[col.LATENCIA_MS] = lat === null ? '' : lat;
+      linha[col.PERDA_PCT] = perda; linha[col.FALHAS_SEGUIDAS] = falhas; linha[col.DETALHE] = tatuSanear_(ok ? '' : (r.det || 'Sem resposta'));
+      linha[col.SONDA_ID] = sondaId; linha[col.LAT_JSON] = JSON.stringify(latHist);
+    });
+    if (linhas.length) abaStatus.getRange(2, 1, linhas.length, cab.length).setValues(linhas);
+    if (eventos.length) {
+      var abaEv = tatuAba_(ss, LYNX.abaEventos, TATU.cabEventos);
+      abaEv.getRange(abaEv.getLastRow() + 1, 1, eventos.length, eventos[0].length).setValues(eventos);
+    }
+    // Sonda
+    var abaS = tatuAba_(ss, LYNX.abaSondas, TATU.cabSondas);
+    var cabS = lynxCab_(abaS);
+    var ids = abaS.getLastRow() >= 2 ? abaS.getRange(2, 1, abaS.getLastRow() - 1, 1).getValues().map(function (x) { return String(x[0]); }) : [];
+    var pos = ids.indexOf(sondaId);
+    var antes = {};
+    if (pos >= 0) { var la = abaS.getRange(pos + 2, 1, 1, cabS.length).getValues()[0]; cabS.forEach(function (c, i) { antes[c] = la[i]; }); }
+    var v = { SONDA_ID: sondaId, LOJA: info.loja, HOSTNAME: tatuSanear_(dados.hostname || antes.HOSTNAME || ''), IP_LOCAL: tatuSanear_(dados.ipLocal || antes.IP_LOCAL || ''),
+      VERSAO: tatuSanear_(dados.versao || antes.VERSAO || ''), ULTIMO_CONTATO: agora, ALVOS: aceitos, FORA: fora, DURACAO_SEG: Number(dados.duracaoSeg) || '',
+      TOKEN_ID: info.id, PRIMEIRO_CONTATO: antes.PRIMEIRO_CONTATO || agora };
+    var reg = cabS.map(function (c) { return v.hasOwnProperty(c) ? v[c] : ''; });
+    if (pos >= 0) abaS.getRange(pos + 2, 1, 1, reg.length).setValues([reg]); else abaS.appendRow(reg);
+    return { sucesso: true, recebidos: aceitos, fora: fora, eventos: eventos.length };
+  } finally { lock.releaseLock(); }
 }

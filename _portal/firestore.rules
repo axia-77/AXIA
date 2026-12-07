@@ -160,6 +160,20 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Tokens das sondas Tatu (LYNX, 07/12): só o hash SHA-256 do token (o id do documento). O robô valida.
+    match /lynxTokens/{hash} {
+      allow read: if isAdmin() || (isMaster() && resource.data.empresaId == myEmpresa() && gestorCom(myEmpresa(), 'lynx'));
+      allow create: if (isAdmin() || gestorCom(request.resource.data.get('empresaId', ''), 'lynx'))
+        && hash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['empresaId', 'loja', 'descricao', 'prefixo', 'ativo', 'criadoEm', 'criadoPor'])
+        && request.resource.data.loja is string && request.resource.data.loja.size() > 0
+        && request.resource.data.ativo == true && request.resource.data.criadoPor == myEmail();
+      allow update: if (isAdmin() || gestorCom(resource.data.empresaId, 'lynx'))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ativo', 'revogadoEm', 'revogadoPor'])
+        && request.resource.data.ativo == false;
+      allow delete: if false;
+    }
+
     match /empresas/{empresaId} {
       allow read: if isAdmin() || (isActive() && myEmpresa() == empresaId);
       allow create, update, delete: if isAdmin();
