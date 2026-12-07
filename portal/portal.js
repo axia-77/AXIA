@@ -27,22 +27,23 @@ import { criarSuporte, criarAvisos } from "./suporte.js?v=20261206e";
 import { criarProjetos } from "./projetos.js?v=20261207f";
 import { criarPesquisas } from "./pesquisas.js?v=20261207g";
 import { criarAnalytics } from "./analytics.js?v=20261207g";
+import { criarColaboradores } from "./colaboradores.js?v=20261207a";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
 const MODO = location.pathname.startsWith("/apis") ? "apis" : "portal";
 const RAIZ = MODO === "apis" ? "/apis/" : "/portal/";
-const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "processos", "tarefas", "projetos", "implantacao", "analytics", "pesquisas", "inventario", "ordens", "termos", "almoxarifado", "servicos", "configuracoes", "conta"];
+const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "processos", "tarefas", "projetos", "implantacao", "analytics", "pesquisas", "colaboradores", "inventario", "ordens", "termos", "almoxarifado", "servicos", "configuracoes", "conta"];
 const SO_APIS = ["inventario", "ordens", "termos", "almoxarifado", "servicos"];
 // Etapa A3: o portal da Axia fica só com a relação Axia ↔ cliente. Chamados, comunicados e checklist da rede moram no APIS.
 const PAGINAS_PORTAL = ["painel", "sistemas", "suporte", "avisos", "configuracoes", "conta"];
-const DA_REDE = ["chamados", "comunicados", "checklist", "processos", "tarefas", "projetos", "implantacao", "analytics", "pesquisas"].concat(SO_APIS); // módulos que só existem no APIS (não aparecem no portal da Axia)
+const DA_REDE = ["chamados", "comunicados", "checklist", "processos", "tarefas", "projetos", "implantacao", "analytics", "pesquisas", "colaboradores"].concat(SO_APIS); // módulos que só existem no APIS (não aparecem no portal da Axia)
 const SISTEMA_APIS = { id: "apis", ordem: 0, nome: "APIS", descricao: "Gestão de processos: chamados, comunicados, checklist e gestão de TI", cor: "#D4AF37",
   plataforma: "Portal Axia", icone: "M12 3l7 4v8l-7 4-7-4V7z", url: "https://www.axiasuporte.com.br/apis/", auth: false, monitorar: true, ativo: true };
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
-const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "processos", "tarefas", "projetos", "implantacao", "analytics", "pesquisas", "inventario", "ordens", "termos", "almoxarifado", "servicos", "suporte", "avisos", "configuracoes", "conta"];
+const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "processos", "tarefas", "projetos", "implantacao", "analytics", "pesquisas", "colaboradores", "inventario", "ordens", "termos", "almoxarifado", "servicos", "suporte", "avisos", "configuracoes", "conta"];
 const TITULOS = {
-  painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados", checklist: "Checklist", processos: "Painel de processos", tarefas: "Tarefas", projetos: "Projetos", implantacao: "Implantação de unidades", analytics: "Unidades e analytics", pesquisas: "Pesquisas",
+  painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados", checklist: "Checklist", processos: "Painel de processos", tarefas: "Tarefas", projetos: "Projetos", implantacao: "Implantação de unidades", analytics: "Unidades e analytics", pesquisas: "Pesquisas", colaboradores: "Colaboradores e jornada",
   inventario: "Inventário", ordens: "Ordens de serviço", termos: "Termos e colaboradores", almoxarifado: "Almoxarifado", servicos: "Serviços de TI", suporte: "Suporte Axia", avisos: "Avisos da Axia", configuracoes: "Configurações", conta: "Minha conta"
 };
 const PAPEIS = { admin: "Administrador Axia", master: "Master do cliente", usuario: "Usuário" };
@@ -76,6 +77,7 @@ const MODULOS = [
     menus: [{ id: "projetos", nome: "Implantações" }, { id: "marcos", nome: "Marcos" }, { id: "modelos", nome: "Modelos (master)" }] },
   { id: "analytics", grupo: "processos", nome: "Unidades e analytics", pronto: true, menus: [{ id: "unidades", nome: "Unidades" }, { id: "painel", nome: "Analytics (master)" }] },
   { id: "pesquisas", grupo: "processos", nome: "Pesquisas (NPS, clima e enquetes)", pronto: true, menus: [{ id: "responder", nome: "Para responder" }, { id: "gerenciar", nome: "Gerenciar (master)" }] },
+  { id: "colaboradores", grupo: "processos", nome: "Colaboradores e jornada", pronto: true },
   { id: "disco", grupo: "processos", nome: "Disco virtual", pronto: false },
   { id: "universidade", grupo: "processos", nome: "Universidade corporativa", pronto: false },
   { id: "social", grupo: "processos", nome: "Rede social", pronto: false },
@@ -118,7 +120,7 @@ const SUBTITULOS = {
   checklist: "Inspeções, notas e planos de ação", processos: "Atalhos para os módulos de gestão de processos", tarefas: "O que cada um tem para fazer, com prazo e responsável",
   projetos: "Fases, tarefas, marcos e prazos planejados x projetados",
   implantacao: "Abertura de unidades por fases, com checkpoints e prazos",
-  analytics: "Ficha das unidades e indicadores de cada uma", pesquisas: "NPS, clima da equipe e enquetes", inventario: "Ativos de TI, etiquetas QR e depreciação",
+  analytics: "Ficha das unidades e indicadores de cada uma", pesquisas: "NPS, clima da equipe e enquetes", colaboradores: "Cadastro central das pessoas, com contato e jornada de trabalho", inventario: "Ativos de TI, etiquetas QR e depreciação",
   ordens: "Manutenção dos ativos, do chamado à solução", termos: "Quem está com cada equipamento, com termo assinado",
   almoxarifado: "Estoque de insumos de TI, entradas e saídas", servicos: "Domínios, e-mails, certificados, linhas e manutenções, com senhas cifradas",
   suporte: "Chamados para a equipe Axia: correções, melhorias e dúvidas", avisos: "Novidades e manutenções dos sistemas da Axia",
@@ -526,7 +528,7 @@ const MOD_PROCESSOS = MODULOS.filter((m) => m.grupo === "processos");
 const DICA_PROCESSO = {
   tarefas: "Suas tarefas, prazos e o que está atrasado", projetos: "Fases, marcos e prazos dos projetos",
   implantacao: "Abertura de unidades com checkpoints", analytics: "Ficha e indicadores de cada unidade",
-  pesquisas: "NPS, clima da equipe e enquetes", disco: "Arquivos da empresa em pastas", universidade: "Cursos e trilhas para as equipes",
+  pesquisas: "NPS, clima da equipe e enquetes", colaboradores: "Contatos e jornada; avisos esperam a pausa acabar", disco: "Arquivos da empresa em pastas", universidade: "Cursos e trilhas para as equipes",
   social: "Mural e reconhecimento", expansao: "Funil de novas unidades", compras: "Pedidos e aprovações de compra",
   marketing: "Campanhas e materiais", lgpd: "Termos e consentimentos", links: "Atalhos úteis da empresa"
 };
@@ -587,6 +589,7 @@ function mostrarPagina() {
   if (p === "analytics") analytics.entrar().then(() => aplicarMenus(p)).catch((err) => setMsg($("anMsg"), "Não foi possível abrir: " + (err.code || err.message), true));
   if (p === "implantacao") projetos.entrarProjetos(parametrosHash(), "implantacao").then(() => aplicarMenus(p)).catch((err) => setMsg($("prMsg"), "Não foi possível abrir as implantações: " + (err.code || err.message), true));
   if (p === "projetos") projetos.entrarProjetos(parametrosHash(), "projeto").then(() => aplicarMenus(p)).catch((err) => setMsg($("prMsg"), "Não foi possível abrir os projetos: " + (err.code || err.message), true));
+  if (p === "colaboradores") colaboradores.entrar().catch((err) => setMsg($("cbMsg"), "Não foi possível abrir os colaboradores: " + (err.code || err.message), true));
   if (p === "chamados") chamados.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
 }
 window.addEventListener("hashchange", () => { if (!$("view-app").hidden) mostrarPagina(); });
@@ -638,6 +641,10 @@ const analytics = criarAnalytics({
   db, estado, el, $, setMsg, baixarCsv: (...a) => baixarCsv(...a), Timestamp,
   fs: { getDocs, collection, query, where }
 });
+const colaboradores = criarColaboradores({
+  db, estado, el, $, setMsg, baixarCsv: (...a) => baixarCsv(...a),
+  fs: { doc, getDocs, setDoc, collection, onSnapshot, serverTimestamp }
+});
 const almox = criarAlmox({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a),
   fs: { doc, getDocs, setDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch, runTransaction }
@@ -669,6 +676,7 @@ function limparSessao() {
   inventario.sair();
   ordens.sair();
   termos.sair();
+  colaboradores.sair();
   almox.sair();
   projetos.sair();
   pesquisas.sair();

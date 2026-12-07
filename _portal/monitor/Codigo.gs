@@ -525,6 +525,7 @@ function notificarAcao_(b) {
 
 /** Gatilho de 15 em 15 minutos: avisa prazos perto de vencer e vencidos (uma vez por prazo). */
 function verificarPrazos() {
+  try { liberarRetidos_(); } catch (e) { Logger.log('Retidos: ' + e); }
   try { publicarAgendados_(); } catch (e) { Logger.log('Agendados: ' + e); }
   try { avisarAgendaChecklist_(); } catch (e) { Logger.log('Agenda checklist: ' + e); }
   var hora = Number(Utilities.formatDate(new Date(), MON.fuso, 'H'));
@@ -596,15 +597,13 @@ function enviarAviso_(para, empresaId, chamadoId, c, empresaNome, titulo, linha,
   para.forEach(function (email) {
     var perfil = fsGet_('usuarios/' + email);
     if (!perfil || perfil.ativo !== true) return;
-    // Alerta no aparelho (quem ativou em Minha conta)
-    enviarPush_(email, perfil, '#' + c.numero + ' ' + titulo, String(c.titulo || '').slice(0, 120), linkPush, 'ch-' + chamadoId);
-    if (perfil.avisosEmail === false) return;
-    try {
-      MailApp.sendEmail({ to: email, subject: assunto, htmlBody: html, name: MAIL.remetente, noReply: true });
-      enviados++;
-    } catch (e) {
-      Logger.log('Falha ao enviar para ' + email + ': ' + e.message);
-    }
+    // Jornada (07/12): fora do horário ou na pausa, espera; chamado de prioridade crítica avisa na hora.
+    var r = entregar_(empresaId, email, perfil, {
+      tipo: 'chamado', urgente: c.prioridade === 'critica',
+      push: { titulo: '#' + c.numero + ' ' + titulo, corpo: String(c.titulo || '').slice(0, 120), link: linkPush, tag: 'ch-' + chamadoId },
+      mail: { assunto: assunto, html: html }
+    });
+    if (r === 'email') enviados++;
   });
   return enviados;
 }
@@ -632,8 +631,6 @@ function avisarTarefa_(u, b) {
   if (!perfil || perfil.ativo !== true) return { ok: true, enviados: 0 };
   var titulo = 'Nova tarefa para você: ' + String(t.titulo || '').slice(0, 80);
   var corpo = (t.projetoNome ? t.projetoNome + ' · ' : '') + (t.prazo ? 'prazo ' + String(t.prazo).split('-').reverse().join('/') : 'sem prazo') + ' · de ' + u.nome;
-  enviarPush_(para, perfil, titulo, corpo, '/apis/#tarefas?id=' + encodeURIComponent(tarefaId), 'tf-' + tarefaId);
-  if (perfil.avisosEmail === false) return { ok: true, enviados: 0 };
   var emp = fsGet_('empresas/' + empresaId) || {};
   var link = MAIL.apis + '#tarefas?id=' + encodeURIComponent(tarefaId) + '&e=' + encodeURIComponent(empresaId);
   var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#0A1C2E;font-size:14px;line-height:1.5">'
@@ -642,8 +639,12 @@ function avisarTarefa_(u, b) {
     + '<p style="margin:0 0 12px">' + esc_(corpo) + '</p>'
     + (t.descricao ? '<blockquote style="margin:0 0 12px;padding:8px 12px;border-left:3px solid #2BC4C4;background:#F2F7F9;white-space:pre-wrap">' + esc_(String(t.descricao).slice(0, 600)) + '</blockquote>' : '')
     + '<p style="margin:0 0 20px"><a href="' + link + '" style="display:inline-block;background:#2BC4C4;color:#0A1C2E;padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Abrir a tarefa</a></p></div>';
-  try { MailApp.sendEmail({ to: para, subject: '[Tarefa] ' + String(t.titulo || '').slice(0, 100), htmlBody: html, name: MAIL.remetente, noReply: true }); return { ok: true, enviados: 1 }; }
-  catch (e) { return { ok: true, enviados: 0 }; }
+  var r = entregar_(empresaId, para, perfil, {
+    tipo: 'tarefa',
+    push: { titulo: titulo, corpo: corpo, link: '/apis/#tarefas?id=' + encodeURIComponent(tarefaId), tag: 'tf-' + tarefaId },
+    mail: { assunto: '[Tarefa] ' + String(t.titulo || '').slice(0, 100), html: html }
+  });
+  return { ok: true, enviados: r === 'email' ? 1 : 0, retido: r === 'retido' };
 }
 
 /**
@@ -670,15 +671,17 @@ function avisarAgendaChecklist_() {
       if (!perfil || perfil.ativo !== true) return;
       var titulo = (vence < hoje ? 'Checklist atrasado: ' : 'Checklist vence hoje: ') + (g.modeloNome || 'checklist');
       var corpo = (g.unidadeNome ? g.unidadeNome + ' · ' : '') + 'vence ' + vence.split('-').reverse().join('/');
-      enviarPush_(g.responsavel.email, perfil, titulo, corpo, '/apis/#checklist', 'ck-' + g._id);
-      if (perfil.avisosEmail === false) return;
       var link = MAIL.apis + '#checklist';
       var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#0A1C2E;font-size:14px;line-height:1.5">'
         + '<p style="margin:0;color:#5B6B7B;font-size:12px">' + esc_(emp.nome || emp._id) + ' · Checklist</p>'
         + '<h2 style="font-size:18px;margin:4px 0 12px">' + esc_(titulo) + '</h2>'
         + '<p style="margin:0 0 16px">' + esc_(corpo) + '. Abra a aba Aplicar no APIS para fazer agora.</p>'
         + '<p style="margin:0 0 20px"><a href="' + link + '" style="display:inline-block;background:#2BC4C4;color:#0A1C2E;padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Abrir o checklist</a></p></div>';
-      try { MailApp.sendEmail({ to: g.responsavel.email, subject: '[Checklist] ' + titulo, htmlBody: html, name: MAIL.remetente, noReply: true }); } catch (e) { Logger.log('Falha agenda ' + e.message); }
+      entregar_(emp._id, g.responsavel.email, perfil, {
+        tipo: 'checklist',
+        push: { titulo: titulo, corpo: corpo, link: '/apis/#checklist', tag: 'ck-' + g._id },
+        mail: { assunto: '[Checklist] ' + titulo, html: html }
+      });
     });
   });
 }
@@ -722,16 +725,10 @@ function avisarComunicado_(u, b) {
     where: { fieldFilter: { field: { fieldPath: 'empresaId' }, op: 'EQUAL', value: { stringValue: empresaId } } }
   });
   var alvo = com.publico === 'todos' ? null : (com.destinatarios || []);
-  usuarios.forEach(function (p) {
-    if (p.ativo === true && p._id !== u.email && (!alvo || alvo.indexOf(p._id) !== -1)) {
-      enviarPush_(p._id, p, 'Comunicado: ' + String(com.titulo || '').slice(0, 80), String(com.texto || '').slice(0, 140),
-        '/apis/#comunicados?id=' + encodeURIComponent(comId) + '&e=' + encodeURIComponent(empresaId), 'com-' + comId);
-    }
+  var quem = usuarios.filter(function (p) {
+    return p.ativo === true && p._id !== u.email && (!alvo || alvo.indexOf(p._id) !== -1);
   });
-  var para = usuarios.filter(function (p) {
-    return p.ativo === true && p.avisosEmail !== false && p._id !== u.email && (!alvo || alvo.indexOf(p._id) !== -1);
-  }).map(function (p) { return p._id; });
-  if (!para.length) return { ok: true, enviados: 0 };
+  if (!quem.length) return { ok: true, enviados: 0 };
 
   var emp = fsGet_('empresas/' + empresaId) || {};
   var link = MAIL.apis + '#comunicados?id=' + encodeURIComponent(comId) + '&e=' + encodeURIComponent(empresaId);
@@ -745,12 +742,100 @@ function avisarComunicado_(u, b) {
     + '<p style="margin:0;color:#8A97A5;font-size:11px">Aviso automático da Área do cliente Axia. Para não receber mais, desmarque "Receber avisos de chamados por e-mail" em Minha conta.</p>'
     + '</div>';
   var assunto = '[Comunicado] ' + String(com.titulo || '').slice(0, 100);
-  var enviados = 0;
-  para.slice(0, 400).forEach(function (email) {
-    try { MailApp.sendEmail({ to: email, subject: assunto, htmlBody: html, name: MAIL.remetente, noReply: true }); enviados++; }
-    catch (e) { Logger.log('Falha ao enviar comunicado para ' + email + ': ' + e.message); }
+  var enviados = 0, retidos = 0;
+  var linkPush = '/apis/#comunicados?id=' + encodeURIComponent(comId) + '&e=' + encodeURIComponent(empresaId);
+  quem.slice(0, 400).forEach(function (p) {
+    var r = entregar_(empresaId, p._id, p, {
+      tipo: 'comunicado',
+      push: { titulo: 'Comunicado: ' + String(com.titulo || '').slice(0, 80), corpo: String(com.texto || '').slice(0, 140), link: linkPush, tag: 'com-' + comId },
+      mail: { assunto: assunto, html: html }
+    });
+    if (r === 'email') enviados++;
+    if (r === 'retido') retidos++;
   });
-  return { ok: true, enviados: enviados };
+  return { ok: true, enviados: enviados, retidos: retidos };
+}
+
+/* ===================================================================
+ * Jornada (ajustes 07/12/2026): avisos esperam a pessoa estar disponível
+ * empresas/{e}/colaboradores (campo email + jornada { "0".."6": { e, s, ai, af, ci, cf } }, 0 = domingo).
+ * Sem cadastro, sem jornada ou inativo = recebe sempre. Mesma regra de portal/colaboradores.js.
+ * =================================================================== */
+var JORNADA_CACHE_ = {};
+function jornadaDe_(empresaId, email) {
+  var k = empresaId + '|' + email;
+  if (JORNADA_CACHE_.hasOwnProperty(k)) return JORNADA_CACHE_[k];
+  var r = fsQuery_('empresas/' + empresaId, {
+    from: [{ collectionId: 'colaboradores' }],
+    where: { fieldFilter: { field: { fieldPath: 'email' }, op: 'EQUAL', value: { stringValue: String(email).toLowerCase() } } },
+    limit: 1
+  });
+  JORNADA_CACHE_[k] = r.length ? r[0] : null;
+  return JORNADA_CACHE_[k];
+}
+function dentroHora_(h, ini, fim) {
+  if (!ini || !fim) return false;
+  return ini <= fim ? (h >= ini && h < fim) : (h >= ini || h < fim);
+}
+/** Disponível agora? Devolve { ok, motivo }. */
+function disponivel_(empresaId, email, quando) {
+  var c = jornadaDe_(empresaId, email);
+  var j = c && c.jornada;
+  var tem = j && Object.keys(j).some(function (k) { return j[k] && j[k].e && j[k].s; });
+  if (!c || c.status === 'Inativo' || !tem) return { ok: true, motivo: 'livre' };
+  var agora = quando || new Date();
+  var dia = String(Number(Utilities.formatDate(agora, MON.fuso, 'u')) % 7); // u: 1 = segunda ... 7 = domingo
+  var hora = Utilities.formatDate(agora, MON.fuso, 'HH:mm');
+  var d = j[dia];
+  if (!d || !d.e || !d.s) return { ok: false, motivo: 'folga' };
+  if (!dentroHora_(hora, d.e, d.s)) return { ok: false, motivo: 'fora' };
+  if (dentroHora_(hora, d.ai, d.af)) return { ok: false, motivo: 'almoco' };
+  if (dentroHora_(hora, d.ci, d.cf)) return { ok: false, motivo: 'cafe' };
+  return { ok: true, motivo: 'turno' };
+}
+/**
+ * Entrega (ou guarda) um aviso: a = { tipo, urgente, push: { titulo, corpo, link, tag }, mail: { assunto, html } }.
+ * Devolve 'email' (saiu e-mail), 'push' (só celular), 'retido' ou ''.
+ */
+function entregar_(empresaId, email, perfil, a) {
+  if (!a.urgente && !disponivel_(empresaId, email).ok) {
+    reter_(empresaId, email, a);
+    return 'retido';
+  }
+  return enviarAgora_(email, perfil, a);
+}
+function enviarAgora_(email, perfil, a) {
+  var p = a.push || {};
+  enviarPush_(email, perfil, p.titulo, p.corpo, p.link, p.tag);
+  if (!a.mail || perfil.avisosEmail === false) return 'push';
+  try {
+    MailApp.sendEmail({ to: email, subject: a.mail.assunto, htmlBody: a.mail.html, name: MAIL.remetente, noReply: true });
+    return 'email';
+  } catch (e) { Logger.log('Falha ao enviar para ' + email + ': ' + e.message); return 'push'; }
+}
+/** Um aviso guardado por pessoa e assunto (tag): o mais novo substitui o anterior. */
+function reter_(empresaId, email, a) {
+  var id = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, email + '|' + ((a.push && a.push.tag) || a.tipo || ''))).replace(/=+$/, '');
+  fsSet_('empresas/' + empresaId + '/avisosRetidos/' + id, {
+    email: email, tipo: a.tipo || '', push: a.push || {}, mail: a.mail || null, criadoEm: new Date().toISOString()
+  }, false);
+}
+/** Gatilho de 15 min: entrega o que estava guardado para quem ficou disponível. */
+function liberarRetidos_() {
+  fsList_('empresas').forEach(function (emp) {
+    fsList_('empresas/' + emp._id + '/avisosRetidos').forEach(function (r) {
+      if (!r.email) { fsDelete_('empresas/' + emp._id + '/avisosRetidos/' + r._id); return; }
+      if (!disponivel_(emp._id, r.email).ok) return;
+      fsDelete_('empresas/' + emp._id + '/avisosRetidos/' + r._id);
+      var perfil = fsGet_('usuarios/' + r.email);
+      if (!perfil || perfil.ativo !== true) return;
+      enviarAgora_(r.email, perfil, { push: r.push, mail: r.mail && r.mail.assunto ? r.mail : null });
+    });
+  });
+}
+/** Teste no editor: mostra a situação de um e-mail agora (troque os valores). */
+function testarJornada() {
+  Logger.log(JSON.stringify(disponivel_('valpemec', 'contato@axiasuporte.com.br')));
 }
 
 /**
@@ -1088,7 +1173,7 @@ function modulosDoUsuario_(u) {
   var lista;
   if (u.modulos && u.modulos.length) lista = u.modulos;
   else if (u.papel === 'master') lista = SEG.padrao.concat(['inventario', 'senhas', 'configuracoes']).concat(TI_EXTRA)
-    .concat(['tarefas', 'projetos', 'implantacao', 'analytics', 'pesquisas', 'disco', 'universidade', 'social', 'expansao', 'compras', 'marketing', 'lgpd', 'links', 'lynx']);
+    .concat(['tarefas', 'projetos', 'implantacao', 'analytics', 'pesquisas', 'disco', 'universidade', 'social', 'expansao', 'compras', 'marketing', 'lgpd', 'links', 'lynx', 'colaboradores']);
   else {
     var p = u.perfilId ? fsGet_('empresas/' + u.empresaId + '/perfis/' + u.perfilId) : null;
     lista = p && Array.isArray(p.modulos) ? p.modulos : SEG.padrao;

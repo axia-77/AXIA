@@ -95,7 +95,7 @@ service cloud.firestore {
     function modulosTodos() {
       return modulosPadrao().concat(['inventario', 'senhas', 'configuracoes']).concat(tiExtra())
         .concat(['tarefas', 'projetos', 'implantacao', 'analytics', 'pesquisas', 'disco', 'universidade', 'social',
-                 'expansao', 'compras', 'marketing', 'lgpd', 'links', 'lynx']);
+                 'expansao', 'compras', 'marketing', 'lgpd', 'links', 'lynx', 'colaboradores']);
     }
     // Etapa P0: ordens, termos, almoxarifado e serviços viraram módulos próprios. Lista antiga com "inventario"
     // e sem nenhum deles libera os quatro (mesma regra das telas e do robô).
@@ -443,12 +443,19 @@ service cloud.firestore {
       }
 
       // ---------- Colaboradores, termos e almoxarifado (APIS, fase 3) ----------
+      // Ajustes 07/12: cadastro central com jornada (módulo "colaboradores"); Termos e almoxarifado seguem usando.
       match /colaboradores/{colId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'termos') || naEmpresaCom(empresaId, 'almoxarifado');
-        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'termos'))
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'termos') || naEmpresaCom(empresaId, 'almoxarifado')
+          || naEmpresaCom(empresaId, 'colaboradores');
+        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'termos') || naEmpresaCom(empresaId, 'colaboradores'))
           && request.resource.data.get('nome', '') is string && request.resource.data.get('nome', '').size() > 0
+          && request.resource.data.get('jornada', {}) is map
           && request.resource.data.get('atualizadoPor', '') == myEmail();
-        allow delete: if isAdmin() || gestorCom(empresaId, 'termos');
+        allow delete: if isAdmin() || gestorCom(empresaId, 'termos') || gestorCom(empresaId, 'colaboradores');
+      }
+      // Avisos guardados pelo robô até a pessoa ficar disponível (só o robô mexe).
+      match /avisosRetidos/{avId} {
+        allow read, write: if false;
       }
       // Termo: não se apaga (cancela). Depois de emitido, os dados copiados (colaborador, itens, cláusulas) não mudam.
       match /termos/{termoId} {
