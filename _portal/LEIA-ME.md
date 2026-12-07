@@ -199,3 +199,10 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Página `#implantacao` (módulo `implantacao`) usa a tela de projetos com `tipo: "implantacao"`; a unidade vai para "implantacao" ao criar e para "ativa" ao concluir (só gestão grava unidades).
 - Checkpoints: tarefa com `checkpoint: true`; projeto com `faseAtual`; só avança de fase (e só conclui) sem checkpoint pendente. Vale também para projetos.
 - Publicado só o site (commit 20ed50e).
+
+## Etapa P6 — unidades, analytics e pesquisas (validada em 07/12/2026)
+- Unidade: novos campos `endereco`, `cep`, `responsavel`, `horario`, `inauguracao`, `obs`.
+- `#analytics` (módulo `analytics`): fichas por UF/cidade; aba Analytics (gestão) cruza chamados, aplicações de checklist, projetos e respostas de NPS/humor por unidade. Só leitura.
+- `#pesquisas` (módulo `pesquisas`): `pesquisas/{id}` + `respondentes/{email}` + `respostas/{id}`; a resposta só grava junto com a marca do respondente (uma por pessoa); anônima não grava e-mail. Obrigatória abre sozinha (não para a gestão).
+- Publicado: regras (commit 7523aa5) e site. Robô sem mudança.
+- P7 (disco virtual) adiada a pedido do usuário em 07/12/2026.
