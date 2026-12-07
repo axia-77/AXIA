@@ -32,19 +32,37 @@ var MON = {
  * ============================================================ */
 
 function verificarTudo() {
-  var sistemas = fsList_('sistemas').filter(function (s) { return s.monitorar !== false && s.url; });
+  // Economia de leituras (07/12, cota gratuita de 50 mil/dia): o catálogo de sistemas fica 30 min em cache.
+  var cache = CacheService.getScriptCache();
+  var sistemas = null;
+  try { sistemas = JSON.parse(cache.get('mon:sistemas') || 'null'); } catch (e) { sistemas = null; }
+  if (!sistemas) {
+    sistemas = fsList_('sistemas').filter(function (s) { return s.monitorar !== false && s.url; });
+    try { cache.put('mon:sistemas', JSON.stringify(sistemas), 1800); } catch (e) { }
+  }
   var agora = new Date();
   var dia = Utilities.formatDate(agora, MON.fuso, 'yyyyMMdd');
   var hora = Utilities.formatDate(agora, MON.fuso, 'HH');
 
-  // Online agora, por sistema
-  var presencas = fsList_('presenca');
+  // Online agora, por sistema: lê só as presenças dos últimos minutos (antes lia todas as das últimas 12 h a cada 5 min).
   var limiteOnline = agora.getTime() - MON.onlineMinutos * 60000;
   var limiteLimpeza = agora.getTime() - MON.limparPresencaHoras * 3600000;
+  var presencas = fsQuery_('', {
+    from: [{ collectionId: 'presenca' }],
+    where: { fieldFilter: { field: { fieldPath: 'ultimo' }, op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: new Date(limiteOnline).toISOString() } } }
+  });
+  // Limpeza das presenças antigas: uma vez por hora, lendo só as que vão ser apagadas.
+  if (!cache.get('mon:limpeza')) {
+    cache.put('mon:limpeza', '1', 3600);
+    fsQuery_('', {
+      from: [{ collectionId: 'presenca' }],
+      where: { fieldFilter: { field: { fieldPath: 'ultimo' }, op: 'LESS_THAN', value: { timestampValue: new Date(limiteLimpeza).toISOString() } } },
+      limit: 500
+    }).forEach(function (p) { fsDelete_('presenca/' + p._id); });
+  }
   var online = {};
   presencas.forEach(function (p) {
     var t = p.ultimo ? new Date(p.ultimo).getTime() : 0;
-    if (t < limiteLimpeza) { fsDelete_('presenca/' + p._id); return; }
     if (t >= limiteOnline) {
       online[p.sistemaId] = online[p.sistemaId] || {};
       online[p.sistemaId][p.usuario || p._id] = true;
@@ -534,7 +552,7 @@ function verificarPrazos() {
   var hora = Number(Utilities.formatDate(new Date(), MON.fuso, 'H'));
   if (hora < MAIL.janelaInicio || hora >= MAIL.janelaFim) return;
   var agora = Date.now();
-  fsList_('empresas').forEach(function (emp) {
+  empresasEmCache_().forEach(function (emp) {
     var lista = fsQuery_('empresas/' + emp._id, {
       from: [{ collectionId: 'chamados' }],
       where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'IN',
@@ -659,7 +677,7 @@ function avisarAgendaChecklist_() {
   var hora = Number(Utilities.formatDate(new Date(), MON.fuso, 'H'));
   if (hora < MAIL.janelaInicio || hora >= MAIL.janelaFim) return;
   var hoje = Utilities.formatDate(new Date(), MON.fuso, 'yyyy-MM-dd');
-  fsList_('empresas').forEach(function (emp) {
+  empresasEmCache_().forEach(function (emp) {
     var ags = fsQuery_('empresas/' + emp._id, {
       from: [{ collectionId: 'checklistAgenda' }],
       where: { fieldFilter: { field: { fieldPath: 'ativo' }, op: 'EQUAL', value: { booleanValue: true } } }
@@ -695,7 +713,7 @@ function avisarAgendaChecklist_() {
  */
 function publicarAgendados_() {
   var agora = Date.now();
-  fsList_('empresas').forEach(function (emp) {
+  empresasEmCache_().forEach(function (emp) {
     var lista = fsQuery_('empresas/' + emp._id, {
       from: [{ collectionId: 'comunicados' }],
       where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'agendado' } } }
@@ -825,7 +843,7 @@ function reter_(empresaId, email, a) {
 }
 /** Gatilho de 15 min: entrega o que estava guardado para quem ficou disponível. */
 function liberarRetidos_() {
-  fsList_('empresas').forEach(function (emp) {
+  empresasEmCache_().forEach(function (emp) {
     fsList_('empresas/' + emp._id + '/avisosRetidos').forEach(function (r) {
       if (!r.email) { fsDelete_('empresas/' + emp._id + '/avisosRetidos/' + r._id); return; }
       if (!disponivel_(emp._id, r.email).ok) return;
@@ -2228,11 +2246,23 @@ function autorizarLynx() {
   if (!feitos) Logger.log('Nenhuma empresa com planilha configurada ainda (Axia: LYNX > Configuração no APIS). A autorização já vale.');
 }
 
+/** Lista de empresas (só _id e nome), 30 min em cache: economiza leituras nos gatilhos. */
+function empresasEmCache_() {
+  var cache = CacheService.getScriptCache();
+  var l = null;
+  try { l = JSON.parse(cache.get('mon:empresas') || 'null'); } catch (e) { l = null; }
+  if (!l) {
+    l = fsList_('empresas').map(function (e) { return { _id: e._id, nome: e.nome || e._id }; });
+    try { cache.put('mon:empresas', JSON.stringify(l), 1800); } catch (e) { }
+  }
+  return l;
+}
+
 function lynxSincronizar() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
   try {
-    fsList_('empresas').forEach(function (emp) {
+    empresasEmCache_().forEach(function (emp) {
       var caminho = 'empresas/' + emp._id + '/lynx/config';
       var cfg = fsGet_(caminho);
       if (!cfg || !cfg.planilhaId) return;
