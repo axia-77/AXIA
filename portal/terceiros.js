@@ -105,7 +105,7 @@ export function criarTerceiros(ctx) {
     if (w) acoes.push(el("a", { class: "pill-btn btn-ghost ac-btn", href: w, target: "_blank", rel: "noopener", text: "WhatsApp" }));
     if (a.email) acoes.push(el("a", { class: "pill-btn btn-ghost ac-btn", href: "mailto:" + a.email, text: "E-mail" }));
     const topo = [el("span", { class: "ac-ini", text: String(a.nome || "?").trim().charAt(0).toUpperCase() }),
-      el("span", { class: "ac-nome" }, [el("b", { text: a.nome }), el("span", { class: "muted small", text: a.descricao || hostDe(a.url) || "" })])];
+      el("span", { class: "ac-nome" }, [el("b", { text: a.nome }), el("span", { class: "muted small", text: a.descricao || "" })])];
     if (podeEditar()) {
       const ed = el("button", { type: "button", class: "lnk-btn ac-editar", title: "Editar", "aria-label": "Editar " + a.nome, text: "Editar" });
       ed.addEventListener("click", () => abrir(a.id));
