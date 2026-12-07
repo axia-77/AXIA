@@ -1,0 +1,59 @@
+﻿TATU - Sonda de monitoramento da Axia (LYNX)
+=============================================
+
+O que é
+-------
+O Tatu é um pequeno programa em PowerShell que fica no servidor (ou num PC sempre ligado) da loja.
+A cada 2 minutos ele testa os equipamentos cadastrados no APIS > LYNX > Alvos daquela loja
+(ping, porta TCP ou endereço HTTP/HTTPS) e envia o resultado para a Axia.
+Não abre nenhuma porta: só faz conexões de saída HTTPS para o Google (script.google.com).
+
+Requisitos
+----------
+- Windows Server 2012 / 2012 R2 ou mais novo (ou Windows 8.1/10/11).
+- PowerShell 3.0+ e .NET Framework 4.5+ (o Server 2012 já vem com os dois).
+- Saída para a internet em HTTPS (porta 443) para script.google.com e script.googleusercontent.com.
+- Máquina ligada 24 h (de preferência o servidor).
+
+Antes de instalar: o token da loja
+----------------------------------
+1. Abra o SigaTI > Agentes > Tokens.
+2. Gere um token novo com a LOJA preenchida (ex.: "Valpemec São José").
+   O nome da loja é o que aparece no APIS > LYNX como "loja da sonda".
+3. Copie o token (começa com sgt_). Ele aparece uma vez só.
+
+Instalação (uns 2 minutos)
+--------------------------
+1. Copie a pasta Tatu (com todos os arquivos) para o servidor, por exemplo em C:\Instalar\Tatu.
+2. Clique com o botão direito no menu Iniciar > Windows PowerShell (Administrador).
+3. Rode:
+
+   cd C:\Instalar\Tatu
+   powershell -ExecutionPolicy Bypass -File .\Instalar-Tatu.ps1 -Token "COLE_AQUI_O_TOKEN"
+
+4. O instalador copia tudo para C:\ProgramData\Tatu, guarda o token cifrado (só esta máquina lê),
+   cria a tarefa agendada "Axia Tatu" (a cada 2 min, conta SYSTEM) e faz uma rodada de teste.
+   No fim mostra a última linha do log, por exemplo:
+     OK: 36 alvos testados em 14s, 2 sem resposta
+5. Em até 5 minutos a sonda aparece no APIS > LYNX > Painel (Sondas) como Online.
+
+Onde ver o que está acontecendo
+-------------------------------
+- Log: C:\ProgramData\Tatu\tatu.log (uma linha por rodada; erros começam com ERRO).
+- Teste manual com detalhes:
+    powershell -ExecutionPolicy Bypass -File "C:\ProgramData\Tatu\Tatu.ps1" -Verbose
+- Tarefa: Agendador de Tarefas > "Axia Tatu".
+
+Problemas comuns
+----------------
+- "Token inválido ou revogado": gere outro token no SigaTI e rode o instalador de novo.
+- "O token não tem unidade (loja)": o token foi gerado sem loja. Gere outro com a loja.
+- Erro de conexão/TLS: confirme a saída HTTPS para script.google.com (firewall/proxy).
+- Nenhum alvo: cadastre os alvos da loja no APIS > LYNX > Alvos (campo "Loja (sonda que testa)"
+  igual ao nome da loja do token). A lista chega à sonda em até 5 minutos.
+- Ping falha em computadores Windows: o firewall do Windows bloqueia ping; use Porta TCP (445 ou 3389).
+
+Trocar token ou reinstalar: rode o Instalar-Tatu.ps1 de novo (mantém o mesmo ID da sonda).
+Remover: powershell -ExecutionPolicy Bypass -File .\Desinstalar-Tatu.ps1
+
+Axia Suporte PME - www.axiasuporte.com.br
