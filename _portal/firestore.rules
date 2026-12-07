@@ -16,6 +16,7 @@ rules_version = '2';
 //     /ordens/{id}, /ordens/{id}/eventos/{id}, /contadores/os -> ordens de serviço (APIS)
 //     /servicos/{id} (senhas só cifradas, gravadas pelo robô), /auditoria/{id} -> fase 4 (APIS)
 //     /colaboradores/{id}, /termos/{id}, /contadores/termos, /almoxarifado/{id}, /almoxMov/{id} -> fase 3 (APIS)
+//   suporte/{id}, suporteContador, avisosAxia/{id}, leads/{id} -> portal Suporte Axia (Etapa A3)
 //   sistemas/{id}                  -> catálogo de sistemas
 //   status/{id}, metricas/{id}_{AAAAMMDD}, presenca/{...} -> gravados pelo robô Axia Monitor
 //
@@ -397,6 +398,42 @@ service cloud.firestore {
         allow read: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
         allow update, delete: if false;
       }
+    }
+
+    // ---------- Suporte Axia (Etapa A3): chamados dos clientes para a equipe Axia ----------
+    match /suporte/{supId} {
+      allow read: if isAdmin() || (isActive() && resource.data.empresaId == myEmpresa());
+      allow create: if isActive()
+        && request.resource.data.empresaId == myEmpresa()
+        && request.resource.data.solicitante.email == myEmail()
+        && request.resource.data.status == 'novo'
+        && request.resource.data.numero is int;
+      allow update: if isAdmin()
+        || (isActive() && resource.data.empresaId == myEmpresa()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'atualizadoEm', 'ultimaMsgEm', 'ultimaMsgDe'])
+            && request.resource.data.status in ['andamento', 'concluido', resource.data.status]);
+      allow delete: if isAdmin();
+      match /mensagens/{msgId} {
+        allow read: if isAdmin() || (isActive() && get(/databases/$(database)/documents/suporte/$(supId)).data.empresaId == myEmpresa());
+        allow create: if (isAdmin() || (isActive() && get(/databases/$(database)/documents/suporte/$(supId)).data.empresaId == myEmpresa()))
+          && request.resource.data.autor.email == myEmail();
+        allow update, delete: if false;
+      }
+    }
+    match /suporteContador/{docId} {
+      allow read: if isActive();
+      allow create: if isActive() && request.resource.data.valor == 1;
+      allow update: if isActive() && request.resource.data.valor == resource.data.valor + 1;
+    }
+    // Avisos da Axia para os clientes: todos ou empresas escolhidas. Só a Axia publica.
+    match /avisosAxia/{avisoId} {
+      allow read: if isAdmin() || (isActive() && (resource.data.alvo == 'todas' || myEmpresa() in resource.data.empresas));
+      allow write: if isAdmin();
+    }
+    // Contatos do formulário do site: o robô grava; só a Axia lê e muda a situação.
+    match /leads/{leadId} {
+      allow read, update: if isAdmin();
+      allow create, delete: if false;
     }
 
     match /sistemas/{sistemaId} {

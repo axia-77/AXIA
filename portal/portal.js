@@ -23,20 +23,24 @@ import { criarOrdens } from "./ordens.js?v=20261206d";
 import { criarTermos } from "./termos.js?v=20261206d";
 import { criarAlmox } from "./almox.js?v=20261206d";
 import { criarServicos } from "./servicos.js?v=20261206d";
+import { criarSuporte, criarAvisos } from "./suporte.js?v=20261206e";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
 const MODO = location.pathname.startsWith("/apis") ? "apis" : "portal";
 const RAIZ = MODO === "apis" ? "/apis/" : "/portal/";
 const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "inventario", "ordens", "termos", "almoxarifado", "servicos", "configuracoes", "conta"];
-const SO_APIS = ["inventario", "ordens", "termos", "almoxarifado", "servicos"]; // módulos que só existem no APIS (não aparecem no portal da Axia)
+const SO_APIS = ["inventario", "ordens", "termos", "almoxarifado", "servicos"];
+// Etapa A3: o portal da Axia fica só com a relação Axia ↔ cliente. Chamados, comunicados e checklist da rede moram no APIS.
+const PAGINAS_PORTAL = ["painel", "sistemas", "suporte", "avisos", "configuracoes", "conta"];
+const DA_REDE = ["chamados", "comunicados", "checklist"].concat(SO_APIS); // módulos que só existem no APIS (não aparecem no portal da Axia)
 const SISTEMA_APIS = { id: "apis", ordem: 0, nome: "APIS", descricao: "Gestão de redes: chamados, comunicados e checklist", cor: "#D4AF37",
   plataforma: "Portal Axia", icone: "M12 3l7 4v8l-7 4-7-4V7z", url: "https://www.axiasuporte.com.br/apis/", auth: false, monitorar: true, ativo: true };
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
-const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "inventario", "ordens", "termos", "almoxarifado", "servicos", "configuracoes", "conta"];
+const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "inventario", "ordens", "termos", "almoxarifado", "servicos", "suporte", "avisos", "configuracoes", "conta"];
 const TITULOS = {
   painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados", checklist: "Checklist",
-  inventario: "Inventário", ordens: "Ordens de serviço", termos: "Termos e colaboradores", almoxarifado: "Almoxarifado", servicos: "Serviços de TI", configuracoes: "Configurações", conta: "Minha conta"
+  inventario: "Inventário", ordens: "Ordens de serviço", termos: "Termos e colaboradores", almoxarifado: "Almoxarifado", servicos: "Serviços de TI", suporte: "Suporte Axia", avisos: "Avisos da Axia", configuracoes: "Configurações", conta: "Minha conta"
 };
 const PAPEIS = { admin: "Administrador Axia", master: "Master do cliente", usuario: "Usuário" };
 // Módulos que um perfil de acesso pode liberar. "pronto: false" = aparece no perfil, mas a tela ainda não existe.
@@ -56,6 +60,7 @@ const SUBTITULOS = {
   checklist: "Inspeções, notas e planos de ação", inventario: "Ativos de TI, etiquetas QR e depreciação",
   ordens: "Manutenção dos ativos, do chamado à solução", termos: "Quem está com cada equipamento, com termo assinado",
   almoxarifado: "Estoque de insumos de TI, entradas e saídas", servicos: "Domínios, e-mails, certificados, linhas e manutenções, com senhas cifradas",
+  suporte: "Chamados para a equipe Axia: correções, melhorias e dúvidas", avisos: "Novidades e manutenções dos sistemas da Axia",
   configuracoes: "Acessos, unidades, perfis e chamados",
   conta: "Seus dados, senha e alertas"
 };
@@ -408,7 +413,8 @@ $("formNovaSenha").addEventListener("submit", async (e) => {
  * ============================================================ */
 function podeVer(p) {
   if (MODO === "apis" && !PAGINAS_APIS.includes(p)) return false;
-  if (MODO !== "apis" && SO_APIS.includes(p)) return false;
+  if (MODO !== "apis" && !PAGINAS_PORTAL.includes(p)) return false;
+  if (p === "suporte" || p === "avisos") return true; // todo usuário ativo fala com a Axia
   if (p === "conta") return true;
   if (p === "configuracoes") return estado.gestor && (estado.admin || estado.modulos.has("configuracoes"));
   if (["ordens", "termos", "almoxarifado", "servicos"].includes(p)) return estado.modulos.has("inventario"); // usam a permissão do inventário
@@ -416,6 +422,10 @@ function podeVer(p) {
 }
 function paginaAtual() {
   const h = (location.hash || "").replace("#", "").split("?")[0];
+  // Link antigo do portal (e-mail, favorito) para algo que agora mora no APIS: leva para lá.
+  if (MODO !== "apis" && DA_REDE.includes(h) && (estado.admin || (estado.perfil && (estado.perfil.sistemas || []).includes("apis")))) {
+    location.replace("/apis/" + location.hash);
+  }
   if (PAGES.includes(h) && podeVer(h)) return h;
   return PAGES.find((p) => p !== "configuracoes" && podeVer(p)) || "conta";
 }
@@ -431,9 +441,11 @@ function mostrarPagina() {
   $("pageTitle").textContent = TITULOS[p];
   $("pageSub").textContent = SUBTITULOS[p] || "";
   $("pageCrumb").textContent = ((estado.empresa && estado.empresa.nome) || "Portal") + " / " + TITULOS[p];
-  document.title = TITULOS[p] + " | Axia";
+  document.title = TITULOS[p] + (MODO === "apis" ? " | APIS" : " | Axia");
   if (p === "configuracoes") carregarConfiguracoes();
   if (p === "checklist") checklist.entrar(parametrosHash()).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
+  if (p === "suporte") suporte.entrar(parametrosHash()).catch((err) => setMsg($("spMsg"), "Não foi possível abrir o suporte: " + (err.code || err.message), true));
+  if (p === "avisos") avisos.entrar().catch((err) => setMsg($("avMsg"), "Não foi possível abrir os avisos: " + (err.code || err.message), true));
   if (p === "comunicados") comunicados.entrar(parametrosHash()).catch((err) => setMsg($("coMsg"), "Não foi possível abrir os comunicados: " + (err.code || err.message), true));
   if (p === "termos") termos.entrar(parametrosHash()).catch((err) => setMsg($("tmMsg"), "Não foi possível abrir os termos: " + (err.code || err.message), true));
   if (p === "servicos") servicos.entrar().catch((err) => setMsg($("svMsg"), "Não foi possível abrir os serviços: " + (err.code || err.message), true));
@@ -480,6 +492,14 @@ const almox = criarAlmox({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a),
   fs: { doc, getDocs, setDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch, runTransaction }
 });
+const suporte = criarSuporte({
+  db, estado, el, $, setMsg, dataCurta, roboUrl: ROBO_URL,
+  fs: { doc, getDocs, setDoc, updateDoc, addDoc, collection, onSnapshot, query, where, orderBy, serverTimestamp, runTransaction }
+});
+const avisos = criarAvisos({
+  db, estado, el, $, setMsg, dataCurta, roboUrl: ROBO_URL,
+  fs: { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, query, where, serverTimestamp }
+});
 const servicos = criarServicos({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
   fs: { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, serverTimestamp, writeBatch }
@@ -493,6 +513,8 @@ let timerMetricas = null;
 function limparSessao() {
   chamados.sair();
   comunicados.sair();
+  suporte.sair();
+  avisos.sair();
   checklist.sair();
   inventario.sair();
   ordens.sair();
@@ -639,6 +661,8 @@ function entrarNoPortal() {
     if (estado.admin) getDoc(doc(db, "sistemas", "apis")).then((s) => { if (!s.exists()) return setDoc(doc(db, "sistemas", "apis"), (({ id, ...d }) => d)(SISTEMA_APIS)); }).catch(() => {});
   }
   if (podeVer("comunicados")) comunicados.iniciar().catch(() => {});
+  if (podeVer("avisos")) avisos.iniciar();
+  if (podeVer("suporte")) suporte.entrar({}).catch(() => {}); // já conta o que espera resposta (número no menu)
   registrarAcesso("login");
 }
 

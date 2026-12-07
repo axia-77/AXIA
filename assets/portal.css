@@ -672,3 +672,19 @@ body.side-compacta .p-side-logo > svg{height:34px!important}
 .iv-cred{font-family:'JetBrains Mono',monospace;-webkit-text-security:disc}
 #svCampos .f-field textarea{min-height:60px}
 @media (max-width:600px){ .sv-tabela{min-width:0} .sv-tabela th:nth-child(3),.sv-tabela td:nth-child(3),.sv-tabela th:nth-child(4),.sv-tabela td:nth-child(4){display:none} }
+/* ===== Portal: Suporte Axia e Avisos (Etapa A3) ===== */
+#spMsg:empty,#spDetMsg:empty,#avMsg:empty{display:none}
+.sp-tabela tr.iv-linha{cursor:pointer}
+.sp-tabela tr.iv-linha:hover td{background:var(--alt)}
+.sp-desc{padding:12px 14px;border:1px solid var(--bd);border-radius:12px;color:var(--hd);font-size:14px;line-height:1.55}
+.sp-desc:empty{display:none}
+.av-card{display:flex;flex-direction:column;gap:8px}
+.av-card h3{margin:0;font-family:'Space Grotesk',sans-serif;font-size:18px;color:var(--hd)}
+.av-card .pre{color:var(--tx);font-size:14px;line-height:1.6}
+.av-topo{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.av-imp{border-color:#A1161C}
+.av-man{border-color:#7A5B00}
+.av-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:10px}
+.av-empresas[hidden]{display:none}
+@media (max-width:600px){ .sp-tabela{min-width:0} }
+.iv-barra select{height:42px;border-radius:10px;border:1px solid var(--bd2);background:var(--bg);color:var(--hd);padding:0 12px;font:400 14px Inter,system-ui,sans-serif}

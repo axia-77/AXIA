@@ -307,3 +307,26 @@ a.region:hover .nm{color:var(--ac)}
 .case-card h3{margin:8px 0 0;font-size:13px;font-weight:700;letter-spacing:.6px;color:var(--ey);font-family:'JetBrains Mono',monospace}
 .case-card p{margin:0;font-size:15px;line-height:1.6;color:var(--mu)}
 @media (max-width:760px){.p-hero h1{font-size:36px;letter-spacing:-.8px}.p-hero .wrap{padding-top:40px;padding-bottom:56px}.p-hero .hero-ctas .pill-btn{width:100%;white-space:normal;text-align:center}.case-card{padding:22px}}
+/* Formulário de contato (home) */
+.cta-form-wrap{align-items:flex-start}
+.cta-intro{flex:1 1 340px;display:flex;flex-direction:column;gap:14px;position:relative}
+.cta-intro .cta-btns{flex:0 0 auto;max-width:320px;margin-top:8px}
+.ct-form{flex:1 1 440px;position:relative;background:#12324A;border:1px solid #23425E;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.ct-tit{margin:0;font-size:15px!important;color:#E6EDF3!important;font-weight:600}
+.ct-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ct-f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#C5D3E0;min-width:0}
+.ct-f input,.ct-f select,.ct-f textarea{height:44px;border-radius:12px;border:1px solid #4A6A86;background:#0A1C2E;color:#FFFFFF;padding:0 12px;font:400 15px Inter,system-ui,sans-serif;min-width:0;width:100%}
+.ct-f textarea{height:auto;padding:10px 12px;resize:vertical}
+.ct-f input:focus,.ct-f select:focus,.ct-f textarea:focus{outline:2px solid #2BC4C4;outline-offset:1px;border-color:#2BC4C4}
+.ct-span{grid-column:1/-1}
+.ct-ck{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#C5D3E0;line-height:1.45}
+.ct-ck input{margin-top:3px;width:18px;height:18px;accent-color:#2BC4C4;flex:0 0 auto}
+.ct-ck a{color:#2BC4C4}
+.ct-hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.ct-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ct-enviar{height:52px;padding:0 26px;background:#2BC4C4;color:#0A1C2E;font-size:16px;border:0;cursor:pointer}
+.ct-enviar:hover{filter:brightness(1.08)}
+.ct-enviar[disabled]{opacity:.6;cursor:wait}
+.ct-msg{margin:0!important;font-size:14px!important;color:#7FE3D3!important}
+.ct-msg.err{color:#FF9C9F!important}
+@media (max-width:640px){.ct-grid{grid-template-columns:1fr}.ct-form{padding:18px}.cta{padding:32px 20px}}

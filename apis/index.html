@@ -28,7 +28,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261206d">
+<link rel="stylesheet" href="/assets/portal.css?v=20261206e">
 </head>
 <body class="portal">
 
@@ -103,6 +103,9 @@
     <span class="p-side-label" id="sideLabel">PORTAL DO CLIENTE</span>
     <a href="#painel" class="p-nav" data-nav="painel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg><span class="nav-t" data-curto="Painel">Painel de monitoramento</span></a>
     <a href="#sistemas" class="p-nav" data-nav="sistemas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="nav-t" data-curto="Sistemas">Meus sistemas</span></a>
+    <span class="p-side-sep" data-grupo="suporte,avisos">AXIA</span>
+    <a href="#suporte" class="p-nav" data-nav="suporte"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0116 0"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a4 4 0 01-4 3h-2"/></svg><span class="nav-t" data-curto="Suporte">Suporte Axia</span><span class="nav-cnt" id="cntSuporte" hidden></span></a>
+    <a href="#avisos" class="p-nav" data-nav="avisos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 003.4 0"/></svg><span class="nav-t" data-curto="Avisos">Avisos da Axia</span><span class="nav-cnt" id="cntAvisos" hidden></span></a>
     <span class="p-side-sep" data-grupo="chamados,comunicados,checklist">ATENDIMENTO</span>
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
     <a href="#comunicados" class="p-nav" data-nav="comunicados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8.5a4 4 0 010 7M18.5 6a7.5 7.5 0 010 12"/></svg><span class="nav-t" data-curto="Avisos">Comunicados</span><span class="nav-cnt" id="cntComunicados" hidden></span></a>
@@ -505,6 +508,24 @@
       </div>
       <p class="msg" id="svMsg" role="status" aria-live="polite"></p>
       <div class="ck-conteudo" id="svConteudo"></div>
+    </section>
+
+    <!-- ===== Suporte Axia (Etapa A3) ===== -->
+    <section class="p-page" data-page="suporte" aria-label="Suporte Axia" hidden>
+      <div class="ch-bar">
+        <div class="cfg-tabs" id="spAbas" role="tablist" aria-label="Suporte">
+          <button type="button" role="tab" class="cfg-tab on" data-aba="chamados">Chamados</button>
+          <button type="button" role="tab" class="cfg-tab" data-aba="leads" data-admin hidden>Contatos do site</button>
+        </div>
+      </div>
+      <p class="msg" id="spMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="spConteudo"></div>
+    </section>
+
+    <!-- ===== Avisos da Axia (Etapa A3) ===== -->
+    <section class="p-page" data-page="avisos" aria-label="Avisos da Axia" hidden>
+      <p class="msg" id="avMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="avConteudo"></div>
     </section>
 
     <!-- ===== Minha conta ===== -->
@@ -1138,6 +1159,67 @@
   </div>
 </dialog>
 
+<!-- ===== Diálogo: novo chamado para a Axia ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgSuporteNovo" aria-labelledby="spNovoTit">
+  <form id="formSpNovo" method="dialog" novalidate>
+    <h2 id="spNovoTit">Chamado para a equipe Axia</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Sistema</span><select id="sp_sistema"></select></label>
+      <label class="f-field"><span>Tipo</span><select id="sp_tipo"></select></label>
+      <label class="f-field"><span>Impacto</span><select id="sp_impacto"></select></label>
+      <label class="f-field f-span"><span>Título *</span><input type="text" id="sp_titulo" maxlength="150" required placeholder="Ex.: Relatório de vendas não abre"></label>
+      <label class="f-field f-span"><span>Descrição *</span><textarea id="sp_descricao" rows="5" maxlength="5000" required placeholder="O que aconteceu, em qual tela, desde quando e o que você esperava."></textarea></label>
+      <label class="f-field f-span"><span>Prints ou arquivos (opcional)</span><input type="file" id="sp_anexos" multiple accept="image/*,application/pdf,.xlsx,.csv,.txt"></label>
+    </div>
+    <p class="msg" id="spNovoMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSpCriar">Abrir chamado</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: chamado de suporte ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgSuporte" aria-labelledby="spDetTitulo">
+  <div class="ch-det">
+    <div class="ch-det-head">
+      <div style="min-width:0"><span class="mono muted small" id="spDetNum"></span><h2 id="spDetTitulo"></h2></div>
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+    </div>
+    <dl class="ch-info" id="spDetInfo"></dl>
+    <p class="pre sp-desc" id="spDetDesc"></p>
+    <div class="row-btns ch-acoes" id="spDetAcoes"></div>
+    <p class="msg" id="spDetMsg" role="status" aria-live="polite"></p>
+    <div class="ch-conversa" id="spConversa" aria-live="polite"></div>
+    <form id="formSpResp" class="ch-resp" novalidate>
+      <textarea id="sp_resp" rows="3" maxlength="5000" placeholder="Escreva uma mensagem"></textarea>
+      <div class="ch-resp-bar">
+        <input type="file" id="sp_respAnexos" multiple aria-label="Anexar arquivos">
+        <button type="submit" class="pill-btn btn-primary" id="btnSpResp">Enviar</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- ===== Diálogo: novo aviso da Axia ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgAviso" aria-labelledby="avTit">
+  <form id="formAviso" method="dialog" novalidate>
+    <h2 id="avTit">Aviso para clientes</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Título *</span><input type="text" id="av_titulo" maxlength="150" required placeholder="Ex.: Nova versão do APIS com inventário de TI"></label>
+      <label class="f-field"><span>Categoria</span><select id="av_categoria"><option>Novidade</option><option>Manutenção programada</option><option>Importante</option></select></label>
+      <label class="f-field"><span>Para</span><select id="av_alvo"><option value="todas">Todos os clientes</option><option value="empresas">Clientes escolhidos</option></select></label>
+      <div class="f-span av-empresas" id="avEmpresasBox" hidden><div id="avEmpresas" class="av-lista"></div></div>
+      <label class="f-field f-span"><span>Texto *</span><textarea id="av_texto" rows="6" maxlength="5000" required></textarea></label>
+    </div>
+    <p class="msg" id="avEdMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary">Publicar</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ===== Diálogo: modelo de checklist ===== -->
 <dialog class="p-dialog p-dialog-lg em-dlg" id="dlgModelo">
   <form id="formModelo" method="dialog" novalidate>
@@ -1195,6 +1277,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261206d"></script>
+<script type="module" src="/portal/portal.js?v=20261206e"></script>
 </body>
 </html>

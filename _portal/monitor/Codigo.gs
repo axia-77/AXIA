@@ -116,6 +116,8 @@ function doPost(e) {
     if (b.acao === 'anexo') return json_(anexoAcao_(b));
     if (b.acao === 'notificar') return json_(notificarAcao_(b));
     if (b.acao === 'segredo') return json_(segredoAcao_(b));
+    if (b.acao === 'contato') return json_(contatoAcao_(b));
+    if (b.acao === 'suporte') return json_(suporteAcao_(b));
     var chave = PropertiesService.getScriptProperties().getProperty('CHAVE_TELEMETRIA');
     if (!chave || b.k !== chave) return json_({ ok: false, erro: 'chave' });
     var sistemaId = String(b.s || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 60);
@@ -321,6 +323,18 @@ function alvoAnexo_(u, b, empresaId) {
       pasta: function () { return subpasta_(subpasta_(subpasta_(pastaRaizAnexos_(), empresaId), 'checklists'), apId); }
     };
   }
+  if (b.alvo === 'suporte') {
+    // Portal / Suporte Axia: anexos dos chamados dos clientes para a Axia (raiz suporte/{id}).
+    var supId = String(b.suporteId || '').replace(/[^a-z0-9_-]/gi, '');
+    var sup = supId && fsGet_('suporte/' + supId);
+    if (!sup) return { erro: 'Chamado não encontrado.' };
+    if (sup.empresaId !== empresaId || (u.papel !== 'admin' && u.empresaId !== empresaId)) return { erro: 'Sem acesso a este chamado.' };
+    return {
+      podeEnviar: true,
+      descricao: 'axia:suporte/' + supId,
+      pasta: function () { return subpasta_(subpasta_(pastaRaizAnexos_(), 'Suporte Axia'), supId); }
+    };
+  }
   if (b.alvo === 'servico') {
     // APIS / Serviços de TI: nota fiscal, arquivos de configuração e arquivo do certificado A1.
     var servicoId = String(b.servicoId || '').replace(/[^a-z0-9._-]/gi, '');
@@ -432,6 +446,7 @@ var MAIL = {
   remetente: 'Axia Suporte PME - Chamados',
   conta: 'contato@axiasuporte.com.br',
   portal: 'https://www.axiasuporte.com.br/portal/',
+  apis: 'https://www.axiasuporte.com.br/apis/',      // Etapa A3: chamados e comunicados da rede moram no APIS
   porUsuarioHora: 60,        // limite de avisos disparados por uma pessoa em 1 hora
   mensagemMinutos: 10,       // no máximo 1 aviso de "nova mensagem" por chamado e destinatário nesse intervalo
   avisoAntesHoras: 2,
@@ -545,7 +560,7 @@ function verificarPrazos() {
 
 /** Envia o aviso a quem está ativo e não desligou os avisos. Devolve quantos e-mails saíram. */
 function enviarAviso_(para, empresaId, chamadoId, c, empresaNome, titulo, linha, trecho) {
-  var link = MAIL.portal + '#chamados?id=' + encodeURIComponent(chamadoId) + '&e=' + encodeURIComponent(empresaId);
+  var link = MAIL.apis + '#chamados?id=' + encodeURIComponent(chamadoId) + '&e=' + encodeURIComponent(empresaId);
   var prazo = c.prazoEm ? Utilities.formatDate(new Date(c.prazoEm), MON.fuso, 'dd/MM/yyyy HH:mm') : 'Sem prazo';
   var linhaTab = function (t, v) {
     return v ? '<tr><td style="padding:3px 12px 3px 0;color:#5B6B7B">' + esc_(t) + '</td><td style="padding:3px 0">' + esc_(v) + '</td></tr>' : '';
@@ -570,7 +585,7 @@ function enviarAviso_(para, empresaId, chamadoId, c, empresaNome, titulo, linha,
     + '</div>';
   var assunto = '[Chamado #' + c.numero + '] ' + titulo + ': ' + String(c.titulo || '').slice(0, 80);
   var enviados = 0;
-  var linkPush = '/portal/#chamados?id=' + encodeURIComponent(chamadoId) + '&e=' + encodeURIComponent(empresaId);
+  var linkPush = '/apis/#chamados?id=' + encodeURIComponent(chamadoId) + '&e=' + encodeURIComponent(empresaId);
   para.forEach(function (email) {
     var perfil = fsGet_('usuarios/' + email);
     if (!perfil || perfil.ativo !== true) return;
@@ -611,7 +626,7 @@ function avisarComunicado_(u, b) {
   usuarios.forEach(function (p) {
     if (p.ativo === true && p._id !== u.email && (!alvo || alvo.indexOf(p._id) !== -1)) {
       enviarPush_(p._id, p, 'Comunicado: ' + String(com.titulo || '').slice(0, 80), String(com.texto || '').slice(0, 140),
-        '/portal/#comunicados?id=' + encodeURIComponent(comId) + '&e=' + encodeURIComponent(empresaId), 'com-' + comId);
+        '/apis/#comunicados?id=' + encodeURIComponent(comId) + '&e=' + encodeURIComponent(empresaId), 'com-' + comId);
     }
   });
   var para = usuarios.filter(function (p) {
@@ -620,7 +635,7 @@ function avisarComunicado_(u, b) {
   if (!para.length) return { ok: true, enviados: 0 };
 
   var emp = fsGet_('empresas/' + empresaId) || {};
-  var link = MAIL.portal + '#comunicados?id=' + encodeURIComponent(comId) + '&e=' + encodeURIComponent(empresaId);
+  var link = MAIL.apis + '#comunicados?id=' + encodeURIComponent(comId) + '&e=' + encodeURIComponent(empresaId);
   var texto = String(com.texto || '');
   var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#0A1C2E;font-size:14px;line-height:1.5">'
     + '<p style="margin:0;color:#5B6B7B;font-size:12px">' + esc_(emp.nome || empresaId) + ' · Comunicado' + (com.categoria ? ' · ' + esc_(com.categoria) : '') + '</p>'
@@ -1053,6 +1068,122 @@ function testarSenhasApis() {
   var c = segCifrar_('teste-ç-🔒'), ok = segDecifrar_(c) === 'teste-ç-🔒';
   var sigati = !!PropertiesService.getScriptProperties().getProperty('SIGATI_MASTER_KEY_V1');
   Logger.log('Cifra do APIS: ' + (ok ? 'OK' : 'FALHOU') + ' | chave do SigaTI copiada para migrar: ' + (sigati ? 'sim' : 'não'));
+}
+
+/* ============================================================
+ * 10) Formulário de contato do site (sem login)
+ *     Guarda o contato em leads/{id} (só a Axia lê), manda e-mail para contato@ com "responder para" o visitante
+ *     e alerta no celular dos administradores. Anti-robô: campo escondido, tempo mínimo e limites por hora.
+ * ============================================================ */
+var CONTATO = { maxHora: 30, maxEmailHora: 3, minSegundos: 3, interesses: ['Suporte de TI mensal', 'Redes e cabeamento', 'CFTV', 'Telefonia VoIP', 'Fibra óptica', 'Software sob medida', 'Outro'] };
+
+function contatoAcao_(b) {
+  var limpa = function (v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, n); };
+  if (limpa(b.site, 200)) return { ok: true };                       // campo escondido preenchido: robô
+  if (Number(b.t || 0) < CONTATO.minSegundos * 1000) return { ok: false, erro: 'Envio rápido demais. Tente de novo.' };
+  var d = {
+    nome: limpa(b.nome, 120), empresa: limpa(b.empresa, 120), email: limpa(b.email, 160).toLowerCase(), telefone: limpa(b.telefone, 40),
+    cidade: limpa(b.cidade, 80), interesse: limpa(b.interesse, 60), mensagem: limpa(b.mensagem, 4000), pagina: limpa(b.pagina, 200), origem: limpa(b.origem, 120)
+  };
+  if (!d.nome || !d.mensagem) return { ok: false, erro: 'Preencha nome e mensagem.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) return { ok: false, erro: 'E-mail inválido.' };
+  if (b.lgpd !== true) return { ok: false, erro: 'Marque a autorização de contato.' };
+  if (CONTATO.interesses.indexOf(d.interesse) === -1) d.interesse = 'Outro';
+  var cache = CacheService.getScriptCache();
+  var hora = Utilities.formatDate(new Date(), MON.fuso, 'yyyyMMddHH');
+  var kG = 'ct:' + hora, kE = 'cte:' + hora + ':' + d.email;
+  var g = Number(cache.get(kG) || 0), e = Number(cache.get(kE) || 0);
+  if (g >= CONTATO.maxHora || e >= CONTATO.maxEmailHora) return { ok: false, erro: 'Muitos envios agora. Fale pelo WhatsApp, por favor.' };
+  cache.put(kG, String(g + 1), 3700); cache.put(kE, String(e + 1), 3700);
+
+  var agora = new Date();
+  fsSet_('leads/' + Utilities.getUuid(), {
+    nome: d.nome, empresa: d.empresa, email: d.email, telefone: d.telefone, cidade: d.cidade, interesse: d.interesse,
+    mensagem: d.mensagem, pagina: d.pagina, origem: d.origem, status: 'novo', recebidoEm: agora
+  }, false);
+  var linha = function (t, v) { return v ? '<tr><td style="padding:3px 12px 3px 0;color:#5B6B7B">' + esc_(t) + '</td><td style="padding:3px 0">' + esc_(v) + '</td></tr>' : ''; };
+  var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#0A1C2E;font-size:14px;line-height:1.5">'
+    + '<p style="margin:0;color:#5B6B7B;font-size:12px">Site da Axia · Formulário de contato</p>'
+    + '<h2 style="font-size:18px;margin:4px 0 12px">' + esc_(d.nome) + (d.empresa ? ' · ' + esc_(d.empresa) : '') + '</h2>'
+    + '<table style="border-collapse:collapse;font-size:13px;margin:0 0 12px">' + linha('E-mail', d.email) + linha('Telefone', d.telefone) + linha('Cidade', d.cidade)
+    + linha('Interesse', d.interesse) + linha('Página', d.pagina) + linha('Origem', d.origem) + '</table>'
+    + '<blockquote style="margin:0 0 12px;padding:8px 12px;border-left:3px solid #2BC4C4;background:#F2F7F9;white-space:pre-wrap">' + esc_(d.mensagem) + '</blockquote>'
+    + '<p style="margin:0;color:#8A97A5;font-size:11px">Responda este e-mail para falar direto com o visitante.</p></div>';
+  try {
+    MailApp.sendEmail({ to: MAIL.conta, replyTo: d.email, subject: '[Site] ' + d.interesse + ' · ' + d.nome + (d.empresa ? ' (' + d.empresa + ')' : ''), htmlBody: html, name: 'Site Axia' });
+  } catch (err) { Logger.log('Contato: e-mail falhou: ' + err.message); }
+  avisarAdmins_('Novo contato pelo site', d.nome + (d.empresa ? ' · ' + d.empresa : '') + ' · ' + d.interesse, '/portal/', 'lead');
+  return { ok: true };
+}
+
+/** Alerta no celular de todos os administradores Axia (que ativaram alertas). */
+function avisarAdmins_(titulo, corpo, link, tag) {
+  try {
+    fsQuery_('', { from: [{ collectionId: 'usuarios' }], where: { fieldFilter: { field: { fieldPath: 'papel' }, op: 'EQUAL', value: { stringValue: 'admin' } } } })
+      .forEach(function (p) { if (p.ativo === true) enviarPush_(p._id, p, titulo, corpo, link, tag); });
+  } catch (e) { Logger.log('avisarAdmins_: ' + e.message); }
+}
+
+/* ============================================================
+ * 11) Suporte Axia (Etapa A3): chamados dos clientes para a equipe Axia e avisos da Axia
+ *     suporte/{id}: o portal grava; aqui só saem os avisos (quem recebe é decidido aqui, lendo o chamado).
+ *     - novo / mensagem do cliente: e-mail para contato@ e alerta para os administradores
+ *     - mensagem / status da Axia: e-mail e alerta para quem abriu
+ *     avisosAxia/{id}: aviso publicado pela Axia para todos os clientes ou empresas escolhidas (alerta no celular).
+ * ============================================================ */
+var SUP_STATUS = { novo: 'Novo', andamento: 'Em andamento', aguard_cliente: 'Aguardando você', resolvido: 'Resolvido', concluido: 'Concluído' };
+
+function suporteAcao_(b) {
+  var u = verificarUsuario_(String(b.idToken || ''));
+  if (!u) return { ok: false, erro: 'Faça login de novo no portal.' };
+  var cache = CacheService.getScriptCache();
+  var kU = 'supu:' + u.email, usados = Number(cache.get(kU) || 0);
+  if (usados >= MAIL.porUsuarioHora) return { ok: true, limitado: true };
+  cache.put(kU, String(usados + 1), 3600);
+
+  if (b.evento === 'aviso') {
+    if (u.papel !== 'admin') return { ok: false, erro: 'Só a Axia publica avisos.' };
+    var avId = String(b.avisoId || '').replace(/[^a-z0-9_-]/gi, '');
+    var av = avId && fsGet_('avisosAxia/' + avId);
+    if (!av) return { ok: false, erro: 'Aviso não encontrado.' };
+    if (av.alertadoEm) return { ok: true, jaAvisado: true };
+    fsSet_('avisosAxia/' + avId, { alertadoEm: new Date() }, true);
+    var alvo = av.alvo === 'empresas' ? (av.empresas || []) : null, n = 0;
+    fsQuery_('', { from: [{ collectionId: 'usuarios' }] }).forEach(function (p) {
+      if (p.ativo !== true || p._id === u.email || p.papel === 'admin') return;
+      if (alvo && alvo.indexOf(p.empresaId) === -1) return;
+      n += enviarPush_(p._id, p, 'Aviso da Axia: ' + String(av.titulo || '').slice(0, 80), String(av.texto || '').slice(0, 140), '/portal/#avisos?id=' + avId, 'av-' + avId);
+    });
+    return { ok: true, alertas: n };
+  }
+
+  var id = String(b.suporteId || '').replace(/[^a-z0-9_-]/gi, '');
+  var c = id && fsGet_('suporte/' + id);
+  if (!c) return { ok: false, erro: 'Chamado não encontrado.' };
+  var admin = u.papel === 'admin';
+  if (!admin && u.empresaId !== c.empresaId) return { ok: false, erro: 'Sem acesso a este chamado.' };
+  var evento = String(b.evento || '');
+  if (['novo', 'mensagem', 'status'].indexOf(evento) === -1) return { ok: false, erro: 'Evento inválido.' };
+  var titulo = evento === 'novo' ? 'Novo chamado de suporte' : evento === 'status' ? 'Situação: ' + (SUP_STATUS[c.status] || c.status) : 'Nova mensagem';
+  var linkPortal = MAIL.portal + '#suporte?id=' + encodeURIComponent(id);
+  var corpo = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#0A1C2E;font-size:14px;line-height:1.5">'
+    + '<p style="margin:0;color:#5B6B7B;font-size:12px">' + esc_(c.empresaNome || c.empresaId) + ' · Suporte Axia #' + esc_(c.numero) + ' · ' + esc_(c.sistemaNome || 'Geral') + '</p>'
+    + '<h2 style="font-size:18px;margin:4px 0 4px">' + esc_(c.titulo) + '</h2><p style="margin:0 0 12px;font-weight:bold">' + esc_(titulo) + '</p>'
+    + (b.trecho ? '<blockquote style="margin:0 0 12px;padding:8px 12px;border-left:3px solid #2BC4C4;background:#F2F7F9;white-space:pre-wrap">' + esc_(String(b.trecho).slice(0, 600)) + '</blockquote>' : '')
+    + '<p style="margin:0 0 20px"><a href="' + linkPortal + '" style="display:inline-block;background:#2BC4C4;color:#0A1C2E;padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Abrir o chamado</a></p></div>';
+  var assunto = '[Suporte Axia #' + c.numero + '] ' + titulo + ': ' + String(c.titulo || '').slice(0, 80);
+  if (admin && evento !== 'novo') {
+    var solic = c.solicitante && c.solicitante.email;
+    var perfil = solic && fsGet_('usuarios/' + solic);
+    if (!perfil || perfil.ativo !== true) return { ok: true, enviados: 0 };
+    enviarPush_(solic, perfil, 'Suporte Axia #' + c.numero + ': ' + titulo, String(c.titulo || '').slice(0, 120), '/portal/#suporte?id=' + id, 'sup-' + id);
+    if (perfil.avisosEmail !== false) { try { MailApp.sendEmail({ to: solic, subject: assunto, htmlBody: corpo, name: 'Axia Suporte PME', noReply: true }); } catch (e) {} }
+    return { ok: true, enviados: 1 };
+  }
+  if (evento === 'mensagem') { var k = 'supm:' + id; if (cache.get(k)) return { ok: true, enviados: 0 }; cache.put(k, '1', MAIL.mensagemMinutos * 60); }
+  try { MailApp.sendEmail({ to: MAIL.conta, replyTo: u.email, subject: assunto, htmlBody: corpo, name: 'Portal Axia' }); } catch (e) {}
+  avisarAdmins_('Suporte #' + c.numero + ': ' + titulo, (c.empresaNome || '') + ' · ' + String(c.titulo || '').slice(0, 100), '/portal/#suporte?id=' + id, 'sup-' + id);
+  return { ok: true, enviados: 1 };
 }
 
 /* ===== aes-js 3.1.2 (Richard Moore, licença MIT) — usada pelas senhas do APIS. Não editar. ===== */

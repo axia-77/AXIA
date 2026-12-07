@@ -119,3 +119,39 @@
     });
   });
 })();
+
+/* Formulário de contato da home: envia para o robô Axia Monitor, que guarda o contato e avisa a equipe. */
+(function () {
+  var form = document.getElementById('formContato');
+  if (!form) return;
+  var ROBO = 'https://script.google.com/macros/s/AKfycbwe4xOd4-lwBvHRjylPP_2syLPLq0-lF_Mmpoqr6NjwKUtHT25EBPFFo2YN7-Ox3nE8/exec';
+  var inicio = Date.now();
+  var msg = document.getElementById('ctMsg');
+  var btn = form.querySelector('.ct-enviar');
+  var params = new URLSearchParams(location.search);
+  var interesse = params.get('interesse');
+  if (interesse) { var sel = form.elements.interesse; for (var i = 0; i < sel.options.length; i++) if (sel.options[i].text.toLowerCase() === interesse.toLowerCase()) sel.selectedIndex = i; }
+  var origem = [params.get('utm_source'), params.get('utm_campaign')].filter(Boolean).join(' / ') || (document.referrer && document.referrer.indexOf(location.host) === -1 ? document.referrer.slice(0, 120) : '');
+  function aviso(t, erro) { msg.textContent = t; msg.className = 'ct-msg' + (erro ? ' err' : ''); }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = form.elements;
+    if (!f.nome.value.trim() || !f.mensagem.value.trim()) return aviso('Preencha nome e mensagem.', true);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim())) return aviso('Confira o e-mail.', true);
+    if (!f.lgpd.checked) return aviso('Marque a autorização de contato.', true);
+    btn.disabled = true;
+    aviso('Enviando...');
+    var dados = { acao: 'contato', nome: f.nome.value, empresa: f.empresa.value, email: f.email.value, telefone: f.telefone.value, cidade: f.cidade.value,
+      interesse: f.interesse.value, mensagem: f.mensagem.value, site: f.site.value, lgpd: true, t: Date.now() - inicio, pagina: location.pathname, origem: origem };
+    fetch(ROBO, { method: 'POST', body: JSON.stringify(dados) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) throw new Error(j.erro || 'Falha no envio.');
+        form.reset();
+        aviso('Recebemos sua mensagem. A equipe Axia responde em breve no seu e-mail ou WhatsApp.');
+        if (window.gtag) window.gtag('event', 'generate_lead', { method: 'formulario' });
+      })
+      .catch(function (err) { aviso((err && err.message ? err.message + ' ' : '') + 'Se preferir, chame no WhatsApp (11) 93088-5099.', true); })
+      .then(function () { btn.disabled = false; });
+  });
+})();

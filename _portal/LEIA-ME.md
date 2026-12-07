@@ -150,3 +150,11 @@ Depois de publicar o robô:
 4. Concluída a migração, a propriedade `SIGATI_MASTER_KEY_V1` pode ser apagada do robô.
 
 Permissão "Ver senhas de serviços e ativos (APIS)": master e Axia sempre; para os demais, marque no perfil de acesso ou na liberação individual. Toda revelação ou alteração vai para empresas/{e}/auditoria.
+
+## Etapa A3 — Portal enxuto (Suporte Axia), avisos da Axia e formulário de contato do site
+
+Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `avisosAxia`, `leads`), robô v12 (ações `contato` e `suporte`, alvo de anexo `suporte`, links de chamados e comunicados apontando para /apis/) e o site (portal, `portal/suporte.js`, home com o formulário, `assets/site.css`, `assets/site.js`).
+- Portal (/portal/) passa a ter: Painel, Meus sistemas, Suporte Axia, Avisos da Axia, Configurações e Minha conta. Chamados, comunicados e checklist da rede ficam só no APIS; links antigos do portal levam para o APIS (quem tem o APIS liberado).
+- Suporte Axia: cliente abre chamado para a Axia escolhendo o sistema (tipo, impacto, prints); a Axia vê todos os clientes, assume, responde e muda a situação; o cliente confirma a solução. Avisos por e-mail e celular.
+- Avisos da Axia: novidades e manutenções para todos os clientes ou escolhidos, com alerta no celular.
+- Formulário de contato (home, seção #contato): guarda em `leads`, manda e-mail para contato@ (responder vai para o visitante) e alerta os administradores. Aba "Contatos do site" em Suporte Axia (só Axia). Anti-spam: campo escondido, tempo mínimo e limite por hora.
