@@ -855,3 +855,17 @@ body.side-compacta .p-side-logo > svg{height:34px!important}
 .p-side-sep.fechado::before{transform:rotate(-90deg)}
 .p-nav.recolhido{display:none}
 @media (max-width:760px){.p-nav.recolhido{display:flex}}
+/* Painel de PROCESSOS (ajustes 07/12): um botão por módulo */
+.prc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.prc-card{position:relative;display:flex;align-items:center;gap:14px;padding:18px;border-radius:14px;background:var(--card);border:1px solid var(--bd);color:var(--hd);text-decoration:none;transition:border-color .15s,transform .15s,box-shadow .15s}
+a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:translateY(-2px);box-shadow:0 12px 28px -18px rgba(10,28,46,.5)}
+.prc-ico{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(43,196,196,.16),rgba(212,175,55,.16));color:#2BC4C4}
+.prc-ico svg{width:22px;height:22px}
+.prc-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.prc-txt b{font-family:'Space Grotesk',sans-serif;font-size:15px}
+.prc-txt small{font-size:12.5px;line-height:1.4;color:var(--mu)}
+.prc-cnt{position:absolute;top:10px;right:10px;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#2BC4C4;color:#0A1C2E;font-size:12px;font-weight:700;display:grid;place-items:center}
+.prc-cnt.alerta{background:#E5484D;color:#fff}
+.prc-card.breve{opacity:.55;cursor:default}
+.prc-card.breve .prc-ico{color:var(--mu);background:var(--alt)}
+.prc-tag{position:absolute;top:10px;right:10px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
