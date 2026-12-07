@@ -227,3 +227,9 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Módulo `colaboradores` (grupo processos), tela `portal/colaboradores.js`, mesma coleção dos Termos: `empresas/{e}/colaboradores/{id}` + `jornada: { "0".."6": { e, s, ai, af, ci, cf } }` (0 = domingo; dia ausente = folga).
 - Robô v18: `entregar_()` decide na hora; fora da jornada ou na pausa grava em `empresas/{e}/avisosRetidos/{md5(email|tag)}` (o mais novo substitui); `liberarRetidos_()` roda no gatilho de 15 min. Retém comunicados, tarefas, checklist e chamados (menos prioridade `critica`). Sem cadastro/jornada/inativo = recebe sempre. Liga pessoa ↔ cadastro pelo e-mail.
 - Regras: leitura/gravação de colaboradores também com o módulo `colaboradores`; `avisosRetidos` só o robô. Publicado: regras (commit a783c99), robô v18, site. Backup: `backup-colaboradores`.
+
+## Acessos de terceiros (validado em 07/12/2026)
+- Portal, página "Meus sistemas": `portal/terceiros.js`. `empresas/{e}/terceiros/{id}` { nome, divisao, url, descricao, whatsapp, email } (sem senhas). Coleção própria: `acessos` já é o histórico de login.
+- Liberação por usuário em `usuarios/{email}.terceiros` [ids] (diálogo do usuário em Configurações); master e Axia veem todos. Regras: get por id liberado, list só gestão, gravação master com Configurações ou Axia.
+- Lista de TI da Valpemec (8 acessos) carregada em `valpemec-autopecas` em 07/12. CARCARA (celulares e dispositivos móveis) entrou no catálogo como "em breve".
+- Publicado: regras (commit bef3393) e site. Backup: `backup-terceiros`.
