@@ -206,3 +206,11 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - `#pesquisas` (módulo `pesquisas`): `pesquisas/{id}` + `respondentes/{email}` + `respostas/{id}`; a resposta só grava junto com a marca do respondente (uma por pessoa); anônima não grava e-mail. Obrigatória abre sozinha (não para a gestão).
 - Publicado: regras (commit 7523aa5) e site. Robô sem mudança.
 - P7 (disco virtual) adiada a pedido do usuário em 07/12/2026.
+
+## Ajustes S1 — nova lista de pedidos (validados em 07/12/2026)
+- Monitor SEFAZ (Apps Script, projeto atual): telemetria estava dentro do texto de impressão da documentação (file_28 / include JS) e quebrava a página; movida para antes do </body> da página principal. Implantação v21 no mesmo link /exec.
+- APIS: barra lateral com rolagem; grupos ATENDIMENTO / PROCESSOS / GESTÃO DE TI / CONTA recolhíveis (localStorage `axia-menu-fechados`).
+- Ordem fixa dos sistemas: APIS, HARPIA, SEFAZ, STRIX (antigo "RH Valpemec"), depois A–Z (`ORDEM_FIXA`, `NOMES_NOVOS` em portal.js).
+- APIS no celular (qualquer acesso): só Chamados, Checklist, Tarefas e Conta (`NO_CELULAR`).
+- Logos do cliente (FILA, TUCUNARE, CARCARA, STRIX, LYNX) na branch `logos-sistemas` (assets/logos/), ainda não publicados; o LYNX do cliente substitui o SVG gerado.
+- Próximos: página pública do SEFAZ no menu do site (sem Certificado A1), painel de PROCESSOS, base de colaboradores com jornada, acessos de terceiros em "Meus sistemas", LYNX.
