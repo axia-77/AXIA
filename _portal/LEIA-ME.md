@@ -219,3 +219,11 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - `/status-sefaz/` gerada por `_gerador/build_site.py` (bloco "Status SEFAZ"); item "Status SEFAZ" no menu do topo (index.html → todas as páginas).
 - Embute `…/exec?status` do Monitor SEFAZ (página pública que já existia; liga/desliga em Configurações do Monitor, chave STATUS_PUBLICO). Sem Certificado A1 (versão paga).
 - Altura do iframe em `assets/site.css` (.sefaz-frame). Backup: branch `backup-sefaz-publico`.
+
+## Painel de processos (validado em 07/12/2026)
+- Página `#processos` (sem módulo próprio: aparece se a pessoa tiver algum módulo de PROCESSOS). Um botão por módulo (`MOD_PROCESSOS`), contadores vindos do menu (sem leitura extra), módulos "em breve" só para a gestão. Fora do celular.
+
+## Colaboradores e jornada (validado em 07/12/2026)
+- Módulo `colaboradores` (grupo processos), tela `portal/colaboradores.js`, mesma coleção dos Termos: `empresas/{e}/colaboradores/{id}` + `jornada: { "0".."6": { e, s, ai, af, ci, cf } }` (0 = domingo; dia ausente = folga).
+- Robô v18: `entregar_()` decide na hora; fora da jornada ou na pausa grava em `empresas/{e}/avisosRetidos/{md5(email|tag)}` (o mais novo substitui); `liberarRetidos_()` roda no gatilho de 15 min. Retém comunicados, tarefas, checklist e chamados (menos prioridade `critica`). Sem cadastro/jornada/inativo = recebe sempre. Liga pessoa ↔ cadastro pelo e-mail.
+- Regras: leitura/gravação de colaboradores também com o módulo `colaboradores`; `avisosRetidos` só o robô. Publicado: regras (commit a783c99), robô v18, site. Backup: `backup-colaboradores`.
