@@ -186,3 +186,11 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Abas novas: Painel (ranking, evolução mensal, não conformidades frequentes, CSV de ações) e Agenda (gestão).
 - Robô v16: `avisarAgendaChecklist_()` no gatilho de 15 min (7h–20h), uma vez por vencimento.
 - Publicado: regras (commit 601f87d), robô v16, site.
+
+## Etapa P4 — tarefas e projetos (validada em 07/12/2026)
+- `projetos/{id}` (tipo projeto | implantacao), `tarefas/{id}` (projetoId vazio = avulsa), `projetoModelos/{id}`. Detalhes no topo de `portal/projetos.js`.
+- Quem vê: gestão tudo; demais pelo `participantes` (time do projeto; na tarefa, criador + responsável + time).
+- Fim projetado = maior prazo das tarefas; atrasado se passar do fim planejado, se o fim planejado vencer ou se houver tarefa atrasada.
+- Master sem lista individual passa a ter todos os módulos do catálogo (telas, regras e robô).
+- Robô v17: evento `tarefa` avisa o responsável (e-mail e celular).
+- Publicado: regras (commit afc8ce8), robô v17, site.
