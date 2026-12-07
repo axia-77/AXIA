@@ -373,6 +373,52 @@ pages.append(render('/cases/', 'Cases: sistemas, painéis e apps desenvolvidos p
                     'Octopus, SigaTI, Monitor SEFAZ, KOA Validade, Tantto QR, NChaves e outros sistemas sob medida desenvolvidos pela Axia para empresas.',
                     body, ld, nav_on='/cases/'))
 
+# ---------- Status SEFAZ (página pública, mostra o painel aberto do Monitor SEFAZ) ----------
+SEFAZ_STATUS = 'https://script.google.com/macros/s/AKfycbzmQySTS9UowJguoY6QfNIN63Hg7pSgsNOqcxkN09cDzcrFH8TNeQn1Cvy11MKpLBH2/exec?status'
+items = [('Status SEFAZ', '/status-sefaz/')]
+msg_sefaz = 'Olá, vi o Status SEFAZ no site da Axia e quero a versão completa do Monitor SEFAZ.'
+faq_sefaz = [
+    ('De onde vêm as informações?', 'Dos painéis de disponibilidade dos Portais Nacionais da NF-e e do CT-e, consultados a cada minuto pelo Monitor SEFAZ da Axia.'),
+    ('O que significam as cores do mapa?', 'Verde: serviço operando. Amarelo: lentidão ou instabilidade. Vermelho: serviço indisponível. Cinza: sem informação no momento.'),
+    ('A SEFAZ do meu estado está fora. O que faço?', 'Confira se o seu emissor tem contingência configurada (SVC-AN ou SVC-RS) e acompanhe esta página. Se a emissão continuar travada com a SEFAZ operando, o problema pode estar no seu sistema ou no certificado: fale com a gente.'),
+    ('Preciso de login para ver?', 'Não. Esta página é aberta. A versão completa, com alertas, histórico e controle dos certificados A1, é contratada por empresa.'),
+]
+body = hero('MONITOR SEFAZ · AO VIVO', 'Status da SEFAZ agora: NF-e e CT-e por estado',
+            'Veja se a autorização de NF-e e CT-e está funcionando em cada UF, com atualização automática a cada minuto. Antes de culpar o sistema, confira a SEFAZ.',
+            'Quero a versão completa', msg_sefaz, items, second=('Ver o case', '/cases/#monitor-sefaz')) + '''
+<section class="section" style="background:var(--alt);padding-top:40px">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:14px">
+    <div class="sefaz-frame"><iframe src="%s" title="Situação da SEFAZ por estado (NF-e e CT-e)" loading="lazy"></iframe></div>
+    <p class="lead" style="font-size:14px;text-align:center">Não carregou? <a href="%s" target="_blank" rel="noopener">Abrir o painel em tela cheia</a>.</p>
+  </div>
+</section>
+<section class="section" style="background:var(--bg)">
+  <div class="wrap two">
+    <div style="display:flex;flex-direction:column;gap:16px"><span class="eyebrow">VERSÃO COMPLETA</span><h2 class="h2" style="font-size:38px">Para quem não pode parar de emitir</h2><p class="lead">A página aberta mostra a situação geral. Na versão contratada, a sua equipe é avisada antes de o problema chegar ao caixa.</p></div>
+    <ul class="checks">
+      <li>Alertas por e-mail e Telegram quando a SEFAZ da sua UF cair ou voltar</li>
+      <li>Controle de validade dos certificados A1 das suas empresas, com aviso antes de vencer</li>
+      <li>Histórico de incidentes e de disponibilidade por estado e por serviço</li>
+      <li>Usuários da sua equipe com acesso próprio ao painel</li>
+      <li>Acesso pelo portal da Axia, junto com os seus outros sistemas</li>
+    </ul>
+  </div>
+</section>
+<section class="section" style="background:var(--alt)">
+  <div class="wrap split">
+    <div class="faq-l"><span class="eyebrow">PERGUNTAS FREQUENTES</span><h2 class="h2">Dúvidas sobre o status da SEFAZ</h2></div>
+    <div class="faq-r">%s</div>
+  </div>
+</section>
+''' % (SEFAZ_STATUS, SEFAZ_STATUS, faq_html(faq_sefaz)) + cta_block(
+    'Quer ser avisado quando a SEFAZ cair?', 'Conte quantas empresas e certificados você tem. Respondemos pelo WhatsApp em horário comercial.', msg_sefaz)
+ld = {"@context": "https://schema.org", "@graph": [
+    {"@type": "WebPage", "name": "Status SEFAZ: NF-e e CT-e por estado", "url": SITE + "/status-sefaz/", "publisher": PROVIDER},
+    breadcrumb_ld(items), faq_ld(faq_sefaz)]}
+pages.append(render('/status-sefaz/', 'Status SEFAZ agora: NF-e e CT-e por estado | Axia',
+                    'Situação da SEFAZ em tempo real: autorização de NF-e e CT-e em cada estado, atualizada a cada minuto. Monitor SEFAZ da Axia.',
+                    body, ld, nav_on='/status-sefaz/'))
+
 # ---------- Privacidade e 404 (conteúdo em arquivos separados) ----------
 pol = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'conteudo_privacidade.html'), encoding='utf-8').read()
 pages.append(render('/privacidade.html', 'Política de privacidade e LGPD | Axia',

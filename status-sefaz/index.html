@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status SEFAZ agora: NF-e e CT-e por estado | Axia</title>
+<meta name="description" content="Situação da SEFAZ em tempo real: autorização de NF-e e CT-e em cada estado, atualizada a cada minuto. Monitor SEFAZ da Axia.">
+<meta name="theme-color" content="#0A1C2E">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://www.axiasuporte.com.br/status-sefaz/">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Axia Suporte PME">
+<meta property="og:url" content="https://www.axiasuporte.com.br/status-sefaz/">
+<meta property="og:title" content="Status SEFAZ agora: NF-e e CT-e por estado | Axia">
+<meta property="og:description" content="Situação da SEFAZ em tempo real: autorização de NF-e e CT-e em cada estado, atualizada a cada minuto. Monitor SEFAZ da Axia.">
+<meta property="og:image" content="https://www.axiasuporte.com.br/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Axia Suporte PME: software sob medida, suporte de TI e infraestrutura">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "name": "Status SEFAZ: NF-e e CT-e por estado",
+   "url": "https://www.axiasuporte.com.br/status-sefaz/",
+   "publisher": {
+    "@id": "https://www.axiasuporte.com.br/#empresa"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Início",
+     "item": "https://www.axiasuporte.com.br/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Status SEFAZ",
+     "item": "https://www.axiasuporte.com.br/status-sefaz/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "De onde vêm as informações?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Dos painéis de disponibilidade dos Portais Nacionais da NF-e e do CT-e, consultados a cada minuto pelo Monitor SEFAZ da Axia."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "O que significam as cores do mapa?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Verde: serviço operando. Amarelo: lentidão ou instabilidade. Vermelho: serviço indisponível. Cinza: sem informação no momento."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "A SEFAZ do meu estado está fora. O que faço?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Confira se o seu emissor tem contingência configurada (SVC-AN ou SVC-RS) e acompanhe esta página. Se a emissão continuar travada com a SEFAZ operando, o problema pode estar no seu sistema ou no certificado: fale com a gente."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Preciso de login para ver?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Não. Esta página é aberta. A versão completa, com alertas, histórico e controle dos certificados A1, é contratada por empresa."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@500;600&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('axia-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="/assets/site.css?v=20261207">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<!-- BARRA UTILITÁRIA -->
+<div class="util">
+  <div class="wrap">
+    <span class="regions">São José dos Campos · Vale do Paraíba · Litoral Norte · São Paulo e Região Metropolitana</span>
+    <span style="display:flex;gap:18px;align-items:center">
+      <a href="tel:+5511930885099">(11) 93088-5099</a>
+      <a class="client" href="/portal/"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2BC4C4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Área do cliente</a>
+    </span>
+  </div>
+</div>
+
+<!-- TOPO -->
+<header class="top">
+  <div class="wrap">
+    <a href="/#inicio" class="logo" aria-label="Axia Suporte PME, página inicial">
+      <span class="logo-h" style="gap:11px">
+        <svg viewBox="335 170 340 280" style="height:40px;width:auto" aria-hidden="true">
+          <defs><linearGradient id="barsTop" x1="345" y1="0" x2="665" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2BC4C4"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs>
+          <g fill="url(#barsTop)"><polygon points="345,445 393,401 416,425 416,437"/><polygon points="424,436 424,328 488,276 488,424"/><polygon points="505,421 505,243 575,181 575,409"/><polygon points="593,406 593,314 665,393"/></g>
+        </svg>
+        <span class="logo-words" style="gap:4px">
+          <svg viewBox="172 478 686 214" style="height:23px;width:auto" aria-hidden="true"><g fill="none" stroke="var(--logo-word)" stroke-width="30" stroke-linejoin="miter" stroke-miterlimit="10"><path d="M190 677L285 515L380 677M232 612H338"/><path d="M372 488L528 677M528 488L372 677"/><path d="M587 485V677"/><path d="M650 677L745 515L840 677M692 612H798"/></g></svg>
+          <span class="logo-sub" style="font-size:8px;color:var(--logo-sub)">SUPORTE PME</span>
+        </span>
+      </span>
+    </a>
+    <nav class="mainnav" id="mainnav" aria-label="Menu principal">
+      <a href="/software/">Software</a>
+      <a href="/#infraestrutura">Infraestrutura</a>
+      <a href="/suporte-de-ti/">Suporte de TI</a>
+      <a href="/status-sefaz/" class="on" aria-current="page">Status SEFAZ</a>
+      <a href="/cases/">Cases</a>
+      <a href="/#sobre">Sobre</a>
+    </nav>
+    <div class="head-actions">
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Alternar tema claro/escuro">
+        <svg class="ico-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+        <svg class="ico-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
+      </button>
+      <button class="theme-btn menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="mainnav">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a href="/#contato" class="pill-btn btn-primary cta-head" style="height:44px;padding:0 20px;font-size:14px">Fale com a Axia</a>
+    </div>
+  </div>
+</header>
+
+<main id="conteudo">
+<section class="p-hero">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">/</span><span aria-current="page">Status SEFAZ</span></nav>
+    <span class="eyebrow">MONITOR SEFAZ · AO VIVO</span>
+    <h1>Status da SEFAZ agora: NF-e e CT-e por estado</h1>
+    <p class="sub">Veja se a autorização de NF-e e CT-e está funcionando em cada UF, com atualização automática a cada minuto. Antes de culpar o sistema, confira a SEFAZ.</p>
+    <div class="hero-ctas">
+      <a href="https://wa.me/5511930885099?text=Ol%C3%A1%2C%20vi%20o%20Status%20SEFAZ%20no%20site%20da%20Axia%20e%20quero%20a%20vers%C3%A3o%20completa%20do%20Monitor%20SEFAZ." target="_blank" rel="noopener" class="pill-btn btn-primary" data-local="hero">Quero a versão completa<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a href="/cases/#monitor-sefaz" class="pill-btn btn-ghost">Ver o case</a>
+    </div>
+  </div>
+</section>
+<section class="section" style="background:var(--alt);padding-top:40px">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:14px">
+    <div class="sefaz-frame"><iframe src="https://script.google.com/macros/s/AKfycbzmQySTS9UowJguoY6QfNIN63Hg7pSgsNOqcxkN09cDzcrFH8TNeQn1Cvy11MKpLBH2/exec?status" title="Situação da SEFAZ por estado (NF-e e CT-e)" loading="lazy"></iframe></div>
+    <p class="lead" style="font-size:14px;text-align:center">Não carregou? <a href="https://script.google.com/macros/s/AKfycbzmQySTS9UowJguoY6QfNIN63Hg7pSgsNOqcxkN09cDzcrFH8TNeQn1Cvy11MKpLBH2/exec?status" target="_blank" rel="noopener">Abrir o painel em tela cheia</a>.</p>
+  </div>
+</section>
+<section class="section" style="background:var(--bg)">
+  <div class="wrap two">
+    <div style="display:flex;flex-direction:column;gap:16px"><span class="eyebrow">VERSÃO COMPLETA</span><h2 class="h2" style="font-size:38px">Para quem não pode parar de emitir</h2><p class="lead">A página aberta mostra a situação geral. Na versão contratada, a sua equipe é avisada antes de o problema chegar ao caixa.</p></div>
+    <ul class="checks">
+      <li>Alertas por e-mail e Telegram quando a SEFAZ da sua UF cair ou voltar</li>
+      <li>Controle de validade dos certificados A1 das suas empresas, com aviso antes de vencer</li>
+      <li>Histórico de incidentes e de disponibilidade por estado e por serviço</li>
+      <li>Usuários da sua equipe com acesso próprio ao painel</li>
+      <li>Acesso pelo portal da Axia, junto com os seus outros sistemas</li>
+    </ul>
+  </div>
+</section>
+<section class="section" style="background:var(--alt)">
+  <div class="wrap split">
+    <div class="faq-l"><span class="eyebrow">PERGUNTAS FREQUENTES</span><h2 class="h2">Dúvidas sobre o status da SEFAZ</h2></div>
+    <div class="faq-r"><details><summary>De onde vêm as informações?<span class="pm" aria-hidden="true">+</span></summary><p>Dos painéis de disponibilidade dos Portais Nacionais da NF-e e do CT-e, consultados a cada minuto pelo Monitor SEFAZ da Axia.</p></details>
+<details><summary>O que significam as cores do mapa?<span class="pm" aria-hidden="true">+</span></summary><p>Verde: serviço operando. Amarelo: lentidão ou instabilidade. Vermelho: serviço indisponível. Cinza: sem informação no momento.</p></details>
+<details><summary>A SEFAZ do meu estado está fora. O que faço?<span class="pm" aria-hidden="true">+</span></summary><p>Confira se o seu emissor tem contingência configurada (SVC-AN ou SVC-RS) e acompanhe esta página. Se a emissão continuar travada com a SEFAZ operando, o problema pode estar no seu sistema ou no certificado: fale com a gente.</p></details>
+<details><summary>Preciso de login para ver?<span class="pm" aria-hidden="true">+</span></summary><p>Não. Esta página é aberta. A versão completa, com alertas, histórico e controle dos certificados A1, é contratada por empresa.</p></details></div>
+  </div>
+</section>
+<section class="cta-sec" style="background:var(--bg);padding-top:0">
+  <div class="wrap">
+    <div class="cta">
+      <svg viewBox="335 170 340 280" style="position:absolute;right:40px;top:-30px;width:300px;height:auto;opacity:.12" aria-hidden="true"><polygon fill="#2BC4C4" points="345,445 393,401 416,425 416,437"/><polygon fill="#2BC4C4" points="424,436 424,328 488,276 488,424"/><polygon fill="#D4AF37" points="505,421 505,243 575,181 575,409"/><polygon fill="#D4AF37" points="593,406 593,314 665,393"/></svg>
+      <div style="flex:1 1 460px;display:flex;flex-direction:column;gap:14px;position:relative">
+        <h2>Quer ser avisado quando a SEFAZ cair?</h2>
+        <p>Conte quantas empresas e certificados você tem. Respondemos pelo WhatsApp em horário comercial.</p>
+      </div>
+      <div class="cta-btns">
+        <a href="https://wa.me/5511930885099?text=Ol%C3%A1%2C%20vi%20o%20Status%20SEFAZ%20no%20site%20da%20Axia%20e%20quero%20a%20vers%C3%A3o%20completa%20do%20Monitor%20SEFAZ." target="_blank" rel="noopener" class="pill-btn cta-wa" data-local="cta-final">WhatsApp (11) 93088-5099</a>
+        <a href="/#contato" class="pill-btn cta-mail">Outros contatos</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- RODAPÉ -->
+<footer>
+  <div class="wrap">
+    <div class="fcols">
+      <div class="fcol first">
+        <span class="logo-h" style="gap:10px" role="img" aria-label="Axia Suporte PME">
+          <svg viewBox="335 170 340 280" style="height:36px;width:auto" aria-hidden="true">
+            <defs><linearGradient id="barsFoot" x1="345" y1="0" x2="665" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2BC4C4"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs>
+            <g fill="url(#barsFoot)"><polygon points="345,445 393,401 416,425 416,437"/><polygon points="424,436 424,328 488,276 488,424"/><polygon points="505,421 505,243 575,181 575,409"/><polygon points="593,406 593,314 665,393"/></g>
+          </svg>
+          <span class="logo-words" style="gap:4px">
+            <svg viewBox="172 478 686 214" style="height:21px;width:auto" aria-hidden="true"><g fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linejoin="miter" stroke-miterlimit="10"><path d="M190 677L285 515L380 677M232 612H338"/><path d="M372 488L528 677M528 488L372 677"/><path d="M587 485V677"/><path d="M650 677L745 515L840 677M692 612H798"/></g></svg>
+            <span class="logo-sub" style="font-size:8px;color:#2BC4C4">SUPORTE PME</span>
+          </span>
+        </span>
+        <span style="font-size:14px;line-height:1.6;max-width:320px">Desenvolvimento de software, suporte de TI e infraestrutura para pequenas e médias empresas.</span>
+      </div>
+      <nav class="fcol" aria-label="Serviços">
+        <b>Serviços</b>
+        <a href="/software/">Desenvolvimento de software</a>
+        <a href="/suporte-de-ti/">Suporte de TI</a>
+        <a href="/redes-e-cabeamento/">Redes e cabeamento estruturado</a>
+        <a href="/fibra-optica/">Fibra óptica</a>
+        <a href="/telefonia-voip/">Telefonia VoIP</a>
+        <a href="/cftv/">CFTV</a>
+      </nav>
+      <nav class="fcol" aria-label="Regiões">
+        <b>Onde atendemos</b>
+        <a href="/sao-jose-dos-campos/">São José dos Campos</a>
+        <a href="/vale-do-paraiba/">Taubaté e Jacareí</a>
+        <a href="/vale-do-paraiba/">Vale do Paraíba</a>
+        <a href="/litoral-norte/">Litoral Norte</a>
+        <a href="/sao-paulo/">São Paulo e Região Metropolitana</a>
+      </nav>
+      <div class="fcol">
+        <b>Contato</b>
+        <a href="tel:+5511930885099">(11) 93088-5099</a>
+        <a href="mailto:contato@axiasuporte.com.br">contato@axiasuporte.com.br</a>
+        <span>Seg a sex, 9h às 17h</span>
+        <a href="/portal/" style="color:#2BC4C4">Área do cliente</a>
+      </div>
+    </div>
+    <div class="fbottom">
+      <span>© <span id="ano">2026</span> Axia Suporte PME · CNPJ 19.806.821/0001-48</span>
+      <span style="display:flex;flex-wrap:wrap;gap:20px"><a href="/privacidade.html">Política de privacidade e LGPD</a><button type="button" class="linkbtn" data-cookie-prefs>Preferências de cookies</button></span>
+    </div>
+  </div>
+</footer>
+
+<div class="cookie" id="cookieBanner" role="dialog" aria-live="polite" aria-label="Aviso de cookies" hidden>
+  <p>Usamos cookies de medição (Google Analytics) para entender quais páginas ajudam nossos clientes. Você pode aceitar ou recusar. Saiba mais na <a href="/privacidade.html">Política de privacidade</a>.</p>
+  <div class="cookie-btns">
+    <button type="button" class="no" id="cookieReject">Recusar</button>
+    <button type="button" class="ok" id="cookieAccept">Aceitar</button>
+  </div>
+</div>
+
+<a class="wa-float" data-local="botao-flutuante" href="https://wa.me/5511930885099?text=Ol%C3%A1%2C%20vim%20pelo%20site%20da%20Axia" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4c-1-1.6-1.5-3.4-1.5-5.2C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9 1.8 1.8 2.9 4.3 2.9 6.9 0 5.4-4.4 9.8-9.8 9.8zm8.4-18.2C18.1 1.3 15.1 0 12 0 5.4 0 .1 5.3.1 11.9c0 2.1.6 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4 6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.5-8.4z"/></svg>
+</a>
+
+<script src="/assets/site.js?v=20261206" defer></script>
+</body>
+</html>
