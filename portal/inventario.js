@@ -792,11 +792,13 @@ export function criarInventario(ctx) {
     const osBox = el("div", { class: "iv-hist" }, [el("p", { class: "muted small", text: "Carregando..." })]);
     const novaOs = el("a", { href: "#ordens?ativo=" + encodeURIComponent(a.id), class: "pill-btn btn-ghost", text: "+ Abrir OS" });
     novaOs.addEventListener("click", () => $("dlgAtivoDet").close());
-    box.appendChild(el("section", { class: "p-card" }, [el("div", { class: "iv-sec-head" }, [el("h3", { text: "Ordens de serviço" }), novaOs]), osBox]));
+    // Etapa P0: ordens de serviço é um módulo próprio; sem ele, a ficha do ativo não mostra as OS.
+    const temOs = estado.admin || estado.modulos.has("ordens");
+    if (temOs) box.appendChild(el("section", { class: "p-card" }, [el("div", { class: "iv-sec-head" }, [el("h3", { text: "Ordens de serviço" }), novaOs]), osBox]));
     const hist = el("div", { class: "iv-hist" }, [el("p", { class: "muted small", text: "Carregando histórico..." })]);
     box.appendChild(el("section", { class: "p-card" }, [el("h3", { text: "Histórico" }), hist]));
     if (!$("dlgAtivoDet").open) $("dlgAtivoDet").showModal();
-    getDocs(query(col("ordens"), where("ativoId", "==", a.id))).then((s) => {
+    if (temOs) getDocs(query(col("ordens"), where("ativoId", "==", a.id))).then((s) => {
       osBox.textContent = "";
       const ords = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((x, y) => (y.numero || 0) - (x.numero || 0));
       if (!ords.length) osBox.appendChild(el("p", { class: "muted small", text: "Nenhuma OS para este ativo." }));

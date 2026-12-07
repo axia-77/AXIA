@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261206e">
+<link rel="stylesheet" href="/assets/portal.css?v=20261207a">
 </head>
 <body class="portal">
 
@@ -634,7 +634,7 @@
       <legend>Módulos do portal</legend>
       <label class="f-check"><input type="checkbox" id="uModulosInd"> Liberar só os módulos marcados abaixo (vale no computador e no app)</label>
       <p class="muted small" style="margin:4px 0 8px">Desmarcado: segue o papel (master vê tudo) ou o perfil de acesso.</p>
-      <div id="uModulos" class="chk-grid" hidden></div>
+      <div id="uModulos" hidden></div>
     </fieldset>
     <fieldset class="f-sist">
       <legend>Sistemas liberados</legend>
@@ -703,13 +703,28 @@
       </label>
     </div>
     <fieldset class="f-sist">
-      <legend>Módulos liberados</legend>
-      <div id="peModulos" class="chk-grid"></div>
+      <legend>Módulos e menus liberados</legend>
+      <p class="muted small" style="margin:0 0 8px">Marque os módulos do perfil. Nos módulos com menus, desmarque o menu que deve ficar oculto para quem tem este perfil.</p>
+      <div id="peModulos"></div>
     </fieldset>
     <p class="msg" id="dlgPerfilMsg" role="status" aria-live="polite"></p>
     <div class="row-btns dlg-btns">
       <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
       <button type="submit" class="pill-btn btn-primary" id="btnSalvarPerfil">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== Diálogo: módulos contratados por empresa (Etapa P0, só Axia) ===== -->
+<dialog class="p-dialog" id="dlgContrato">
+  <form id="formContrato" method="dialog" novalidate>
+    <h2 id="dlgContratoTitulo">Módulos contratados</h2>
+    <p class="muted small">Só os módulos marcados aparecem para as pessoas desta empresa, e o banco recusa os dados dos demais. Os perfis e acessos escolhem dentro desta lista.</p>
+    <div id="ctModulos"></div>
+    <p class="msg" id="dlgContratoMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnSalvarContrato">Salvar</button>
     </div>
   </form>
 </dialog>
@@ -1287,6 +1302,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261206e"></script>
+<script type="module" src="/portal/portal.js?v=20261207a"></script>
 </body>
 </html>

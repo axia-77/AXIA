@@ -18,7 +18,7 @@ import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
 import { criarChamados } from "./chamados.js?v=20261206b";
 import { criarComunicados } from "./comunicados.js?v=20261205m";
 import { criarChecklist } from "./checklist.js?v=20261205m";
-import { criarInventario } from "./inventario.js?v=20261206d";
+import { criarInventario } from "./inventario.js?v=20261207a";
 import { criarOrdens } from "./ordens.js?v=20261206d";
 import { criarTermos } from "./termos.js?v=20261206d";
 import { criarAlmox } from "./almox.js?v=20261206d";
@@ -34,7 +34,7 @@ const SO_APIS = ["inventario", "ordens", "termos", "almoxarifado", "servicos"];
 // Etapa A3: o portal da Axia fica só com a relação Axia ↔ cliente. Chamados, comunicados e checklist da rede moram no APIS.
 const PAGINAS_PORTAL = ["painel", "sistemas", "suporte", "avisos", "configuracoes", "conta"];
 const DA_REDE = ["chamados", "comunicados", "checklist"].concat(SO_APIS); // módulos que só existem no APIS (não aparecem no portal da Axia)
-const SISTEMA_APIS = { id: "apis", ordem: 0, nome: "APIS", descricao: "Gestão de redes: chamados, comunicados e checklist", cor: "#D4AF37",
+const SISTEMA_APIS = { id: "apis", ordem: 0, nome: "APIS", descricao: "Gestão de processos: chamados, comunicados, checklist e gestão de TI", cor: "#D4AF37",
   plataforma: "Portal Axia", icone: "M12 3l7 4v8l-7 4-7-4V7z", url: "https://www.axiasuporte.com.br/apis/", auth: false, monitorar: true, ativo: true };
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
 const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "inventario", "ordens", "termos", "almoxarifado", "servicos", "suporte", "avisos", "configuracoes", "conta"];
@@ -43,17 +43,66 @@ const TITULOS = {
   inventario: "Inventário", ordens: "Ordens de serviço", termos: "Termos e colaboradores", almoxarifado: "Almoxarifado", servicos: "Serviços de TI", suporte: "Suporte Axia", avisos: "Avisos da Axia", configuracoes: "Configurações", conta: "Minha conta"
 };
 const PAPEIS = { admin: "Administrador Axia", master: "Master do cliente", usuario: "Usuário" };
-// Módulos que um perfil de acesso pode liberar. "pronto: false" = aparece no perfil, mas a tela ainda não existe.
-const MODULOS = [
-  { id: "painel", nome: "Painel de monitoramento", pronto: true },
-  { id: "sistemas", nome: "Meus sistemas", pronto: true },
-  { id: "chamados", nome: "Chamados", pronto: true },
-  { id: "comunicados", nome: "Comunicados", pronto: true },
-  { id: "checklist", nome: "Checklist", pronto: true },
-  { id: "inventario", nome: "Inventário de TI (APIS)", pronto: true },
-  { id: "senhas", nome: "Ver senhas de serviços e ativos (APIS)", pronto: true, semTela: true },
-  { id: "configuracoes", nome: "Configurações (só master)", pronto: true, gestor: true }
+// Etapa P0: tudo é módulo. A Axia marca o que cada empresa contratou (empresas/{id}.modulos); o perfil de acesso
+// (ou a liberação individual) diz o que cada pessoa vê e, dentro do módulo, quais menus ficam ocultos.
+// "pronto: false" = já aparece na contratação, mas a tela chega numa etapa seguinte.
+// "menus" = abas da tela que o perfil pode ocultar (id = data-aba / data-visao da aba).
+const GRUPOS = [
+  { id: "portal", nome: "Portal Axia" },
+  { id: "atendimento", nome: "Atendimento" },
+  { id: "processos", nome: "Gestão de Processos" },
+  { id: "ti", nome: "Gestão de TI" },
+  { id: "admin", nome: "Administração" }
 ];
+const MODULOS = [
+  { id: "painel", grupo: "portal", nome: "Painel de monitoramento", pronto: true },
+  { id: "sistemas", grupo: "portal", nome: "Meus sistemas", pronto: true },
+  { id: "chamados", grupo: "atendimento", nome: "Chamados", pronto: true,
+    menus: [{ id: "fila", nome: "Minha fila" }, { id: "comigo", nome: "Comigo" }, { id: "meus", nome: "Abertos por mim" }, { id: "todos", nome: "Todos" }, { id: "relatorios", nome: "Relatórios" }] },
+  { id: "comunicados", grupo: "atendimento", nome: "Comunicados", pronto: true },
+  { id: "checklist", grupo: "atendimento", nome: "Checklist", pronto: true,
+    menus: [{ id: "aplicar", nome: "Aplicar" }, { id: "historico", nome: "Histórico" }, { id: "acoes", nome: "Plano de ação" }, { id: "modelos", nome: "Modelos" }] },
+  { id: "tarefas", grupo: "processos", nome: "Tarefas", pronto: false },
+  { id: "projetos", grupo: "processos", nome: "Projetos", pronto: false },
+  { id: "implantacao", grupo: "processos", nome: "Implantação de unidades", pronto: false },
+  { id: "analytics", grupo: "processos", nome: "Unidades e analytics", pronto: false },
+  { id: "pesquisas", grupo: "processos", nome: "Pesquisas (NPS, clima e enquetes)", pronto: false },
+  { id: "disco", grupo: "processos", nome: "Disco virtual", pronto: false },
+  { id: "universidade", grupo: "processos", nome: "Universidade corporativa", pronto: false },
+  { id: "social", grupo: "processos", nome: "Rede social", pronto: false },
+  { id: "expansao", grupo: "processos", nome: "Expansão e jornada", pronto: false },
+  { id: "compras", grupo: "processos", nome: "Compras", pronto: false },
+  { id: "marketing", grupo: "processos", nome: "Marketing", pronto: false },
+  { id: "lgpd", grupo: "processos", nome: "Termos LGPD", pronto: false },
+  { id: "links", grupo: "processos", nome: "Links rápidos", pronto: false },
+  { id: "inventario", grupo: "ti", nome: "Inventário", pronto: true,
+    menus: [{ id: "ativos", nome: "Ativos" }, { id: "painel", nome: "Painel" }, { id: "regras", nome: "Depreciação" }] },
+  { id: "ordens", grupo: "ti", nome: "Ordens de serviço", pronto: true },
+  { id: "termos", grupo: "ti", nome: "Termos e colaboradores", pronto: true,
+    menus: [{ id: "termos", nome: "Termos" }, { id: "colaboradores", nome: "Colaboradores" }, { id: "clausulas", nome: "Cláusulas" }] },
+  { id: "almoxarifado", grupo: "ti", nome: "Almoxarifado", pronto: true,
+    menus: [{ id: "itens", nome: "Estoque" }, { id: "movs", nome: "Movimentações" }] },
+  { id: "servicos", grupo: "ti", nome: "Serviços de TI", pronto: true,
+    menus: [{ id: "dominios", nome: "Domínios" }, { id: "emails", nome: "E-mails" }, { id: "certificados_a1", nome: "Certificados A1" }, { id: "celulares", nome: "Celulares" },
+      { id: "impressoras", nome: "Impressoras" }, { id: "coletores", nome: "Coletores" }, { id: "ar_condicionado", nome: "Ar-condicionado" }] },
+  { id: "senhas", grupo: "ti", nome: "Ver senhas de serviços e ativos", pronto: true, semTela: true },
+  { id: "lynx", grupo: "ti", nome: "LYNX (monitoramento)", pronto: false },
+  { id: "configuracoes", grupo: "admin", nome: "Configurações (só master)", pronto: true, gestor: true }
+];
+const MOD_PRONTOS = MODULOS.filter((m) => m.pronto).map((m) => m.id);
+// Antes da P0, ordens, termos, almoxarifado e serviços usavam a permissão do inventário. Lista antiga com "inventario"
+// e sem nenhum deles = libera os quatro (mesma regra no Firestore e no robô).
+const TI_EXTRA = ["ordens", "termos", "almoxarifado", "servicos"];
+function expandirLegado(lista) {
+  const l = Array.from(lista || []);
+  if (l.includes("inventario") && !l.some((m) => TI_EXTRA.includes(m))) return l.concat(TI_EXTRA);
+  return l;
+}
+/** Módulos contratados por uma empresa. Sem a lista gravada (empresas de antes da P0): todos os módulos prontos. */
+function contratadosDe(emp) {
+  return emp && Array.isArray(emp.modulos) ? emp.modulos : MOD_PRONTOS;
+}
+const nomeModulo = (id) => (MODULOS.find((x) => x.id === id) || { nome: id }).nome;
 const SUBTITULOS = {
   painel: "Disponibilidade e uso dos sistemas", sistemas: "Os sistemas liberados para você",
   chamados: "Abra, acompanhe e atenda chamados", comunicados: "Avisos da empresa para as equipes",
@@ -417,8 +466,26 @@ function podeVer(p) {
   if (p === "suporte" || p === "avisos") return true; // todo usuário ativo fala com a Axia
   if (p === "conta") return true;
   if (p === "configuracoes") return estado.gestor && (estado.admin || estado.modulos.has("configuracoes"));
-  if (["ordens", "termos", "almoxarifado", "servicos"].includes(p)) return estado.modulos.has("inventario"); // usam a permissão do inventário
   return estado.modulos.has(p);
+}
+/** Menu (aba) de um módulo liberado para esta pessoa? */
+function menuVisivel(modulo, menu) {
+  return !estado.menusOcultos.has(modulo + "." + menu);
+}
+/**
+ * Esconde as abas que o perfil ocultou na página aberta. Se a aba ativa ficou escondida, abre a primeira visível.
+ * Roda depois de o módulo montar a tela (as telas re-mostram as abas de gestão ao entrar).
+ */
+function aplicarMenus(p) {
+  const sec = document.querySelector('.p-page[data-page="' + p + '"]');
+  if (!sec || !estado.menusOcultos.size) return;
+  const abas = [...sec.querySelectorAll(".cfg-tab[data-aba], .cfg-tab[data-visao]")];
+  abas.forEach((b) => { if (!menuVisivel(p, b.dataset.aba || b.dataset.visao)) b.hidden = true; });
+  const ativa = abas.find((b) => b.classList.contains("on"));
+  if (ativa && ativa.hidden) {
+    const prox = abas.find((b) => !b.hidden);
+    if (prox) prox.click();
+  }
 }
 function paginaAtual() {
   const h = (location.hash || "").replace("#", "").split("?")[0];
@@ -443,16 +510,16 @@ function mostrarPagina() {
   $("pageCrumb").textContent = ((estado.empresa && estado.empresa.nome) || "Portal") + " / " + TITULOS[p];
   document.title = TITULOS[p] + (MODO === "apis" ? " | APIS" : " | Axia");
   if (p === "configuracoes") carregarConfiguracoes();
-  if (p === "checklist") checklist.entrar(parametrosHash()).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
+  if (p === "checklist") checklist.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
   if (p === "suporte") suporte.entrar(parametrosHash()).catch((err) => setMsg($("spMsg"), "Não foi possível abrir o suporte: " + (err.code || err.message), true));
   if (p === "avisos") avisos.entrar().catch((err) => setMsg($("avMsg"), "Não foi possível abrir os avisos: " + (err.code || err.message), true));
   if (p === "comunicados") comunicados.entrar(parametrosHash()).catch((err) => setMsg($("coMsg"), "Não foi possível abrir os comunicados: " + (err.code || err.message), true));
-  if (p === "termos") termos.entrar(parametrosHash()).catch((err) => setMsg($("tmMsg"), "Não foi possível abrir os termos: " + (err.code || err.message), true));
-  if (p === "servicos") servicos.entrar().catch((err) => setMsg($("svMsg"), "Não foi possível abrir os serviços: " + (err.code || err.message), true));
-  if (p === "almoxarifado") almox.entrar().catch((err) => setMsg($("axMsg"), "Não foi possível abrir o almoxarifado: " + (err.code || err.message), true));
+  if (p === "termos") termos.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("tmMsg"), "Não foi possível abrir os termos: " + (err.code || err.message), true));
+  if (p === "servicos") servicos.entrar().then(() => aplicarMenus(p)).catch((err) => setMsg($("svMsg"), "Não foi possível abrir os serviços: " + (err.code || err.message), true));
+  if (p === "almoxarifado") almox.entrar().then(() => aplicarMenus(p)).catch((err) => setMsg($("axMsg"), "Não foi possível abrir o almoxarifado: " + (err.code || err.message), true));
   if (p === "ordens") ordens.entrar(parametrosHash()).catch((err) => setMsg($("osMsg"), "Não foi possível abrir as ordens de serviço: " + (err.code || err.message), true));
-  if (p === "inventario") inventario.entrar(parametrosHash()).catch((err) => setMsg($("ivMsg"), "Não foi possível abrir o inventário: " + (err.code || err.message), true));
-  if (p === "chamados") chamados.entrar(parametrosHash()).catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
+  if (p === "inventario") inventario.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("ivMsg"), "Não foi possível abrir o inventário: " + (err.code || err.message), true));
+  if (p === "chamados") chamados.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
 }
 window.addEventListener("hashchange", () => { if (!$("view-app").hidden) mostrarPagina(); });
 
@@ -461,7 +528,7 @@ window.addEventListener("hashchange", () => { if (!$("view-app").hidden) mostrar
  * ============================================================ */
 const estado = {
   user: null, email: "", perfil: null, empresa: null, admin: false, master: false, gestor: false,
-  modulos: new Set(MODULOS_PADRAO), perfilAcesso: null, unidades: [], sistemas: [], status: {}, metricas: {}
+  modulos: new Set(MODULOS_PADRAO), menusOcultos: new Set(), perfilAcesso: null, unidades: [], sistemas: [], status: {}, metricas: {}
 };
 let unsubs = [];
 
@@ -589,11 +656,17 @@ async function carregarPermissoes(u) {
     const pSnap = await getDoc(doc(db, "empresas", u.empresaId, "perfis", u.perfilId)).catch(() => null);
     if (pSnap && pSnap.exists()) estado.perfilAcesso = Object.assign({ id: pSnap.id }, pSnap.data());
   }
-  if (estado.admin) estado.modulos = new Set(MODULOS.map((m) => m.id));
-  else if (Array.isArray(u.modulos) && u.modulos.length) estado.modulos = new Set(u.modulos);
-  else if (estado.gestor) estado.modulos = new Set(MODULOS.map((m) => m.id));
-  else if (estado.perfilAcesso) estado.modulos = new Set(estado.perfilAcesso.modulos || []);
-  else estado.modulos = new Set(MODULOS_PADRAO);
+  let base;
+  if (estado.admin) base = MODULOS.map((m) => m.id);
+  else if (Array.isArray(u.modulos) && u.modulos.length) base = u.modulos;
+  else if (estado.gestor) base = MODULOS.map((m) => m.id);
+  else if (estado.perfilAcesso) base = estado.perfilAcesso.modulos || [];
+  else base = MODULOS_PADRAO;
+  // O que a empresa não contratou não aparece para ninguém dela (o administrador Axia vê tudo).
+  const contratados = estado.admin ? MODULOS.map((m) => m.id) : contratadosDe(estado.empresa);
+  estado.modulos = new Set(expandirLegado(base).filter((m) => contratados.includes(m)));
+  // Menus ocultos vêm do perfil de acesso e valem para quem não é gestor (master e Axia veem todos os menus).
+  estado.menusOcultos = new Set(!estado.gestor && estado.perfilAcesso ? estado.perfilAcesso.menusOcultos || [] : []);
   const ids = Array.isArray(u.unidades) ? u.unidades.slice(0, 30) : [];
   const lidas = await Promise.all(ids.map((id) => getDoc(doc(db, "empresas", u.empresaId, "unidades", id)).catch(() => null)));
   estado.unidades = lidas.filter((d) => d && d.exists()).map((d) => Object.assign({ id: d.id }, d.data()));
@@ -627,13 +700,13 @@ function entrarNoPortal() {
   $("acctCompany").textContent = emp.nome || "—";
   $("acctPerfil").textContent = PAPEIS[u.papel] || "Usuário";
   $("acctPerfilAcesso").textContent = Array.isArray(u.modulos) && u.modulos.length && !estado.admin
-    ? "Liberação individual: " + u.modulos.map((m) => (MODULOS.find((x) => x.id === m) || { nome: m }).nome).join(", ")
+    ? "Liberação individual: " + u.modulos.map(nomeModulo).join(", ")
     : estado.gestor ? "Todos os módulos" : (estado.perfilAcesso ? estado.perfilAcesso.nome : "Padrão");
   $("acctUnidades").textContent = estado.unidades.length ? estado.unidades.map((x) => x.nome).join(", ") : "—";
   $("acctAvisos").checked = u.avisosEmail !== false;
   setMsg($("acctAvisosMsg"), "");
   $("navConfig").hidden = !podeVer("configuracoes");
-  $("sideLabel").textContent = MODO === "apis" ? "GESTÃO DE REDES" : estado.admin ? "PORTAL DE GESTÃO" : "PORTAL DO CLIENTE";
+  $("sideLabel").textContent = MODO === "apis" ? "GESTÃO DE PROCESSOS" : estado.admin ? "PORTAL DE GESTÃO" : "PORTAL DO CLIENTE";
   // Cabeçalho: iniciais, nome e e-mail
   const partes = nome.trim().split(/\s+/);
   $("tuAvatar").textContent = ((partes[0] || "?")[0] + (partes.length > 1 ? partes[partes.length - 1][0] : (partes[0] || "?")[1] || "")).toUpperCase();
@@ -1133,6 +1206,69 @@ $("formUnidade").addEventListener("submit", async (e) => {
   }
 });
 
+/* ---------- seletor de módulos por grupo (perfil, acesso individual, contratação) ---------- */
+/**
+ * Monta checkboxes de módulos agrupados em "box".
+ *  ids: módulos que podem aparecer; marcados: já marcados; ocultos: "modulo.menu" ocultos (com comMenus);
+ *  bloqueados: módulos que aparecem desmarcáveis só para leitura (ex.: "em breve").
+ * Devolve { lerModulos(), lerOcultos() }.
+ */
+function montarSeletorModulos(box, { ids, marcados = [], ocultos = [], comMenus = false, emBreve = false }) {
+  box.textContent = "";
+  box.classList.add("mod-sel");
+  const marc = new Set(marcados), ocul = new Set(ocultos);
+  GRUPOS.forEach((g) => {
+    const mods = MODULOS.filter((m) => m.grupo === g.id && ids.includes(m.id));
+    if (!mods.length) return;
+    const cbGrupo = el("input", { type: "checkbox", "aria-label": "Marcar todo o grupo " + g.nome });
+    const cab = el("label", { class: "mod-grupo-cab" }, [cbGrupo, el("b", { text: g.nome })]);
+    const lista = el("div", { class: "mod-grupo-lista" });
+    const cbs = [];
+    mods.forEach((m) => {
+      const cb = el("input", { type: "checkbox", value: m.id, checked: marc.has(m.id) });
+      cbs.push(cb);
+      const linha = el("div", { class: "mod-item" }, [el("label", { class: "f-check" }, [cb, " " + m.nome + (m.pronto ? "" : " (em breve)")])]);
+      if (comMenus && m.menus && m.menus.length) {
+        const menus = el("div", { class: "mod-menus", "aria-label": "Menus de " + m.nome });
+        m.menus.forEach((mn) => {
+          const chave = m.id + "." + mn.id;
+          const cbm = el("input", { type: "checkbox", "data-menu": chave, checked: !ocul.has(chave) });
+          menus.appendChild(el("label", { class: "mod-menu", title: "Desmarcado = menu oculto para este perfil" }, [cbm, " " + mn.nome]));
+        });
+        menus.hidden = !cb.checked;
+        cb.addEventListener("change", () => { menus.hidden = !cb.checked; });
+        linha.appendChild(menus);
+      }
+      lista.appendChild(linha);
+    });
+    const sinc = () => {
+      const n = cbs.filter((c) => c.checked).length;
+      cbGrupo.checked = n === cbs.length;
+      cbGrupo.indeterminate = n > 0 && n < cbs.length;
+    };
+    cbs.forEach((c) => c.addEventListener("change", sinc));
+    cbGrupo.addEventListener("change", () => {
+      cbs.forEach((c) => { if (c.checked !== cbGrupo.checked) { c.checked = cbGrupo.checked; c.dispatchEvent(new Event("change")); } });
+      sinc();
+    });
+    sinc();
+    box.appendChild(el("div", { class: "mod-grupo" }, [cab, lista]));
+  });
+  if (!box.childNodes.length) box.appendChild(el("p", { class: "muted small", text: "Nenhum módulo disponível." }));
+  return {
+    lerModulos: () => [...box.querySelectorAll("input[value]:checked")].map((i) => i.value),
+    lerOcultos: () => [...box.querySelectorAll("input[data-menu]")]
+      .filter((i) => !i.checked && box.querySelector('input[value="' + i.dataset.menu.split(".")[0] + '"]').checked)
+      .map((i) => i.dataset.menu)
+  };
+}
+/** Módulos que podem ser liberados dentro da empresa em edição: os contratados e já prontos. */
+function modulosDaEmpresa(empresaId) {
+  const emp = cfg.empresas.find((x) => x.id === empresaId) || (estado.empresa && estado.empresa.id === empresaId ? estado.empresa : null);
+  const contratados = contratadosDe(emp);
+  return MODULOS.filter((m) => m.pronto && contratados.includes(m.id)).map((m) => m.id);
+}
+
 /* ---------- aba Perfis de acesso ---------- */
 function renderPerfis() {
   const tb = $("tbPerfis");
@@ -1145,7 +1281,10 @@ function renderPerfis() {
     const bExcluir = el("button", { type: "button", class: "lnk-btn danger", text: "Excluir", disabled: qtd > 0, title: qtd ? "Tire o perfil dos acessos antes de excluir." : "" });
     bEditar.addEventListener("click", () => abrirPerfil(pe));
     bExcluir.addEventListener("click", () => excluirPerfil(pe, bExcluir));
-    const tags = el("div", { class: "tags" }, (pe.modulos || []).map((m) => el("span", { class: "tag", text: (MODULOS.find((x) => x.id === m) || { nome: m }).nome })));
+    const ocultos = (pe.menusOcultos || []).length;
+    const contratadosCtx = modulosDaEmpresa(cfg.empresaCtx);
+    const tags = el("div", { class: "tags" }, expandirLegado(pe.modulos || []).filter((m) => contratadosCtx.includes(m)).map((m) => el("span", { class: "tag", text: nomeModulo(m) }))
+      .concat(ocultos ? [el("span", { class: "tag tag-muted", text: ocultos + (ocultos === 1 ? " menu oculto" : " menus ocultos") })] : []));
     tb.appendChild(el("tr", {}, [
       el("td", {}, [el("b", { text: pe.nome })]),
       el("td", { text: TIPOS_PERFIL[pe.tipo] || "—" }),
@@ -1162,12 +1301,12 @@ function abrirPerfil(pe) {
   $("dlgPerfilTitulo").textContent = pe ? "Editar perfil de acesso" : "Novo perfil de acesso · " + nomeEmpresa(cfg.empresaCtx);
   $("peNome").value = pe ? pe.nome || "" : "";
   $("peTipo").value = pe ? pe.tipo || "matriz" : "matriz";
-  const box = $("peModulos");
-  box.textContent = "";
-  const marcados = pe ? pe.modulos || [] : MODULOS_PADRAO;
-  MODULOS.forEach((m) => {
-    const cb = el("input", { type: "checkbox", value: m.id, checked: marcados.includes(m.id) });
-    box.appendChild(el("label", { class: "f-check" }, [cb, " " + m.nome + (m.pronto ? "" : " (em breve)")]));
+  // Perfil não libera Configurações (é só do master) nem módulo que a empresa não contratou.
+  const ids = modulosDaEmpresa(cfg.empresaCtx).filter((m) => m !== "configuracoes");
+  cfg.seletorPerfil = montarSeletorModulos($("peModulos"), {
+    ids, comMenus: true,
+    marcados: expandirLegado(pe ? pe.modulos || [] : MODULOS_PADRAO),
+    ocultos: pe ? pe.menusOcultos || [] : []
   });
   setMsg($("dlgPerfilMsg"), "");
   $("dlgPerfil").showModal();
@@ -1178,10 +1317,11 @@ $("formPerfil").addEventListener("submit", async (e) => {
   e.preventDefault();
   const msg = $("dlgPerfilMsg");
   const nome = $("peNome").value.trim();
-  const modulos = [...$("peModulos").querySelectorAll("input:checked")].map((i) => i.value);
+  const modulos = cfg.seletorPerfil.lerModulos();
+  const menusOcultos = cfg.seletorPerfil.lerOcultos();
   if (!nome) return setMsg(msg, "Informe o nome do perfil.", true);
   if (!modulos.length) return setMsg(msg, "Marque pelo menos um módulo.", true);
-  const dados = { nome, tipo: $("peTipo").value, modulos, atualizadoEm: serverTimestamp() };
+  const dados = { nome, tipo: $("peTipo").value, modulos, menusOcultos, atualizadoEm: serverTimestamp() };
   $("btnSalvarPerfil").disabled = true;
   setMsg(msg, "Salvando...");
   try {
@@ -1331,20 +1471,18 @@ async function preencherUnidadesEPerfis(empresaId, unidadesMarcadas, perfilId, p
 /** Liberação individual de módulos. Vazio = segue o papel / perfil de acesso. O master só libera o que ele tem. */
 function preencherModulos(marcados, papel) {
   const box = $("uModulos");
-  box.textContent = "";
   const individual = Array.isArray(marcados) && marcados.length > 0;
   $("uModulosInd").checked = individual;
-  const disponiveis = MODULOS.filter((m) => (estado.admin || estado.modulos.has(m.id)) && (!m.gestor || papel === "master" || papel === "admin"));
-  disponiveis.forEach((m) => {
-    const cb = el("input", { type: "checkbox", value: m.id, checked: individual ? marcados.includes(m.id) : true });
-    box.appendChild(el("label", { class: "f-check" }, [cb, " " + m.nome]));
-  });
+  // Só o que a empresa contratou; o master só repassa o que ele mesmo tem; Configurações só para master.
+  const daEmpresa = modulosDaEmpresa($("uEmpresa").value || (estado.empresa && estado.empresa.id));
+  const ids = daEmpresa.filter((m) => (estado.admin || estado.modulos.has(m)) && (m !== "configuracoes" || papel === "master" || papel === "admin"));
+  cfg.seletorUsuario = montarSeletorModulos(box, { ids, marcados: individual ? expandirLegado(marcados) : ids });
   box.hidden = !individual;
   $("boxModulos").hidden = papel === "admin";
 }
 $("uModulosInd").addEventListener("change", () => { $("uModulos").hidden = !$("uModulosInd").checked; });
 
-function lerMarcados(box) { return [...box.querySelectorAll("input:checked")].map((i) => i.value); }
+function lerMarcados(box) { return [...box.querySelectorAll("input[value]:checked")].map((i) => i.value); }
 
 $("uPapel").addEventListener("change", () => {
   preencherSistemas(lerMarcados($("uSistemas")), $("uPapel").value);
@@ -1353,6 +1491,7 @@ $("uPapel").addEventListener("change", () => {
 });
 $("uEmpresa").addEventListener("change", () => {
   preencherUnidadesEPerfis($("uEmpresa").value, [], "", $("uPapel").value);
+  preencherModulos($("uModulosInd").checked ? lerMarcados($("uModulos")) : [], $("uPapel").value);
 });
 $("btnGerar").addEventListener("click", () => { $("uSenha").value = gerarSenha(); });
 $("btnGerar2").addEventListener("click", () => { $("sNova").value = gerarSenha(); });
@@ -1492,7 +1631,15 @@ function renderEmpresasECatalogo() {
   le.textContent = "";
   cfg.empresas.forEach((e) => {
     const qtd = cfg.usuarios.filter((u) => u.empresaId === e.id).length;
-    le.appendChild(el("li", {}, [el("b", { text: e.nome }), el("span", { class: "muted small", text: e.id + " · " + qtd + (qtd === 1 ? " acesso" : " acessos") })]));
+    const contr = contratadosDe(e).filter((m) => MOD_PRONTOS.includes(m)).length;
+    const bMod = el("button", { type: "button", class: "lnk-btn", text: "Módulos contratados" });
+    bMod.addEventListener("click", () => abrirContratacao(e));
+    le.appendChild(el("li", {}, [
+      el("div", { class: "cat-info" }, [el("b", { text: e.nome }),
+        el("span", { class: "muted small", text: e.id + " · " + qtd + (qtd === 1 ? " acesso" : " acessos") + " · "
+          + (Array.isArray(e.modulos) ? contr + " módulos contratados" : "todos os módulos (sem contratação definida)") })]),
+      bMod
+    ]));
   });
 
   const lc = $("listaCatalogo");
@@ -1516,6 +1663,35 @@ function renderEmpresasECatalogo() {
   });
   $("seedBox").hidden = estado.sistemas.length > 0;
 }
+
+/* ---------- módulos contratados por empresa (Etapa P0, só administrador Axia) ---------- */
+function abrirContratacao(e) {
+  cfg.editContratacao = e;
+  $("dlgContratoTitulo").textContent = "Módulos contratados · " + e.nome;
+  cfg.seletorContrato = montarSeletorModulos($("ctModulos"), {
+    ids: MODULOS.map((m) => m.id), marcados: contratadosDe(e)
+  });
+  setMsg($("dlgContratoMsg"), "");
+  $("dlgContrato").showModal();
+}
+$("formContrato").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const e = cfg.editContratacao, msg = $("dlgContratoMsg");
+  const modulos = cfg.seletorContrato.lerModulos();
+  if (!modulos.length) return setMsg(msg, "Marque pelo menos um módulo.", true);
+  $("btnSalvarContrato").disabled = true;
+  setMsg(msg, "Salvando...");
+  try {
+    await setDoc(doc(db, "empresas", e.id), { modulos, modulosEm: serverTimestamp(), modulosPor: estado.email }, { merge: true });
+    $("dlgContrato").close();
+    setMsg($("empMsg"), "Módulos de " + e.nome + " atualizados. Vale no próximo login de cada pessoa.");
+    await carregarConfiguracoes();
+  } catch (err) {
+    setMsg(msg, "Não foi possível salvar: " + (err.code || err.message), true);
+  } finally {
+    $("btnSalvarContrato").disabled = false;
+  }
+});
 
 /* ---------- login do portal por sistema (AxiaAuth) ---------- */
 async function alternarAuth(s, botao) {

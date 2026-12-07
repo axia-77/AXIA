@@ -5,9 +5,9 @@ rules_version = '2';
 //   usuarios/{email em minúsculas} -> { nome, empresaId, papel: "admin" | "master" | "usuario", ativo,
 //                                       sistemas: [ids], unidades: [ids], perfilId, modulos: [ids], trocarSenha,
 //                                       ultimoAcesso, avisosEmail, pushTokens: [tokens] }
-//   empresas/{empresaId}           -> { nome, chamadosUrl? }
+//   empresas/{empresaId}           -> { nome, chamadosUrl?, modulos?: [ids contratados, Etapa P0] }
 //     /unidades/{id}               -> { nome, tipo, cnpj, cidade, uf, situacao, email, telefone }
-//     /perfis/{id}                 -> { nome, tipo, modulos: [ids] }
+//     /perfis/{id}                 -> { nome, tipo, modulos: [ids], menusOcultos: ['modulo.menu'] }
 //     /acessos/{id}                -> { email, nome, evento, sistemaId?, quando, dispositivo }
 //     /departamentos/{id}, /chamadosConfig/geral, /contadores/chamados, /chamados/{id}/mensagens/{id} -> chamados
 //     /comunicados/{id}, /comunicados/{id}/leituras/{email} -> comunicados
@@ -83,7 +83,7 @@ service cloud.firestore {
         && dados.get('papel', '') in ['master', 'usuario']
         && dados.get('sistemas', []).hasOnly(mySistemas())
         && (me().get('modulos', []).size() == 0
-            || (dados.get('modulos', []).size() > 0 && dados.get('modulos', []).hasOnly(me().get('modulos', []))));
+            || (dados.get('modulos', []).size() > 0 && dados.get('modulos', []).hasOnly(expandir(me().get('modulos', [])))));
     }
 
     // ---------- Módulos liberados (Etapa A4) ----------
@@ -93,7 +93,20 @@ service cloud.firestore {
     }
     // Todos os módulos (master sem lista individual vê todos, como nas telas).
     function modulosTodos() {
-      return modulosPadrao().concat(['inventario', 'senhas', 'configuracoes']);
+      return modulosPadrao().concat(['inventario', 'senhas', 'configuracoes']).concat(tiExtra());
+    }
+    // Etapa P0: ordens, termos, almoxarifado e serviços viraram módulos próprios. Lista antiga com "inventario"
+    // e sem nenhum deles libera os quatro (mesma regra das telas e do robô).
+    function tiExtra() {
+      return ['ordens', 'termos', 'almoxarifado', 'servicos'];
+    }
+    function expandir(lista) {
+      return ('inventario' in lista && !lista.hasAny(tiExtra())) ? lista.concat(tiExtra()) : lista;
+    }
+    // Módulos contratados pela empresa (gravados pela Axia). Sem a lista: empresa de antes da P0, vale tudo.
+    function contratado(empresaId, modulo) {
+      let c = get(/databases/$(database)/documents/empresas/$(empresaId)).data.get('modulos', null);
+      return c == null || modulo in c;
     }
     function perfilPath() {
       return /databases/$(database)/documents/empresas/$(myEmpresa())/perfis/$(me().get('perfilId', '-'));
@@ -106,11 +119,16 @@ service cloud.firestore {
     }
     // Ativo, da empresa e com o módulo liberado.
     function naEmpresaCom(empresaId, modulo) {
-      return isActive() && myEmpresa() == empresaId && modulo in meusModulos();
+      return isActive() && myEmpresa() == empresaId && modulo in expandir(meusModulos()) && contratado(empresaId, modulo);
     }
     // Master da empresa com o módulo liberado.
     function gestorCom(empresaId, modulo) {
-      return isMaster() && myEmpresa() == empresaId && modulo in meusModulos();
+      return isMaster() && myEmpresa() == empresaId && modulo in expandir(meusModulos()) && contratado(empresaId, modulo);
+    }
+    // Algum módulo da Gestão de TI (os ativos são usados pelo inventário, OS, termos, almoxarifado e serviços).
+    function comTI(empresaId) {
+      return naEmpresaCom(empresaId, 'inventario') || naEmpresaCom(empresaId, 'ordens') || naEmpresaCom(empresaId, 'termos')
+        || naEmpresaCom(empresaId, 'almoxarifado') || naEmpresaCom(empresaId, 'servicos');
     }
 
     function comPublicado(empresaId, comId) {
@@ -167,10 +185,10 @@ service cloud.firestore {
       // Numeração sequencial dos chamados (sobe de 1 em 1, dentro de uma transação).
       // "os" (ordens de serviço, APIS): sobe com o inventário liberado e pode pular para o maior número importado do SigaTI.
       match /contadores/{contadorId} {
-        allow read: if isAdmin() || (naEmpresaCom(empresaId, contadorId in ['os', 'termos'] ? 'inventario' : 'chamados'));
-        allow create: if (isAdmin() || (naEmpresaCom(empresaId, contadorId in ['os', 'termos'] ? 'inventario' : 'chamados')))
+        allow read: if isAdmin() || (naEmpresaCom(empresaId, contadorId == 'os' ? 'ordens' : contadorId == 'termos' ? 'termos' : 'chamados'));
+        allow create: if (isAdmin() || (naEmpresaCom(empresaId, contadorId == 'os' ? 'ordens' : contadorId == 'termos' ? 'termos' : 'chamados')))
           && (request.resource.data.valor == 1 || contadorId in ['os', 'termos']);
-        allow update: if (isAdmin() || (naEmpresaCom(empresaId, contadorId in ['os', 'termos'] ? 'inventario' : 'chamados')))
+        allow update: if (isAdmin() || (naEmpresaCom(empresaId, contadorId == 'os' ? 'ordens' : contadorId == 'termos' ? 'termos' : 'chamados')))
           && (request.resource.data.valor == resource.data.valor + 1
               || (contadorId in ['os', 'termos'] && request.resource.data.valor > resource.data.valor));
       }
@@ -288,13 +306,13 @@ service cloud.firestore {
       // ---------- Inventário de ativos (APIS, fase 1 da migração do SigaTI) ----------
       // Quem tem o módulo "inventario" lê e cadastra; só master e administrador excluem.
       match /ativos/{ativoId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
-        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+        allow read: if isAdmin() || comTI(empresaId);
+        allow create: if (isAdmin() || comTI(empresaId))
           && request.resource.data.get('qr', '') is string
           && request.resource.data.get('qr', '').size() > 0
           && request.resource.data.get('atualizadoPor', '') == myEmail()
           && !('segredos' in request.resource.data);
-        allow update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+        allow update: if (isAdmin() || comTI(empresaId))
           && request.resource.data.get('qr', '') is string
           && request.resource.data.get('qr', '').size() > 0
           && request.resource.data.get('atualizadoPor', '') == myEmail()
@@ -302,23 +320,23 @@ service cloud.firestore {
         allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
         // Linha do tempo do ativo: só acrescenta, com o próprio e-mail.
         match /eventos/{eventoId} {
-          allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
-          allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          allow read: if isAdmin() || comTI(empresaId);
+          allow create: if (isAdmin() || comTI(empresaId))
             && request.resource.data.get('por', '') == myEmail();
           allow update, delete: if false;
         }
       }
       // ---------- Ordens de serviço (APIS, fase 2) ----------
       match /ordens/{osId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
-        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'ordens');
+        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'ordens'))
           && request.resource.data.get('numero', 0) is int
           && request.resource.data.get('numero', 0) > 0
           && request.resource.data.get('atualizadoPor', '') == myEmail();
-        allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
+        allow delete: if isAdmin() || gestorCom(empresaId, 'ordens');
         match /eventos/{eventoId} {
-          allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
-          allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          allow read: if isAdmin() || naEmpresaCom(empresaId, 'ordens');
+          allow create: if (isAdmin() || naEmpresaCom(empresaId, 'ordens'))
             && request.resource.data.get('por', '') == myEmail();
           allow update, delete: if false;
         }
@@ -326,65 +344,66 @@ service cloud.firestore {
       // ---------- Serviços de TI (APIS, fase 4) ----------
       // "segredos" (senhas cifradas) só o robô grava; "segredosSigati" (cifra do SigaTI, até migrar) só a gestão importa.
       match /servicos/{servicoId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
-        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'servicos');
+        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'servicos'))
           && request.resource.data.get('tipo', '') is string && request.resource.data.get('tipo', '').size() > 0
           && request.resource.data.get('atualizadoPor', '') == myEmail()
           && !('segredos' in request.resource.data)
-          && (!('segredosSigati' in request.resource.data) || isAdmin() || gestorCom(empresaId, 'inventario'));
-        allow update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+          && (!('segredosSigati' in request.resource.data) || isAdmin() || gestorCom(empresaId, 'servicos'));
+        allow update: if (isAdmin() || naEmpresaCom(empresaId, 'servicos'))
           && request.resource.data.get('atualizadoPor', '') == myEmail()
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['segredos'])
-          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['segredosSigati']) || isAdmin() || gestorCom(empresaId, 'inventario'));
-        allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['segredosSigati']) || isAdmin() || gestorCom(empresaId, 'servicos'));
+        allow delete: if isAdmin() || gestorCom(empresaId, 'servicos');
       }
       // Auditoria (quem revelou ou alterou senhas): só o robô grava; a gestão lê.
       match /auditoria/{audId} {
-        allow read: if isAdmin() || gestorCom(empresaId, 'inventario');
+        allow read: if isAdmin() || gestorCom(empresaId, 'servicos') || gestorCom(empresaId, 'inventario');
         allow write: if false;
       }
 
       // ---------- Colaboradores, termos e almoxarifado (APIS, fase 3) ----------
       match /colaboradores/{colId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
-        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'termos') || naEmpresaCom(empresaId, 'almoxarifado');
+        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'termos'))
           && request.resource.data.get('nome', '') is string && request.resource.data.get('nome', '').size() > 0
           && request.resource.data.get('atualizadoPor', '') == myEmail();
-        allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
+        allow delete: if isAdmin() || gestorCom(empresaId, 'termos');
       }
       // Termo: não se apaga (cancela). Depois de emitido, os dados copiados (colaborador, itens, cláusulas) não mudam.
       match /termos/{termoId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
-        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'termos');
+        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'termos'))
           && request.resource.data.get('numero', 0) is int && request.resource.data.get('numero', 0) > 0
           && request.resource.data.get('atualizadoPor', '') == myEmail();
-        allow update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+        allow update: if (isAdmin() || naEmpresaCom(empresaId, 'termos'))
           && request.resource.data.get('atualizadoPor', '') == myEmail()
           && (resource.data.get('origem', '') == 'sigati' || isAdmin()
               || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['numero', 'colaborador', 'itens', 'ativoIds', 'clausulas', 'empresa', 'emitidoEm', 'emitidoPor']));
         allow delete: if isAdmin();
       }
       match /almoxarifado/{itemId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
-        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'almoxarifado');
+        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'almoxarifado'))
           && request.resource.data.get('qtd', 0) is int && request.resource.data.get('qtd', 0) >= 0
           && request.resource.data.get('atualizadoPor', '') == myEmail();
-        allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
+        allow delete: if isAdmin() || gestorCom(empresaId, 'almoxarifado');
       }
       // Movimentações do almoxarifado: só acrescenta, com o próprio e-mail.
       match /almoxMov/{movId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
-        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'inventario'))
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'almoxarifado');
+        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'almoxarifado'))
           && request.resource.data.get('por', '') == myEmail()
           && request.resource.data.get('tipo', '') in ['entrada', 'saida', 'ajuste'];
         allow update, delete: if false;
       }
       // Listas de apoio (tipos, marcas...) crescem com o uso; regras de depreciação só a gestão muda.
       match /inventarioConfig/{docId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'inventario');
+        allow read: if isAdmin() || comTI(empresaId);
         allow write: if isAdmin()
           || (docId == 'listas' && naEmpresaCom(empresaId, 'inventario'))
-          || (docId in ['depreciacao', 'termos'] && gestorCom(empresaId, 'inventario'));
+          || (docId == 'depreciacao' && gestorCom(empresaId, 'inventario'))
+          || (docId == 'termos' && gestorCom(empresaId, 'termos'));
       }
 
       // Histórico de acessos: cada um grava só o próprio registro; ninguém altera nem apaga.

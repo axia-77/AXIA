@@ -688,3 +688,16 @@ body.side-compacta .p-side-logo > svg{height:34px!important}
 .av-empresas[hidden]{display:none}
 @media (max-width:600px){ .sp-tabela{min-width:0} }
 .iv-barra select{height:42px;border-radius:10px;border:1px solid var(--bd2);background:var(--bg);color:var(--hd);padding:0 12px;font:400 14px Inter,system-ui,sans-serif}
+
+/* ===== Etapa P0: seletor de módulos por grupo, com menus ===== */
+.mod-sel{display:flex;flex-direction:column;gap:12px}
+.mod-grupo{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;background:var(--alt)}
+.mod-grupo-cab{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--hd);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;margin-bottom:6px}
+.mod-grupo-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px}
+.mod-item{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mod-menus{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 6px 24px;padding-left:8px;border-left:2px solid var(--bd)}
+.mod-menus[hidden]{display:none}
+.mod-menu{font-size:12px;color:var(--mu);display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.mod-menu input{margin:0}
+.tag.tag-muted{background:transparent;color:var(--mu);border-style:dashed}
+#dlgContrato .p-dialog-body,#dlgPerfil form,#dlgContrato form{max-height:82vh;overflow:auto}

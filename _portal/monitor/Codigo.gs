@@ -952,7 +952,7 @@ function segredoAcao_(b) {
   if (!doc) return { ok: false, erro: 'Registro não encontrado. Salve o cadastro antes da senha.' };
 
   if (b.op === 'gravar') {
-    if (!tem('inventario')) return { ok: false, erro: 'Sem permissão para alterar senhas.' };
+    if (!tem(colecao === 'servicos' ? 'servicos' : 'inventario')) return { ok: false, erro: 'Sem permissão para alterar senhas.' };
     var valor = String(b.valor || '');
     if (valor.length > 2000) return { ok: false, erro: 'Senha longa demais.' };
     var m = {}; if (valor) m[campo] = segCifrar_(valor);
@@ -972,14 +972,24 @@ function segredoAcao_(b) {
 }
 
 /** Módulos liberados, na mesma ordem das regras: lista do usuário > master vê tudo > perfil > padrão. */
+var TI_EXTRA = ['ordens', 'termos', 'almoxarifado', 'servicos'];
+/**
+ * Módulos do usuário, com as mesmas regras das telas e do Firestore (Etapa P0):
+ * lista individual > master vê tudo > perfil de acesso > padrão; lista antiga com "inventario" libera os módulos
+ * de TI que nasceram dele; e só vale o que a empresa contratou (sem lista gravada = tudo).
+ */
 function modulosDoUsuario_(u) {
-  if (u.modulos && u.modulos.length) return u.modulos;
-  if (u.papel === 'master') return SEG.padrao.concat(['inventario', 'senhas', 'configuracoes']);
-  if (u.perfilId) {
-    var p = fsGet_('empresas/' + u.empresaId + '/perfis/' + u.perfilId);
-    if (p && Array.isArray(p.modulos)) return p.modulos;
+  var lista;
+  if (u.modulos && u.modulos.length) lista = u.modulos;
+  else if (u.papel === 'master') lista = SEG.padrao.concat(['inventario', 'senhas', 'configuracoes']).concat(TI_EXTRA);
+  else {
+    var p = u.perfilId ? fsGet_('empresas/' + u.empresaId + '/perfis/' + u.perfilId) : null;
+    lista = p && Array.isArray(p.modulos) ? p.modulos : SEG.padrao;
   }
-  return SEG.padrao;
+  if (lista.indexOf('inventario') !== -1 && !TI_EXTRA.some(function (m) { return lista.indexOf(m) !== -1; })) lista = lista.concat(TI_EXTRA);
+  var emp = fsGet_('empresas/' + u.empresaId);
+  if (emp && Array.isArray(emp.modulos)) lista = lista.filter(function (m) { return emp.modulos.indexOf(m) !== -1; });
+  return lista;
 }
 
 /** Grava segredos.{campo} (cifrados) e apaga os campos de segredosSigati já tratados, num commit só. */
