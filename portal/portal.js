@@ -15,7 +15,7 @@
 // e só os sistemas listados em usuarios/{email}.sistemas.
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
-import { criarChamados } from "./chamados.js?v=20261206b";
+import { criarChamados } from "./chamados.js?v=20261207b";
 import { criarComunicados } from "./comunicados.js?v=20261205m";
 import { criarChecklist } from "./checklist.js?v=20261205m";
 import { criarInventario } from "./inventario.js?v=20261207a";
@@ -58,7 +58,8 @@ const MODULOS = [
   { id: "painel", grupo: "portal", nome: "Painel de monitoramento", pronto: true },
   { id: "sistemas", grupo: "portal", nome: "Meus sistemas", pronto: true },
   { id: "chamados", grupo: "atendimento", nome: "Chamados", pronto: true,
-    menus: [{ id: "fila", nome: "Minha fila" }, { id: "comigo", nome: "Comigo" }, { id: "meus", nome: "Abertos por mim" }, { id: "todos", nome: "Todos" }, { id: "relatorios", nome: "Relatórios" }] },
+    menus: [{ id: "recebidos", nome: "Recebidos" }, { id: "fila", nome: "Fila" }, { id: "comigo", nome: "Comigo" }, { id: "meus", nome: "Enviados" },
+      { id: "apoio", nome: "Apoio" }, { id: "acompanhando", nome: "Acompanhando" }, { id: "todos", nome: "Todos (master)" }, { id: "relatorios", nome: "Relatórios (master)" }] },
   { id: "comunicados", grupo: "atendimento", nome: "Comunicados", pronto: true },
   { id: "checklist", grupo: "atendimento", nome: "Checklist", pronto: true,
     menus: [{ id: "aplicar", nome: "Aplicar" }, { id: "historico", nome: "Histórico" }, { id: "acoes", nome: "Plano de ação" }, { id: "modelos", nome: "Modelos" }] },
@@ -480,7 +481,7 @@ function aplicarMenus(p) {
   const sec = document.querySelector('.p-page[data-page="' + p + '"]');
   if (!sec || !estado.menusOcultos.size) return;
   const abas = [...sec.querySelectorAll(".cfg-tab[data-aba], .cfg-tab[data-visao]")];
-  abas.forEach((b) => { if (!menuVisivel(p, b.dataset.aba || b.dataset.visao)) b.hidden = true; });
+  abas.forEach((b) => { if (!menuVisivel(p, b.dataset.aba || b.dataset.visao)) { b.hidden = true; b.dataset.oculto = "1"; } });
   const ativa = abas.find((b) => b.classList.contains("on"));
   if (ativa && ativa.hidden) {
     const prox = abas.find((b) => !b.hidden);

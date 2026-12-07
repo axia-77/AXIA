@@ -1,10 +1,17 @@
-// Área do cliente Axia: módulo de Chamados (Etapas 2, 3 e 4).
+// Área do cliente Axia / APIS: módulo de Chamados (Etapas 2, 3 e 4; departamentalizado na Etapa P1).
 //
 // Firestore (por empresa):
-//   empresas/{e}/chamadosConfig/geral -> { horario: { dias: [1..5], inicio: "08:00", fim: "18:00" } }
-//   empresas/{e}/departamentos/{id}   -> { nome, abertoPor: "todos" | "unidades" | "matriz", ativo, integrantes: [emails],
-//                                          categorias: [{ id, nome, assuntos: [{ id, nome, prioridade, prazoHoras }] }],
+//   empresas/{e}/chamadosConfig/geral -> { horario: { dias: [1..5], inicio: "08:00", fim: "18:00" }, feriados: ["AAAA-MM-DD"],
+//                                          etiquetas: [{ id, nome, cor }], solicitanteReabre, unidadeVeEtiquetas }
+//   empresas/{e}/departamentos/{id}   -> { nome, tipo: "atendimento" | "apoio", modo: "fila" | "designado",
+//                                          abertoPor: "todos" | "unidades" | "matriz", ativo, integrantes: [emails],
+//                                          membros: [{ email, recebe, veTodos, interage }],
+//                                          categorias: [{ id, nome, assuntos: [{ id, nome, descricao, prioridade, prazoHoras,
+//                                                        responsaveis: [emails], campos: [{ id, nome, tipo, obrigatorio, noTitulo, opcoes }] }] }],
 //                                          modelos: [{ id, titulo, texto }] }  (respostas prontas)
+//   Integrante sem "membros" (departamento de antes da P1) recebe, vê todos e interage em todos.
+//   Chamado (P1): campos [{ nome, valor }], apoios [{ depId, depNome, email, nome }], apoioEmails, seguidores, etiquetas [ids],
+//                 tempoStatus { status: ms }, statusDesde.
 //   empresas/{e}/contadores/chamados  -> { valor }  (número sequencial)
 //   empresas/{e}/chamados/{id}        -> { numero, titulo, descricao, status, prioridade, prazoEm, departamentoId,
 //                                          departamentoNome, categoria, assunto, unidadeId, unidadeNome, solicitante,
@@ -33,6 +40,16 @@ const ABERTOS = ["novo", "andamento", "aguard_solicitante", "aguard_responsavel"
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const HORARIO_PADRAO = { dias: [1, 2, 3, 4, 5], inicio: "08:00", fim: "18:00" };
 const MAX_ANEXO = 10 * 1024 * 1024;
+// Etapa P1: formulário por assunto (tipos de campo), avaliação em 5 níveis e cores de etiqueta.
+export const TIPOS_CAMPO = {
+  texto: "Texto curto", textoLongo: "Texto longo", inteiro: "Número inteiro", decimal: "Número decimal", monetario: "Valor (R$)",
+  simnao: "Sim ou não", lista: "Lista de opções", opcao: "Escolha única (botões)", data: "Data", hora: "Hora", dataHora: "Data e hora",
+  unidade: "Unidade", informativo: "Texto informativo (só leitura)"
+};
+export const AVALIACOES = ["Péssimo", "Ruim", "Regular", "Bom", "Ótimo"];
+const CORES_ETQ = ["#e5484d", "#f76b15", "#e2a400", "#30a46c", "#0090ff", "#8e4ec6", "#6f6e77"];
+const MODOS_DEP = { fila: "Fila de solicitações", designado: "Responsável designado" };
+const TIPOS_DEP = { atendimento: "Atendimento", apoio: "Apoio" };
 const OFFSET_BR = -3 * 3600000; // Brasília, sem horário de verão
 
 /* ============================================================
@@ -41,8 +58,10 @@ const OFFSET_BR = -3 * 3600000; // Brasília, sem horário de verão
 function minutos(hhmm) { const [h, m] = String(hhmm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); }
 
 /** Soma horas de atendimento a partir de "inicio" (Date), respeitando dias e horário. Devolve Date. */
-export function somarHorasUteis(inicio, horas, horario) {
+export function somarHorasUteis(inicio, horas, horario, feriados) {
   const hr = horario && horario.dias && horario.dias.length ? horario : HORARIO_PADRAO;
+  const fer = new Set(feriados || []);
+  const ehFeriado = (t) => fer.size > 0 && fer.has(t.toISOString().slice(0, 10));
   const ini = minutos(hr.inicio), fim = minutos(hr.fim);
   if (fim <= ini) return new Date(inicio.getTime() + horas * 3600000);
   let resta = Math.round(horas * 60);
@@ -51,7 +70,7 @@ export function somarHorasUteis(inicio, horas, horario) {
   for (let guarda = 0; guarda < 2000 && resta > 0; guarda++) {
     const dia = t.getUTCDay();
     const agora = t.getUTCHours() * 60 + t.getUTCMinutes();
-    if (!hr.dias.includes(dia) || agora >= fim) {
+    if (!hr.dias.includes(dia) || agora >= fim || ehFeriado(t)) {
       t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 1, 0, ini));
       continue;
     }
@@ -74,7 +93,7 @@ export function criarChamados(ctx) {
   } = fs;
 
   const st = {
-    empresaId: "", empresas: [], deps: [], horario: HORARIO_PADRAO, chamados: [], visao: "fila", modo: "lista",
+    empresaId: "", empresas: [], deps: [], horario: HORARIO_PADRAO, geral: {}, chamados: [], visao: "recebidos", modo: "lista",
     unsub: null, unsubMsg: null, aberto: null, mensagens: [], iniciado: false,
     unidadesEmp: [], abrirAoCarregar: "", nota: 0, previas: new Map(),
     fotos: { nc: [], cr: [] }
@@ -89,9 +108,48 @@ export function criarChamados(ctx) {
     if (tipos.size && !tipos.has("matriz")) return "unidade";
     return "matriz";
   };
-  const souIntegrante = (dep) => !!dep && (dep.integrantes || []).includes(estado.email);
+  /** Opções do integrante no departamento. Departamento de antes da P1 (sem "membros"): recebe, vê todos e interage. */
+  function flagsDe(dep, email) {
+    if (!dep || !(dep.integrantes || []).includes(email)) return null;
+    const m = (dep.membros || []).find((x) => x.email === email);
+    return m || { email, recebe: true, veTodos: true, interage: true };
+  }
+  const quemRecebe = (dep) => (dep ? (dep.integrantes || []).filter((e) => { const f = flagsDe(dep, e); return f && f.recebe; }) : []);
+  const quemVeTodos = (dep) => (dep ? (dep.integrantes || []).filter((e) => { const f = flagsDe(dep, e); return f && f.veTodos; }) : []);
+  /**
+   * Quem enxerga o chamado: solicitante, responsável, apoio, quem acompanha, quem "vê todos" no departamento
+   * e, enquanto ninguém assumiu, quem "recebe chamados" no departamento (a fila).
+   */
+  function participantesDe(c, dep) {
+    const s = new Set();
+    if (c.solicitante && c.solicitante.email) s.add(c.solicitante.email);
+    if (c.responsavel && c.responsavel.email) s.add(c.responsavel.email);
+    (c.apoioEmails || []).forEach((e) => s.add(e));
+    (c.seguidores || []).forEach((e) => s.add(e));
+    quemVeTodos(dep).forEach((e) => s.add(e));
+    if (!c.responsavel) quemRecebe(dep).forEach((e) => s.add(e));
+    return [...s].filter(Boolean);
+  }
+  const souIntegrante = (dep) => !!flagsDe(dep, estado.email);
   const depDe = (id) => st.deps.find((d) => d.id === id);
-  const souAtendente = (c) => ehGestor() || souIntegrante(depDe(c.departamentoId)) || (c.responsavel && c.responsavel.email === estado.email);
+  const souResp = (c) => !!(c.responsavel && c.responsavel.email === estado.email);
+  const souApoio = (c) => (c.apoioEmails || []).includes(estado.email);
+  /** Atende: assume, muda a situação, transfere (gestor, responsável ou integrante que recebe/interage). */
+  const souAtendente = (c) => {
+    if (ehGestor() || souResp(c)) return true;
+    const f = flagsDe(depDe(c.departamentoId), estado.email);
+    return !!f && (f.recebe || f.interage);
+  };
+  /** Pode escrever na conversa. Integrante sem "interage em todos" só fala nos chamados que estão com ele. */
+  const podeInteragir = (c) => {
+    if (ehGestor() || souResp(c) || souApoio(c)) return true;
+    if (c.solicitante && c.solicitante.email === estado.email) return true;
+    if ((c.seguidores || []).includes(estado.email)) return true;
+    const f = flagsDe(depDe(c.departamentoId), estado.email);
+    return !!f && (f.interage || (!c.responsavel && f.recebe));
+  };
+  const etiquetasCfg = () => st.geral.etiquetas || [];
+  const veEtiquetas = (c) => st.geral.unidadeVeEtiquetas !== false || souAtendente(c) || souApoio(c);
   const euNome = () => (estado.perfil && estado.perfil.nome) || estado.email;
 
   /* ---------- robô (anexos) ---------- */
@@ -236,7 +294,8 @@ export function criarChamados(ctx) {
       getDoc(doc(db, "empresas", empresaId, "chamadosConfig", "geral")).catch(() => null)
     ]);
     st.deps = deps.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
-    st.horario = geral && geral.exists() && geral.data().horario ? geral.data().horario : HORARIO_PADRAO;
+    st.geral = geral && geral.exists() ? geral.data() : {};
+    st.horario = st.geral.horario || HORARIO_PADRAO;
     st.unidadesEmp = [];
     if (ehGestor()) {
       const us = await getDocs(collection(db, "empresas", empresaId, "unidades")).catch(() => null);
@@ -291,8 +350,15 @@ export function criarChamados(ctx) {
     selD.appendChild(el("option", { value: "", text: "Todos os departamentos" }));
     st.deps.forEach((d) => selD.appendChild(el("option", { value: d.id, text: d.nome })));
     selD.value = st.deps.some((d) => d.id === atual) ? atual : "";
-    if (!ehGestor() && (st.visao === "todos" || st.visao === "relatorios")) st.visao = "fila";
-    if (st.visao === "fila" && !st.deps.some(souIntegrante) && !ehGestor()) st.visao = "meus";
+    if (!ehGestor() && (st.visao === "todos" || st.visao === "relatorios")) st.visao = "recebidos";
+    if (["recebidos", "fila"].includes(st.visao) && !st.deps.some(souIntegrante) && !ehGestor()) st.visao = "meus";
+    // Etiquetas no filtro
+    const selT = $("chEtiqueta"), atT = selT.value;
+    selT.textContent = "";
+    selT.appendChild(el("option", { value: "", text: "Todas as etiquetas" }));
+    etiquetasCfg().forEach((t) => selT.appendChild(el("option", { value: t.id, text: t.nome })));
+    selT.value = etiquetasCfg().some((t) => t.id === atT) ? atT : "";
+    selT.hidden = !etiquetasCfg().length;
     escutar();
   }
 
@@ -329,16 +395,23 @@ export function criarChamados(ctx) {
   }
 
   /* ---------- lista e quadro ---------- */
-  function daVisao(c) {
-    if (st.visao === "fila") return souIntegrante(depDe(c.departamentoId)) && !c.responsavel && ABERTOS.includes(c.status);
-    if (st.visao === "comigo") return c.responsavel && c.responsavel.email === estado.email;
-    if (st.visao === "meus") return c.solicitante && c.solicitante.email === estado.email;
+  const naFila = (c) => { const f = flagsDe(depDe(c.departamentoId), estado.email); return !!f && f.recebe && !c.responsavel && ABERTOS.includes(c.status); };
+  function daVisao(c, visao) {
+    const v = visao || st.visao;
+    if (v === "recebidos") return souIntegrante(depDe(c.departamentoId)) || souResp(c);
+    if (v === "fila") return naFila(c);
+    if (v === "comigo") return souResp(c);
+    if (v === "meus") return c.solicitante && c.solicitante.email === estado.email;
+    if (v === "apoio") return souApoio(c);
+    if (v === "acompanhando") return (c.seguidores || []).includes(estado.email);
     return true;
   }
   function filtrar(lista, ignorarSituacao) {
     const sit = $("chSituacao").value, dep = $("chDepartamento").value, busca = $("chBusca").value.trim().toLowerCase();
+    const etq = $("chEtiqueta").value;
     return lista.filter((c) => {
       if (dep && c.departamentoId !== dep) return false;
+      if (etq && !(c.etiquetas || []).includes(etq)) return false;
       if (!ignorarSituacao) {
         if (sit === "abertos" && !ABERTOS.includes(c.status)) return false;
         if (sit === "atrasados" && !atrasado(c)) return false;
@@ -366,6 +439,11 @@ export function criarChamados(ctx) {
     const out = [el("span", { class: "st st-" + c.status, text: STATUS[c.status] || c.status })];
     if (c.prioridade) out.push(el("span", { class: "pri pri-" + c.prioridade, text: (PRIORIDADES[c.prioridade] || {}).nome || c.prioridade }));
     if (atrasado(c)) out.push(el("span", { class: "atraso", text: "Atrasado" }));
+    if (veEtiquetas(c)) (c.etiquetas || []).forEach((id) => {
+      const t = etiquetasCfg().find((x) => x.id === id);
+      if (t) out.push(el("span", { class: "etq", style: "--etq:" + (t.cor || "#6f6e77"), text: t.nome }));
+    });
+    if ((c.apoios || []).length) out.push(el("span", { class: "tag tag-muted", text: "Com apoio" }));
     return out;
   }
   function textoPrazo(c) {
@@ -374,16 +452,24 @@ export function criarChamados(ctx) {
   }
 
   function render() {
-    const cont = { fila: 0, comigo: 0, meus: 0, todos: 0 };
+    const VISOES = ["recebidos", "fila", "comigo", "meus", "apoio", "acompanhando", "todos"];
+    const cont = Object.fromEntries(VISOES.map((v) => [v, 0]));
     st.chamados.forEach((c) => {
-      const ab = ABERTOS.includes(c.status);
-      if (souIntegrante(depDe(c.departamentoId)) && !c.responsavel && ab) cont.fila++;
-      if (c.responsavel && c.responsavel.email === estado.email && ab) cont.comigo++;
-      if (c.solicitante && c.solicitante.email === estado.email && ab) cont.meus++;
-      if (ab) cont.todos++;
+      if (!ABERTOS.includes(c.status)) return;
+      VISOES.forEach((v) => { if (daVisao(c, v)) cont[v]++; });
     });
-    $("cntFila").textContent = cont.fila || ""; $("cntComigo").textContent = cont.comigo || "";
-    $("cntMeus").textContent = cont.meus || ""; $("cntTodos").textContent = cont.todos || "";
+    VISOES.forEach((v) => { const b = document.querySelector('[data-visao="' + v + '"] .cnt'); if (b) b.textContent = cont[v] || ""; });
+    // Apoio e Acompanhando só aparecem para quem tem algum chamado nelas (e não foram ocultados pelo perfil).
+    ["apoio", "acompanhando"].forEach((v) => {
+      const b = document.querySelector('[data-visao="' + v + '"]');
+      if (b && !b.dataset.oculto) b.hidden = !st.chamados.some((c) => daVisao(c, v)) && st.visao !== v;
+    });
+    // Recebidos e Fila são de quem atende (integrante de algum departamento) e da gestão.
+    const atende = ehGestor() || st.deps.some(souIntegrante);
+    ["recebidos", "fila"].forEach((v) => {
+      const b = document.querySelector('[data-visao="' + v + '"]');
+      if (b && !b.dataset.oculto) b.hidden = !atende;
+    });
     document.querySelectorAll("[data-visao]").forEach((b) => b.classList.toggle("on", b.getAttribute("data-visao") === st.visao));
     document.querySelectorAll("[data-modo]").forEach((b) => b.classList.toggle("on", b.getAttribute("data-modo") === st.modo));
 
@@ -392,16 +478,19 @@ export function criarChamados(ctx) {
     ["chBusca", "chSituacao", "chModos"].forEach((id) => { $(id).hidden = rel; });
     ["chPeriodo", "btnRelCsv"].forEach((id) => { $(id).hidden = !rel; });
     if (rel) {
-      $("chLista").hidden = true; $("chKanban").hidden = true;
+      $("chLista").hidden = true; $("chKanban").hidden = true; $("chTabela").hidden = true;
       renderRelatorio();
       return;
     }
     const daQui = st.chamados.filter(daVisao);
     $("chLista").hidden = st.modo !== "lista";
     $("chKanban").hidden = st.modo !== "kanban";
+    $("chTabela").hidden = st.modo !== "tabela";
     $("chSituacao").disabled = st.modo === "kanban";
 
-    if (st.modo === "lista") {
+    if (st.modo === "tabela") {
+      renderTabela(filtrar(daQui));
+    } else if (st.modo === "lista") {
       const lista = filtrar(daQui);
       const box = $("chLista");
       box.textContent = "";
@@ -443,6 +532,34 @@ export function criarChamados(ctx) {
         box.appendChild(col);
       });
     }
+  }
+
+  /** Visão em tabela (Etapa P1): uma linha por chamado, com as colunas principais. */
+  function renderTabela(lista) {
+    const box = $("chTabela");
+    box.textContent = "";
+    const cab = ["Nº", "Título", "Situação", "Prioridade", "Departamento", "Assunto", "Unidade", "Solicitante", "Responsável", "Prazo", "Atualizado"];
+    const tb = el("tbody");
+    lista.forEach((c) => {
+      const tr = el("tr", { class: "ch-tr", tabindex: "0" }, [
+        el("td", { class: "mono", text: "#" + c.numero }),
+        el("td", {}, [el("b", { text: c.titulo })]),
+        el("td", {}, [el("span", { class: "st st-" + c.status, text: STATUS[c.status] || c.status })]),
+        el("td", { text: (PRIORIDADES[c.prioridade] || {}).nome || "—" }),
+        el("td", { text: c.departamentoNome || "—" }),
+        el("td", { text: c.assunto || "—" }),
+        el("td", { text: c.unidadeNome || "—" }),
+        el("td", { text: c.solicitante ? c.solicitante.nome : "—" }),
+        el("td", { text: c.responsavel ? c.responsavel.nome : "Na fila" }),
+        el("td", { class: atrasado(c) ? "atraso-txt" : "", text: c.prazoEm ? dataCurta(c.prazoEm) : "—" }),
+        el("td", { text: dataCurta(c.atualizadoEm) })
+      ]);
+      tr.addEventListener("click", () => abrirDetalhe(c.id));
+      tr.addEventListener("keydown", (e) => { if (e.key === "Enter") abrirDetalhe(c.id); });
+      tb.appendChild(tr);
+    });
+    if (!lista.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String(cab.length), class: "muted", text: "Nenhum chamado aqui." })]));
+    box.appendChild(el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table ch-tabela" }, [el("thead", {}, [el("tr", {}, cab.map((h) => el("th", { text: h })))]), tb])]));
   }
 
   /* ---------- relatórios (gestor) ---------- */
@@ -587,7 +704,7 @@ export function criarChamados(ctx) {
   /* ---------- novo chamado ---------- */
   function depsQuePossoAbrir() {
     const tipo = meuTipo();
-    return st.deps.filter((d) => d.ativo !== false && (tipo === "gestor" || d.abertoPor === "todos" || !d.abertoPor
+    return st.deps.filter((d) => d.ativo !== false && d.tipo !== "apoio" && (tipo === "gestor" || d.abertoPor === "todos" || !d.abertoPor
       || (d.abertoPor === "unidades" && tipo === "unidade") || (d.abertoPor === "matriz" && tipo === "matriz")));
   }
   function assuntoSelecionado() {
@@ -610,11 +727,78 @@ export function criarChamados(ctx) {
     infoAssunto();
   }
   function infoAssunto() {
-    const { ass } = assuntoSelecionado();
+    const { dep, ass } = assuntoSelecionado();
     $("ncDataBox").hidden = !(ass && ass.prioridade === "planejada");
+    montarCampos(ass);
     if (!ass) { $("ncInfo").textContent = ""; return; }
     const p = PRIORIDADES[ass.prioridade] || {};
-    $("ncInfo").textContent = "Prioridade " + (p.nome || ass.prioridade) + (ass.prioridade === "planejada" ? ": escolha a data." : " · prazo de " + (ass.prazoHoras || p.prazo) + " h de atendimento.");
+    const quem = dep && dep.modo === "designado" && (ass.responsaveis || []).length ? " · vai direto para o responsável do assunto" : "";
+    $("ncInfo").textContent = (ass.descricao ? ass.descricao + " · " : "") + "Prioridade " + (p.nome || ass.prioridade)
+      + (ass.prioridade === "planejada" ? ": escolha a data." : " · prazo de " + (ass.prazoHoras || p.prazo) + " h de atendimento.") + quem;
+  }
+
+  /* ---------- formulário do assunto (Etapa P1) ---------- */
+  function montarCampos(ass) {
+    const box = $("ncCampos");
+    box.textContent = "";
+    const campos = (ass && ass.campos) || [];
+    box.hidden = !campos.length;
+    const noTitulo = campos.some((f) => f.noTitulo);
+    $("ncTitulo").placeholder = noTitulo ? "Opcional: o título é montado com as respostas marcadas" : "Resumo do problema em uma linha";
+    campos.forEach((f) => {
+      const id = "ncf_" + f.id;
+      const rot = f.nome + (f.obrigatorio ? " *" : "");
+      let entrada;
+      if (f.tipo === "informativo") { box.appendChild(el("p", { class: "nc-info f-span", text: f.nome })); return; }
+      if (f.tipo === "textoLongo") entrada = el("textarea", { id, rows: "3", maxlength: "3000" });
+      else if (f.tipo === "simnao") {
+        entrada = el("select", { id }, [el("option", { value: "", text: "Escolha" }), el("option", { value: "Sim", text: "Sim" }), el("option", { value: "Não", text: "Não" })]);
+      } else if (f.tipo === "lista" || f.tipo === "unidade") {
+        const ops = f.tipo === "unidade" ? unidadesParaAbrir().map((u) => u.nome) : (f.opcoes || []);
+        entrada = el("select", { id }, [el("option", { value: "", text: "Escolha" })].concat(ops.map((o) => el("option", { value: o, text: o }))));
+      } else if (f.tipo === "opcao") {
+        entrada = el("div", { class: "nc-opcoes", id, role: "radiogroup", "aria-label": f.nome },
+          (f.opcoes || []).map((o) => el("label", { class: "f-check" }, [el("input", { type: "radio", name: id, value: o }), " " + o])));
+      } else {
+        const tipos = { inteiro: "number", decimal: "number", monetario: "number", data: "date", hora: "time", dataHora: "datetime-local" };
+        entrada = el("input", { id, type: tipos[f.tipo] || "text", maxlength: "300" });
+        if (f.tipo === "inteiro") entrada.step = "1";
+        if (f.tipo === "decimal") entrada.step = "any";
+        if (f.tipo === "monetario") { entrada.step = "0.01"; entrada.min = "0"; entrada.placeholder = "0,00"; }
+      }
+      const larga = ["textoLongo", "opcao"].includes(f.tipo);
+      box.appendChild(f.tipo === "opcao"
+        ? el("div", { class: "f-field" + (larga ? " f-span" : "") }, [el("span", { text: rot }), entrada])
+        : el("label", { class: "f-field" + (larga ? " f-span" : "") }, [el("span", { text: rot }), entrada]));
+    });
+  }
+  /** Lê as respostas. Devolve { campos: [{ nome, valor }], erro, titulo } */
+  function lerCampos(ass) {
+    const out = [], partes = [];
+    for (const f of (ass && ass.campos) || []) {
+      if (f.tipo === "informativo") continue;
+      const id = "ncf_" + f.id;
+      let v = "";
+      if (f.tipo === "opcao") { const r = document.querySelector('input[name="' + id + '"]:checked'); v = r ? r.value : ""; }
+      else { const e = $(id); v = e ? String(e.value || "").trim() : ""; }
+      if (f.obrigatorio && !v) return { erro: "Preencha \"" + f.nome + "\"." };
+      if (v && f.tipo === "monetario") v = "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (v && f.tipo === "data") v = v.split("-").reverse().join("/");
+      if (v && f.tipo === "dataHora") { const [d, h] = v.split("T"); v = d.split("-").reverse().join("/") + " " + h; }
+      if (v) out.push({ nome: f.nome, valor: v });
+      if (v && f.noTitulo) partes.push(v);
+    }
+    return { campos: out, titulo: partes.join(" - ") };
+  }
+  /** Responsável designado do assunto (só nos departamentos "responsável designado"). Revezamento pelo número. */
+  function designado(dep, ass, numero) {
+    if (!dep || dep.modo !== "designado" || !ass) return null;
+    const recebem = quemRecebe(dep);
+    const cand = (ass.responsaveis || []).filter((e) => recebem.includes(e));
+    if (!cand.length) return null;
+    const email = cand[numero % cand.length];
+    const m = (dep.membros || []).find((x) => x.email === email);
+    return { email, nome: (m && m.nome) || email };
   }
 
   function unidadesParaAbrir() {
@@ -678,7 +862,10 @@ export function criarChamados(ctx) {
     const arquivos = [...$("ncAnexos").files, ...st.fotos.nc];
     if (!dep) return setMsg(msg, "Escolha o departamento.", true);
     if (!ass) return setMsg(msg, "Escolha o assunto.", true);
-    if (!titulo) return setMsg(msg, "Escreva um título.", true);
+    const resp = lerCampos(ass);
+    if (resp.erro) return setMsg(msg, resp.erro, true);
+    const tituloFinal = titulo || (resp.titulo ? ass.nome + " - " + resp.titulo : "");
+    if (!tituloFinal) return setMsg(msg, "Escreva um título.", true);
     if (emMassa && alvos.length < 2) return setMsg(msg, "Marque pelo menos duas unidades (ou desmarque a abertura em massa).", true);
     if (!emMassa && !$("ncUnidadeBox").hidden && !unidadeId) return setMsg(msg, "Escolha a unidade.", true);
     if (emMassa && arquivos.length) return setMsg(msg, "Na abertura em massa não dá para anexar arquivos. Anexe depois, em cada chamado.", true);
@@ -690,23 +877,25 @@ export function criarChamados(ctx) {
       prazoEm = Timestamp.fromDate(new Date(d + "T" + (st.horario.fim || "18:00") + ":00-03:00"));
     } else {
       const h = Number(ass.prazoHoras) || (PRIORIDADES[ass.prioridade] || {}).prazo || 24;
-      prazoEm = Timestamp.fromDate(somarHorasUteis(new Date(), h, st.horario));
+      prazoEm = Timestamp.fromDate(somarHorasUteis(new Date(), h, st.horario, st.geral.feriados));
     }
     $("btnAbrirChamado").disabled = true;
     setMsg(msg, "Abrindo...");
     const numeros = [];
     try {
-      const participantes = [...new Set([estado.email, ...(dep.integrantes || [])])];
       const eu = { email: estado.email, nome: euNome() };
       for (const uid of alvos) {
         const unidade = unidadesParaAbrir().find((u) => u.id === uid);
         if (emMassa) setMsg(msg, "Abrindo " + (numeros.length + 1) + " de " + alvos.length + "...");
         const numero = await proximoNumero();
+        const responsavel = designado(dep, ass, numero);
+        const participantes = participantesDe({ solicitante: eu, responsavel }, dep);
         const ref = await addDoc(collection(db, "empresas", st.empresaId, "chamados"), {
-          numero, titulo, descricao, status: "novo", prioridade: ass.prioridade, prazoEm,
+          numero, titulo: tituloFinal, descricao, status: "novo", prioridade: ass.prioridade, prazoEm,
           departamentoId: dep.id, departamentoNome: dep.nome, categoria: cat.nome, assunto: ass.nome,
           unidadeId: uid || "", unidadeNome: unidade ? unidade.nome : "",
-          solicitante: eu, responsavel: null, participantes,
+          solicitante: eu, responsavel, participantes, campos: resp.campos, etiquetas: [], apoios: [], apoioEmails: [], seguidores: [],
+          tempoStatus: {}, statusDesde: serverTimestamp(),
           criadoEm: serverTimestamp(), atualizadoEm: serverTimestamp(), ultimaMensagemEm: serverTimestamp(), ultimaMensagemPor: estado.email,
           qtdMensagens: 1, qtdAnexos: arquivos.length
         });
@@ -715,7 +904,7 @@ export function criarChamados(ctx) {
           try { anexos = await enviarAnexos(ref.id, arquivos, msg); } catch (err) { setMsg(msg, "Chamado aberto, mas um anexo falhou: " + err.message, true); }
         }
         await addDoc(collection(db, "empresas", st.empresaId, "chamados", ref.id, "mensagens"), {
-          autor: eu, tipo: "mensagem", texto: descricao || titulo, anexos, quando: serverTimestamp()
+          autor: eu, tipo: "mensagem", texto: descricao || tituloFinal, anexos, quando: serverTimestamp()
         });
         numeros.push(numero);
         avisar("novo", ref.id);
@@ -765,11 +954,18 @@ export function criarChamados(ctx) {
     linha("Aberto em", dataCurta(c.criadoEm));
     linha(atrasado(c) ? "Prazo (vencido)" : "Prazo", c.prazoEm ? dataCurta(c.prazoEm) : "Sem prazo");
     if (c.resolvidoEm) linha("Resolvido em", dataCurta(c.resolvidoEm));
-    if (c.avaliacao) linha("Avaliação", "★".repeat(c.avaliacao) + "☆".repeat(5 - c.avaliacao));
+    if ((c.apoios || []).length) linha("Apoio", c.apoios.map((a) => a.depNome + (a.nome ? " (" + a.nome + ")" : "")).join(", "));
+    if (c.avaliacao) linha("Avaliação", AVALIACOES[c.avaliacao - 1] + " " + "★".repeat(c.avaliacao) + "☆".repeat(5 - c.avaliacao) + (c.avaliacaoComentario ? " · " + c.avaliacaoComentario : ""));
+    const cps = $("cdCampos"); cps.textContent = "";
+    (c.campos || []).forEach((f) => cps.appendChild(el("div", {}, [el("dt", { text: f.nome }), el("dd", { text: f.valor })])));
+    cps.hidden = !(c.campos || []).length;
+    renderEtiquetas();
+    renderHistorico();
     renderAcoes();
     renderAvaliacao();
     const fechado = c.status === "concluido";
-    $("formResposta").hidden = fechado;
+    $("formResposta").hidden = fechado || !podeInteragir(c);
+    $("cdSoLeitura").hidden = fechado || podeInteragir(c);
     // Respostas prontas do departamento (para quem atende)
     const dep = depDe(c.departamentoId);
     const modelos = (dep && dep.modelos) || [];
@@ -781,6 +977,79 @@ export function criarChamados(ctx) {
       sel.appendChild(el("option", { value: "", text: "Resposta pronta..." }));
       modelos.forEach((m) => sel.appendChild(el("option", { value: m.id, text: m.titulo })));
     }
+  }
+
+  /* ---------- etiquetas no chamado (Etapa P1) ---------- */
+  function renderEtiquetas() {
+    const c = st.aberto, box = $("cdEtiquetas");
+    box.textContent = "";
+    const lista = etiquetasCfg();
+    const edita = souAtendente(c) && lista.length;
+    box.hidden = !edita;
+    if (!edita) return;
+    box.appendChild(el("span", { class: "muted small", text: "Etiquetas:" }));
+    lista.forEach((t) => {
+      const on = (c.etiquetas || []).includes(t.id);
+      const b = el("button", { type: "button", class: "etq etq-btn" + (on ? " on" : ""), style: "--etq:" + (t.cor || "#6f6e77"), "aria-pressed": on ? "true" : "false", text: t.nome });
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        const nova = on ? (c.etiquetas || []).filter((x) => x !== t.id) : [...(c.etiquetas || []), t.id];
+        try { await updateDoc(doc(db, "empresas", st.empresaId, "chamados", c.id), { etiquetas: nova, atualizadoEm: serverTimestamp() }); }
+        catch (err) { alertaChamado("Não foi possível: " + (err.code || err.message)); b.disabled = false; }
+      });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- histórico de situação (tempo em cada situação) ---------- */
+  function temposDe(c) {
+    const t = Object.assign({}, c.tempoStatus || {});
+    const desde = tsData(c.statusDesde) || tsData(c.criadoEm);
+    if (desde && c.status !== "concluido") t[c.status] = (t[c.status] || 0) + Math.max(0, Date.now() - desde.getTime());
+    return t;
+  }
+  function fmtDur(ms) {
+    const min = Math.round(ms / 60000);
+    if (min < 60) return min + " min";
+    const h = Math.floor(min / 60), m = min % 60;
+    if (h < 24) return h + " h" + (m ? " " + m + " min" : "");
+    const d = Math.floor(h / 24);
+    return d + " d " + (h % 24) + " h";
+  }
+  function renderHistorico() {
+    const c = st.aberto, box = $("cdHistorico");
+    const t = temposDe(c);
+    const linhas = Object.keys(STATUS).filter((k) => t[k]);
+    box.hidden = !linhas.length;
+    const corpo = $("cdHistoricoCorpo");
+    corpo.textContent = "";
+    const total = linhas.reduce((s2, k) => s2 + t[k], 0);
+    linhas.forEach((k) => corpo.appendChild(el("tr", {}, [el("td", { text: STATUS[k] + (k === c.status ? " (agora)" : "") }), el("td", { text: fmtDur(t[k]) })])));
+    corpo.appendChild(el("tr", { class: "tot" }, [el("td", { text: "Total" }), el("td", { text: fmtDur(total) })]));
+  }
+
+  /* ---------- PDF do chamado (impressão do navegador) ---------- */
+  function gerarPdf() {
+    const c = st.aberto;
+    const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+    const info = [["Situação", STATUS[c.status]], ["Prioridade", (PRIORIDADES[c.prioridade] || {}).nome], ["Departamento", c.departamentoNome],
+      ["Assunto", [c.categoria, c.assunto].filter(Boolean).join(" › ")], ["Unidade", c.unidadeNome], ["Solicitante", c.solicitante && c.solicitante.nome],
+      ["Responsável", c.responsavel ? c.responsavel.nome : "Na fila"], ["Aberto em", dataCurta(c.criadoEm)], ["Prazo", c.prazoEm ? dataCurta(c.prazoEm) : "Sem prazo"]]
+      .concat((c.campos || []).map((f) => [f.nome, f.valor]));
+    const msgs = st.mensagens.map((m) => m.tipo === "evento"
+      ? '<p class="ev">' + esc(m.texto) + " · " + esc(dataCurta(m.quando)) + "</p>"
+      : '<div class="m"><b>' + esc(m.autor && m.autor.nome) + "</b> <span>" + esc(dataCurta(m.quando)) + "</span><p>" + esc(m.texto) + "</p>"
+        + ((m.anexos || []).length ? "<small>Anexos: " + m.anexos.map((a) => esc(a.nome)).join(", ") + "</small>" : "") + "</div>").join("");
+    const w = window.open("", "_blank");
+    if (!w) return alertaChamado("Libere as janelas (pop-ups) do navegador para gerar o PDF.");
+    w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Chamado #' + c.numero + "</title><style>"
+      + "body{font:13px/1.45 Arial,sans-serif;color:#111;margin:28px}h1{font-size:18px;margin:0 0 4px}table{border-collapse:collapse;width:100%;margin:12px 0}"
+      + "td{border:1px solid #ccc;padding:5px 8px;vertical-align:top}td:first-child{width:30%;background:#f4f4f4;font-weight:bold}"
+      + ".m{border-left:3px solid #999;padding:4px 10px;margin:8px 0}.m span{color:#666;font-size:11px}.m p{margin:4px 0;white-space:pre-wrap}.ev{color:#666;font-size:11px;margin:4px 0}"
+      + "</style></head><body><h1>Chamado #" + c.numero + " · " + esc(c.titulo) + "</h1><table>"
+      + info.map(([k, v]) => "<tr><td>" + esc(k) + "</td><td>" + esc(v || "—") + "</td></tr>").join("") + "</table><h2 style=\"font-size:15px\">Conversa</h2>" + msgs
+      + "<script>setTimeout(function(){window.print()},300)<\/script></body></html>");
+    w.document.close();
   }
 
   function usarModelo() {
@@ -808,19 +1077,23 @@ export function criarChamados(ctx) {
     box.textContent = "";
     st.nota = 0;
     const estrelas = el("div", { class: "estrelas", role: "group", "aria-label": "Nota de 1 a 5" });
+    const rotulo = el("span", { class: "aval-rot muted small" });
     for (let i = 1; i <= 5; i++) {
-      const b = el("button", { type: "button", "aria-label": i + (i > 1 ? " estrelas" : " estrela"), text: "★" });
+      const b = el("button", { type: "button", "aria-label": AVALIACOES[i - 1], title: AVALIACOES[i - 1], text: "★" });
       b.addEventListener("click", () => {
         st.nota = i;
+        rotulo.textContent = AVALIACOES[i - 1];
         [...estrelas.children].forEach((x, j) => { x.classList.toggle("on", j < i); x.setAttribute("aria-pressed", j < i ? "true" : "false"); });
       });
       estrelas.appendChild(b);
     }
-    const com = el("textarea", { rows: "2", maxlength: "1000", placeholder: "Comentário (opcional)", "aria-label": "Comentário da avaliação" });
+    estrelas.appendChild(rotulo);
+    const com = el("textarea", { rows: "2", maxlength: "1000", placeholder: "Conte o que achou do atendimento", "aria-label": "Comentário da avaliação" });
     const msg = el("p", { class: "msg", role: "status", "aria-live": "polite" });
     const enviar = el("button", { type: "button", class: "pill-btn btn-primary", text: "Enviar avaliação" });
     enviar.addEventListener("click", async () => {
-      if (!st.nota) return setMsg(msg, "Escolha uma nota de 1 a 5.", true);
+      if (!st.nota) return setMsg(msg, "Escolha uma nota.", true);
+      if (!com.value.trim()) return setMsg(msg, "Escreva um comentário curto sobre o atendimento.", true);
       enviar.disabled = true;
       setMsg(msg, "Enviando...");
       try {
@@ -887,16 +1160,82 @@ export function criarChamados(ctx) {
         box.appendChild(tr);
       }
     }
+    const reabre = st.geral.solicitanteReabre !== false;
     if (souSolic && c.status === "resolvido") {
       box.appendChild(botao("Confirmar e concluir", () => mudarStatus(c, "concluido"), "btn-primary"));
-      box.appendChild(botao("Não resolveu, reabrir", () => mudarStatus(c, "andamento")));
+      if (reabre) box.appendChild(botao("Não resolveu, reabrir", () => mudarStatus(c, "andamento")));
     }
     if (ehGestor() && c.status === "resolvido" && !souSolic) {
       box.appendChild(botao("Concluir", () => mudarStatus(c, "concluido")));
     }
-    if (c.status === "concluido" && (souSolic || ehGestor())) {
+    if (c.status === "concluido" && ((souSolic && reabre) || ehGestor())) {
       box.appendChild(botao("Reabrir", () => mudarStatus(c, "andamento")));
     }
+    // Acompanhar: quem participa pode seguir o chamado (aparece em "Acompanhando").
+    const sigo = (c.seguidores || []).includes(estado.email);
+    if (!souSolic && !souResp(c)) box.appendChild(botao(sigo ? "Deixar de acompanhar" : "Acompanhar", () => acompanhar(c, !sigo)));
+    box.appendChild(botao("PDF", gerarPdf));
+    if (atende && ab) box.appendChild(maisAcoes(c));
+  }
+
+  /** Ações de quem atende (Etapa P1): apoio, trocar responsável, mudar assunto e alterar prazo. */
+  function maisAcoes(c) {
+    const det = el("details", { class: "ch-mais" }, [el("summary", { class: "pill-btn btn-ghost", text: "Mais ações" })]);
+    const corpo = el("div", { class: "ch-mais-corpo" });
+    det.appendChild(corpo);
+    const dep = depDe(c.departamentoId);
+    const bloco = (titulo, filhos) => corpo.appendChild(el("div", { class: "ch-mais-b" }, [el("b", { class: "small", text: titulo })].concat(filhos)));
+    const executar = (fn) => async (b) => { b.disabled = true; try { await fn(); det.open = false; } catch (err) { alertaChamado("Não foi possível: " + (err.code || err.message)); } finally { b.disabled = false; } };
+
+    // Apoio: outro departamento (ou uma pessoa dele) passa a ver e falar no chamado.
+    const depsApoio = st.deps.filter((d) => d.ativo !== false && d.id !== c.departamentoId && !(c.apoios || []).some((a) => a.depId === d.id && !a.email));
+    if (depsApoio.length) {
+      const sd = el("select", { "aria-label": "Departamento de apoio" }, [el("option", { value: "", text: "Departamento..." })].concat(depsApoio.map((d) => el("option", { value: d.id, text: d.nome + (d.tipo === "apoio" ? " (apoio)" : "") }))));
+      const sp = el("select", { "aria-label": "Pessoa do apoio" }, [el("option", { value: "", text: "Quem recebe no departamento" })]);
+      sd.addEventListener("change", () => {
+        const d = depDe(sd.value);
+        sp.textContent = "";
+        sp.appendChild(el("option", { value: "", text: "Quem recebe no departamento" }));
+        (d ? d.membros || (d.integrantes || []).map((e) => ({ email: e })) : []).forEach((m) => sp.appendChild(el("option", { value: m.email, text: m.nome || m.email })));
+      });
+      const b = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Adicionar apoio" });
+      b.addEventListener("click", () => { if (!sd.value) return alertaChamado("Escolha o departamento de apoio."); executar(() => adicionarApoio(c, depDe(sd.value), sp.value))(b); });
+      bloco("Pedir apoio", [sd, sp, b]);
+    }
+    // Trocar responsável (dentro do departamento)
+    const membros = dep ? (dep.integrantes || []).filter((e) => { const f = flagsDe(dep, e); return f && (f.recebe || f.interage); }) : [];
+    if ((ehGestor() || souResp(c) || (flagsDe(dep, estado.email) || {}).veTodos) && membros.length) {
+      const sr = el("select", { "aria-label": "Novo responsável" }, [el("option", { value: "", text: "Pessoa..." })].concat(membros.filter((e) => !c.responsavel || e !== c.responsavel.email).map((e) => {
+        const m = (dep.membros || []).find((x) => x.email === e);
+        return el("option", { value: e, text: (m && m.nome) || e });
+      })));
+      const b = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Trocar responsável" });
+      b.addEventListener("click", () => { if (!sr.value) return alertaChamado("Escolha a pessoa."); executar(() => trocarResponsavel(c, sr.value, sr.selectedOptions[0].textContent))(b); });
+      bloco("Responsável", [sr, b]);
+    }
+    // Mudar assunto (mesmo departamento): prioridade e prazo seguem o assunto novo.
+    if (dep && (dep.categorias || []).length) {
+      const sa = el("select", { "aria-label": "Novo assunto" }, [el("option", { value: "", text: "Assunto..." })]);
+      (dep.categorias || []).forEach((cat) => {
+        const og = el("optgroup", { label: cat.nome });
+        (cat.assuntos || []).forEach((a) => { if (a.nome !== c.assunto || cat.nome !== c.categoria) og.appendChild(el("option", { value: cat.id + "|" + a.id, text: a.nome })); });
+        if (og.children.length) sa.appendChild(og);
+      });
+      const b = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Mudar assunto" });
+      b.addEventListener("click", () => { if (!sa.value) return alertaChamado("Escolha o assunto."); executar(() => mudarAssunto(c, dep, sa.value))(b); });
+      bloco("Assunto", [sa, b]);
+    }
+    // Alterar prazo com justificativa
+    const dt = el("input", { type: "datetime-local", "aria-label": "Novo prazo" });
+    const mot = el("input", { type: "text", maxlength: "200", placeholder: "Motivo", "aria-label": "Motivo da mudança de prazo" });
+    const bp = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Alterar prazo" });
+    bp.addEventListener("click", () => {
+      if (!dt.value) return alertaChamado("Escolha a nova data e hora.");
+      if (!mot.value.trim()) return alertaChamado("Explique o motivo da mudança de prazo.");
+      executar(() => alterarPrazo(c, new Date(dt.value + ":00-03:00"), mot.value.trim()))(bp);
+    });
+    bloco("Prazo", [dt, mot, bp]);
+    return det;
   }
 
   async function registrarEvento(c, texto, extra) {
@@ -909,16 +1248,25 @@ export function criarChamados(ctx) {
 
   async function assumir(c) {
     const resp = { email: estado.email, nome: euNome() };
-    await registrarEvento(c, euNome() + " assumiu o chamado.", {
-      responsavel: resp,
-      status: c.status === "novo" ? "andamento" : c.status,
-      participantes: [...new Set([...(c.participantes || []), estado.email])]
-    });
+    const status = c.status === "novo" ? "andamento" : c.status;
+    await registrarEvento(c, euNome() + " assumiu o chamado.", Object.assign({
+      responsavel: resp, status,
+      participantes: participantesDe(Object.assign({}, c, { responsavel: resp }), depDe(c.departamentoId))
+    }, trocaSituacao(c, status)));
     avisar("status", c.id);
   }
 
+  /** Soma o tempo gasto na situação atual (histórico de situação) e recomeça a contagem. */
+  function trocaSituacao(c, novo) {
+    if (novo === c.status) return {};
+    const desde = tsData(c.statusDesde) || tsData(c.criadoEm);
+    const t = Object.assign({}, c.tempoStatus || {});
+    if (desde) t[c.status] = (t[c.status] || 0) + Math.max(0, Date.now() - desde.getTime());
+    return { tempoStatus: t, statusDesde: serverTimestamp() };
+  }
+
   async function mudarStatus(c, novo) {
-    const extra = { status: novo };
+    const extra = Object.assign({ status: novo }, trocaSituacao(c, novo));
     if (novo === "resolvido") extra.resolvidoEm = serverTimestamp();
     if (novo === "concluido") extra.concluidoEm = serverTimestamp();
     if (["andamento", "aguard_solicitante", "aguard_responsavel"].includes(novo) && ["resolvido", "concluido"].includes(c.status)) {
@@ -931,11 +1279,58 @@ export function criarChamados(ctx) {
 
   async function transferir(c, dep) {
     if (!dep) return;
-    const participantes = [...new Set([c.solicitante.email, estado.email, ...(dep.integrantes || [])])];
-    await registrarEvento(c, euNome() + " transferiu de " + c.departamentoNome + " para " + dep.nome + ".", {
-      departamentoId: dep.id, departamentoNome: dep.nome, responsavel: null, status: "novo", participantes
+    // Quem transfere continua vendo, como quem acompanha.
+    const seguidores = [...new Set([...(c.seguidores || []), estado.email])].filter((e) => e !== c.solicitante.email);
+    const participantes = participantesDe(Object.assign({}, c, { responsavel: null, seguidores }), dep);
+    await registrarEvento(c, euNome() + " transferiu de " + c.departamentoNome + " para " + dep.nome + ".", Object.assign({
+      departamentoId: dep.id, departamentoNome: dep.nome, responsavel: null, status: "novo", participantes, seguidores
+    }, trocaSituacao(c, "novo")));
+    avisar("transferido", c.id);
+  }
+
+  async function acompanhar(c, sim) {
+    const seguidores = sim ? [...new Set([...(c.seguidores || []), estado.email])] : (c.seguidores || []).filter((e) => e !== estado.email);
+    const participantes = participantesDe(Object.assign({}, c, { seguidores }), depDe(c.departamentoId));
+    await updateDoc(doc(db, "empresas", st.empresaId, "chamados", c.id), { seguidores, participantes, atualizadoEm: serverTimestamp() });
+  }
+
+  async function adicionarApoio(c, dep, email) {
+    if (!dep) return;
+    const m = email ? (dep.membros || []).find((x) => x.email === email) : null;
+    const apoio = { depId: dep.id, depNome: dep.nome, email: email || "", nome: email ? ((m && m.nome) || email) : "" };
+    const apoios = [...(c.apoios || []), apoio];
+    const novos = email ? [email] : [...new Set([...quemRecebe(dep), ...quemVeTodos(dep)])];
+    const apoioEmails = [...new Set([...(c.apoioEmails || []), ...novos])];
+    const participantes = participantesDe(Object.assign({}, c, { apoioEmails }), depDe(c.departamentoId));
+    await registrarEvento(c, euNome() + " pediu apoio a " + dep.nome + (apoio.nome ? " (" + apoio.nome + ")" : "") + ".", { apoios, apoioEmails, participantes });
+    avisar("apoio", c.id);
+  }
+
+  async function trocarResponsavel(c, email, nome) {
+    const resp = { email, nome };
+    await registrarEvento(c, euNome() + " passou o chamado para " + nome + ".", {
+      responsavel: resp,
+      participantes: participantesDe(Object.assign({}, c, { responsavel: resp }), depDe(c.departamentoId))
     });
     avisar("transferido", c.id);
+  }
+
+  async function mudarAssunto(c, dep, valor) {
+    const [catId, assId] = valor.split("|");
+    const cat = (dep.categorias || []).find((x) => x.id === catId);
+    const ass = cat && (cat.assuntos || []).find((a) => a.id === assId);
+    if (!ass) return;
+    const extra = { categoria: cat.nome, assunto: ass.nome, prioridade: ass.prioridade };
+    if (ass.prioridade !== "planejada") {
+      const h = Number(ass.prazoHoras) || (PRIORIDADES[ass.prioridade] || {}).prazo || 24;
+      extra.prazoEm = Timestamp.fromDate(somarHorasUteis(tsData(c.criadoEm) || new Date(), h, st.horario, st.geral.feriados));
+    }
+    await registrarEvento(c, euNome() + " mudou o assunto de " + (c.assunto || "—") + " para " + ass.nome + ".", extra);
+  }
+
+  async function alterarPrazo(c, data, motivo) {
+    if (isNaN(data.getTime())) throw new Error("Data inválida.");
+    await registrarEvento(c, euNome() + " alterou o prazo para " + dataCurta(data) + ". Motivo: " + motivo, { prazoEm: Timestamp.fromDate(data) });
   }
 
   function botaoAnexo(chamadoId, a) {
@@ -1017,7 +1412,7 @@ export function criarChamados(ctx) {
   function ligarEventos() {
     document.querySelectorAll("[data-visao]").forEach((b) => b.addEventListener("click", () => { st.visao = b.getAttribute("data-visao"); render(); }));
     document.querySelectorAll("[data-modo]").forEach((b) => b.addEventListener("click", () => { st.modo = b.getAttribute("data-modo"); render(); }));
-    ["chSituacao", "chDepartamento"].forEach((id) => $(id).addEventListener("change", render));
+    ["chSituacao", "chDepartamento", "chEtiqueta"].forEach((id) => $(id).addEventListener("change", render));
     $("chBusca").addEventListener("input", render);
     $("chEmpresa").addEventListener("change", async () => {
       st.empresaId = $("chEmpresa").value;
@@ -1045,7 +1440,7 @@ export function criarChamados(ctx) {
   /* ============================================================
    * Configuração (Configurações > Chamados)
    * ============================================================ */
-  const cfgCh = { empresaId: "", deps: [], editando: null, usuarios: [] };
+  const cfgCh = { empresaId: "", deps: [], editando: null, usuarios: [], geral: {} };
   let cfgEventos = false;
   const novoId = () => Math.random().toString(36).slice(2, 10);
 
@@ -1062,7 +1457,9 @@ export function criarChamados(ctx) {
         getDoc(doc(db, "empresas", empresaId, "chamadosConfig", "geral")).catch(() => null)
       ]);
       cfgCh.deps = deps.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
-      const hr = geral && geral.exists() && geral.data().horario ? geral.data().horario : HORARIO_PADRAO;
+      cfgCh.geral = geral && geral.exists() ? geral.data() : {};
+      const hr = cfgCh.geral.horario || HORARIO_PADRAO;
+      renderGerais();
       const dias = $("hrDias"); dias.textContent = "";
       DIAS.forEach((n, i) => dias.appendChild(el("label", {}, [el("input", { type: "checkbox", value: String(i), checked: hr.dias.includes(i) }), n])));
       $("hrInicio").value = hr.inicio; $("hrFim").value = hr.fim;
@@ -1078,8 +1475,8 @@ export function criarChamados(ctx) {
       const b = el("button", { type: "button", class: "lnk-btn", text: "Editar" });
       b.addEventListener("click", () => abrirDep(d));
       tb.appendChild(el("tr", { class: d.ativo === false ? "off" : "" }, [
-        el("td", {}, [el("b", { text: d.nome })]),
-        el("td", { text: ABERTO[d.abertoPor || "todos"] }),
+        el("td", {}, [el("b", { text: d.nome }), el("span", { class: "muted small", style: "display:block", text: TIPOS_DEP[d.tipo || "atendimento"] + " · " + MODOS_DEP[d.modo || "fila"] })]),
+        el("td", { text: d.tipo === "apoio" ? "Só por apoio" : ABERTO[d.abertoPor || "todos"] }),
         el("td", { class: "small", text: nomes.length ? nomes.join(", ") : "—" }),
         el("td", { text: String(nAss) }),
         el("td", {}, [el("span", { class: "badge " + (d.ativo === false ? "b-fora" : "b-ok"), text: d.ativo === false ? "Inativo" : "Ativo" })]),
@@ -1097,7 +1494,49 @@ export function criarChamados(ctx) {
     pr.addEventListener("change", ajusta);
     const nome = el("input", { type: "text", maxlength: "80", placeholder: "Assunto", value: a.nome || "", "aria-label": "Nome do assunto" });
     const rm = el("button", { type: "button", class: "lnk-btn danger", text: "Remover" });
-    const row = el("div", { class: "dp-ass", "data-id": a.id || novoId() }, [nome, pr, hz, rm]);
+    const nCampos = (a.campos || []).length, nResp = (a.responsaveis || []).length;
+    const mais = el("button", { type: "button", class: "lnk-btn dp-mais", text: "Formulário e responsáveis" + (nCampos || nResp ? " (" + nCampos + " campos, " + nResp + " resp.)" : "") });
+    const extra = el("div", { class: "dp-ass-extra", hidden: true });
+    const desc = el("input", { type: "text", maxlength: "200", placeholder: "Descrição (aparece para quem abre)", value: a.descricao || "", "aria-label": "Descrição do assunto", class: "dp-desc" });
+    const resp = el("div", { class: "dp-resp chk-grid", "data-marcados": (a.responsaveis || []).join(",") });
+    const campos = el("div", { class: "dp-campos" });
+    (a.campos || []).forEach((f) => campos.appendChild(linhaCampo(f)));
+    const addCampo = el("button", { type: "button", class: "lnk-btn", text: "+ Campo" });
+    addCampo.addEventListener("click", () => campos.appendChild(linhaCampo({})));
+    extra.append(desc,
+      el("p", { class: "muted small", text: "Responsáveis designados (usados quando o departamento é \"Responsável designado\"; com mais de um, os chamados revezam entre eles):" }), resp,
+      el("p", { class: "muted small", text: "Formulário: campos que quem abre o chamado preenche. \"No título\" monta o título com a resposta." }), campos, addCampo);
+    const row = el("div", { class: "dp-ass", "data-id": a.id || novoId() }, [nome, pr, hz, rm, mais, extra]);
+    mais.addEventListener("click", () => { preencherResp(resp); extra.hidden = !extra.hidden; });
+    rm.addEventListener("click", () => row.remove());
+    ajusta();
+    return row;
+  }
+  /** Lista de responsáveis possíveis = integrantes marcados agora no diálogo. */
+  function preencherResp(box) {
+    const marcados = (box.dataset.marcados || "").split(",").filter(Boolean);
+    const atuais = [...box.querySelectorAll("input")].filter((i) => i.checked).map((i) => i.value);
+    const sel = new Set(box.childNodes.length ? atuais : marcados);
+    box.textContent = "";
+    const integ = lerMembros().map((m) => m.email);
+    integ.forEach((e) => {
+      const u = cfgCh.usuarios.find((x) => x.email === e);
+      box.appendChild(el("label", { class: "f-check" }, [el("input", { type: "checkbox", value: e, checked: sel.has(e) }), " " + ((u && u.nome) || e)]));
+    });
+    if (!integ.length) box.appendChild(el("p", { class: "muted small", text: "Marque os integrantes do departamento primeiro." }));
+  }
+  function linhaCampo(f) {
+    const nome = el("input", { type: "text", maxlength: "80", placeholder: "Nome do campo", value: f.nome || "", "aria-label": "Nome do campo" });
+    const tipo = el("select", { "aria-label": "Tipo do campo" }, Object.entries(TIPOS_CAMPO).map(([k, v]) => el("option", { value: k, text: v })));
+    tipo.value = f.tipo || "texto";
+    const ops = el("input", { type: "text", maxlength: "500", placeholder: "Opções separadas por ;", value: (f.opcoes || []).join("; "), "aria-label": "Opções" });
+    const obr = el("input", { type: "checkbox", checked: !!f.obrigatorio });
+    const tit = el("input", { type: "checkbox", checked: !!f.noTitulo });
+    const rm = el("button", { type: "button", class: "lnk-btn danger", text: "Remover" });
+    const ajusta = () => { ops.hidden = !["lista", "opcao"].includes(tipo.value); };
+    tipo.addEventListener("change", ajusta);
+    const row = el("div", { class: "dp-campo", "data-id": f.id || novoId() }, [nome, tipo, ops,
+      el("label", { class: "f-check small" }, [obr, " Obrigatório"]), el("label", { class: "f-check small" }, [tit, " No título"]), rm]);
     rm.addEventListener("click", () => row.remove());
     ajusta();
     return row;
@@ -1139,11 +1578,24 @@ export function criarChamados(ctx) {
     $("dpNome").value = d ? d.nome : "";
     $("dpAberto").value = d ? d.abertoPor || "todos" : "todos";
     $("dpAtivo").checked = d ? d.ativo !== false : true;
-    const box = $("dpIntegrantes"); box.textContent = "";
+    $("dpTipo").value = d ? d.tipo || "atendimento" : "atendimento";
+    $("dpModo").value = d ? d.modo || "fila" : "fila";
+    const tb = $("dpMembros"); tb.textContent = "";
     cfgCh.usuarios.forEach((u) => {
-      box.appendChild(el("label", { class: "f-check" }, [el("input", { type: "checkbox", value: u.email, checked: !!d && (d.integrantes || []).includes(u.email) }), " " + (u.nome || u.email)]));
+      const f = d ? flagsDe(d, u.email) : null;
+      const cb = (k, v, rot) => el("input", { type: "checkbox", "data-k": k, checked: v, "aria-label": rot + " · " + (u.nome || u.email) });
+      const inte = cb("integrante", !!f, "Integrante");
+      const linha = el("tr", { "data-email": u.email, "data-nome": u.nome || u.email }, [
+        el("td", {}, [el("label", { class: "f-check" }, [inte, " " + (u.nome || u.email)])]),
+        el("td", {}, [cb("recebe", f ? !!f.recebe : true, "Recebe chamados")]),
+        el("td", {}, [cb("veTodos", f ? !!f.veTodos : false, "Vê todos os chamados")]),
+        el("td", {}, [cb("interage", f ? !!f.interage : false, "Interage em todos")])
+      ]);
+      const sinc = () => linha.querySelectorAll('input:not([data-k="integrante"])').forEach((i) => { i.disabled = !inte.checked; });
+      inte.addEventListener("change", sinc); sinc();
+      tb.appendChild(linha);
     });
-    if (!cfgCh.usuarios.length) box.appendChild(el("p", { class: "muted small f-span", text: "Crie os acessos da empresa primeiro (aba Acessos)." }));
+    if (!cfgCh.usuarios.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "4", class: "muted small", text: "Crie os acessos da empresa primeiro (aba Acessos)." })]));
     const cats = $("dpCategorias"); cats.textContent = "";
     (d && d.categorias && d.categorias.length ? d.categorias : [{}]).forEach((c) => cats.appendChild(blocoCategoria(c)));
     const mods = $("dpModelos"); mods.textContent = "";
@@ -1152,17 +1604,32 @@ export function criarChamados(ctx) {
     $("dlgDep").showModal();
   }
 
+  function lerMembros() {
+    return [...$("dpMembros").querySelectorAll("tr[data-email]")].filter((tr) => tr.querySelector('[data-k="integrante"]').checked).map((tr) => ({
+      email: tr.dataset.email, nome: tr.dataset.nome,
+      recebe: tr.querySelector('[data-k="recebe"]').checked,
+      veTodos: tr.querySelector('[data-k="veTodos"]').checked,
+      interage: tr.querySelector('[data-k="interage"]').checked
+    }));
+  }
   function lerCategorias() {
     const out = [];
     document.querySelectorAll("#dpCategorias .dp-cat").forEach((b) => {
       const nome = b.querySelector(".dp-cat-head input").value.trim();
       const assuntos = [];
       b.querySelectorAll(".dp-ass").forEach((r) => {
-        const [n, p, h] = r.querySelectorAll("input,select");
+        const [n, p, h] = r.querySelectorAll(":scope > input, :scope > select");
         const an = n.value.trim();
         if (!an) return;
         const prazoHoras = p.value === "planejada" ? null : (Number(h.value) || PRIORIDADES[p.value].prazo);
-        assuntos.push({ id: r.getAttribute("data-id"), nome: an, prioridade: p.value, prazoHoras });
+        const respBox = r.querySelector(".dp-resp");
+        const responsaveis = respBox.childNodes.length ? [...respBox.querySelectorAll("input:checked")].map((i) => i.value) : (respBox.dataset.marcados || "").split(",").filter(Boolean);
+        const campos = [...r.querySelectorAll(".dp-campo")].map((cr) => {
+          const [cn, ct, co, cobr, ctit] = cr.querySelectorAll("input,select");
+          return { id: cr.dataset.id, nome: cn.value.trim(), tipo: ct.value, obrigatorio: cobr.checked, noTitulo: ctit.checked,
+            opcoes: ["lista", "opcao"].includes(ct.value) ? co.value.split(";").map((x) => x.trim()).filter(Boolean) : [] };
+        }).filter((f) => f.nome);
+        assuntos.push({ id: r.getAttribute("data-id"), nome: an, descricao: r.querySelector(".dp-desc").value.trim(), prioridade: p.value, prazoHoras, responsaveis, campos });
       });
       if (nome && assuntos.length) out.push({ id: b.getAttribute("data-id"), nome, assuntos });
     });
@@ -1174,12 +1641,17 @@ export function criarChamados(ctx) {
     const msg = $("dlgDepMsg");
     const nome = $("dpNome").value.trim();
     const categorias = lerCategorias();
-    const integrantes = [...$("dpIntegrantes").querySelectorAll("input:checked")].map((i) => i.value);
+    const membros = lerMembros();
+    const integrantes = membros.map((m) => m.email);
+    const tipo = $("dpTipo").value, modo = $("dpModo").value;
     if (!nome) return setMsg(msg, "Informe o nome do departamento.", true);
-    if (!categorias.length) return setMsg(msg, "Cadastre pelo menos uma categoria com um assunto.", true);
+    if (!categorias.length && tipo !== "apoio") return setMsg(msg, "Cadastre pelo menos uma categoria com um assunto.", true);
     if (!integrantes.length) return setMsg(msg, "Marque pelo menos um integrante para atender.", true);
+    if (!membros.some((m) => m.recebe)) return setMsg(msg, "Pelo menos um integrante precisa receber chamados.", true);
+    if (modo === "designado" && categorias.some((c) => c.assuntos.some((a) => !a.responsaveis.length)))
+      setMsg($("depMsg"), "Atenção: assuntos sem responsável designado caem na fila do departamento.");
     const modelos = lerModelos();
-    const dados = { nome, abertoPor: $("dpAberto").value, ativo: $("dpAtivo").checked, integrantes, categorias, modelos, atualizadoEm: serverTimestamp() };
+    const dados = { nome, tipo, modo, abertoPor: $("dpAberto").value, ativo: $("dpAtivo").checked, integrantes, membros, categorias, modelos, atualizadoEm: serverTimestamp() };
     $("btnSalvarDep").disabled = true;
     setMsg(msg, "Salvando...");
     try {
@@ -1188,7 +1660,7 @@ export function criarChamados(ctx) {
       if (cfgCh.editando) {
         id = cfgCh.editando.id;
         await setDoc(doc(col, id), dados, { merge: true });
-        await atualizarParticipantes(id, integrantes);
+        await atualizarParticipantes(id, Object.assign({ id }, dados));
       } else {
         dados.criadoEm = serverTimestamp();
         id = (await addDoc(col, dados)).id;
@@ -1205,18 +1677,58 @@ export function criarChamados(ctx) {
   }
 
   /** Quando os integrantes mudam, os chamados em aberto do departamento passam a ser vistos pela nova equipe. */
-  async function atualizarParticipantes(depId, integrantes) {
+  async function atualizarParticipantes(depId, dep) {
     const snap = await getDocs(query(collection(db, "empresas", cfgCh.empresaId, "chamados"), where("departamentoId", "==", depId)));
     const batch = writeBatch(db);
     let n = 0;
     snap.docs.forEach((d) => {
       const c = d.data();
       if (!ABERTOS.includes(c.status) && c.status !== "resolvido") return;
-      const nova = [...new Set([c.solicitante && c.solicitante.email, c.responsavel && c.responsavel.email, ...integrantes].filter(Boolean))];
-      batch.update(d.ref, { participantes: nova });
+      batch.update(d.ref, { participantes: participantesDe(c, dep) });
       n++;
     });
     if (n) await batch.commit();
+  }
+
+  /* ---------- etiquetas, feriados e regras gerais (Etapa P1) ---------- */
+  function linhaEtiqueta(t) {
+    const nome = el("input", { type: "text", maxlength: "40", placeholder: "Ex.: Crítica / Emergencial", value: t.nome || "", "aria-label": "Nome da etiqueta" });
+    const cor = el("select", { "aria-label": "Cor da etiqueta" }, CORES_ETQ.map((c) => el("option", { value: c, text: "●", style: "color:" + c })));
+    cor.value = t.cor || CORES_ETQ[0];
+    const amostra = el("span", { class: "etq", style: "--etq:" + cor.value, text: t.nome || "Etiqueta" });
+    const atual = () => { amostra.style.setProperty("--etq", cor.value); amostra.textContent = nome.value || "Etiqueta"; };
+    cor.addEventListener("change", atual); nome.addEventListener("input", atual);
+    const rm = el("button", { type: "button", class: "lnk-btn danger", text: "Remover" });
+    const row = el("div", { class: "dp-etq", "data-id": t.id || novoId() }, [nome, cor, amostra, rm]);
+    rm.addEventListener("click", () => row.remove());
+    return row;
+  }
+  function renderGerais() {
+    const g = cfgCh.geral || {};
+    const box = $("cgEtiquetas"); box.textContent = "";
+    (g.etiquetas || []).forEach((t) => box.appendChild(linhaEtiqueta(t)));
+    $("cgFeriados").value = (g.feriados || []).map((d) => d.split("-").reverse().join("/")).join("\n");
+    $("cgReabre").checked = g.solicitanteReabre !== false;
+    $("cgVeEtq").checked = g.unidadeVeEtiquetas !== false;
+  }
+  async function salvarGerais(e) {
+    e.preventDefault();
+    const etiquetas = [...$("cgEtiquetas").querySelectorAll(".dp-etq")].map((r) => ({ id: r.dataset.id, nome: r.querySelector("input").value.trim(), cor: r.querySelector("select").value })).filter((t) => t.nome);
+    const feriados = [];
+    for (const l of $("cgFeriados").value.split(/\n|,/).map((x) => x.trim()).filter(Boolean)) {
+      const m = l.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!m) return setMsg($("cgMsg"), "Data inválida: " + l + ". Use dd/mm/aaaa, uma por linha.", true);
+      feriados.push(m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0"));
+    }
+    try {
+      const dados = { etiquetas, feriados: feriados.sort(), solicitanteReabre: $("cgReabre").checked, unidadeVeEtiquetas: $("cgVeEtq").checked, atualizadoEm: serverTimestamp() };
+      await setDoc(doc(db, "empresas", cfgCh.empresaId, "chamadosConfig", "geral"), dados, { merge: true });
+      cfgCh.geral = Object.assign({}, cfgCh.geral, dados);
+      setMsg($("cgMsg"), "Salvo.");
+      if (st.iniciado && st.empresaId === cfgCh.empresaId) await carregarConfig(st.empresaId);
+    } catch (err) {
+      setMsg($("cgMsg"), "Não foi possível salvar: " + (err.code || err.message), true);
+    }
   }
 
   async function salvarHorario(e) {
@@ -1243,6 +1755,8 @@ export function criarChamados(ctx) {
     $("btnAddModelo").addEventListener("click", () => $("dpModelos").appendChild(blocoModelo({})));
     $("formDep").addEventListener("submit", salvarDep);
     $("formHorario").addEventListener("submit", salvarHorario);
+    $("formGerais").addEventListener("submit", salvarGerais);
+    $("btnAddEtq").addEventListener("click", () => $("cgEtiquetas").appendChild(linhaEtiqueta({})));
   }
 
   return { entrar, sair, abrirNovo, renderConfig };

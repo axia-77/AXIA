@@ -466,7 +466,7 @@ function notificarAcao_(b) {
   var chamadoId = String(b.chamadoId || '').replace(/[^a-z0-9_-]/gi, '');
   var evento = String(b.evento || '');
   if (evento === 'comunicado') return avisarComunicado_(u, b);
-  if (['novo', 'transferido', 'status', 'mensagem'].indexOf(evento) === -1) return { ok: false, erro: 'Evento inválido.' };
+  if (['novo', 'transferido', 'status', 'mensagem', 'apoio'].indexOf(evento) === -1) return { ok: false, erro: 'Evento inválido.' };
   if (!empresaId || !chamadoId) return { ok: false, erro: 'Chamado inválido.' };
   var caminho = 'empresas/' + empresaId + '/chamados/' + chamadoId;
   var c = fsGet_(caminho);
@@ -484,7 +484,9 @@ function notificarAcao_(b) {
   var solic = (c.solicitante && c.solicitante.email) || '';
   var resp = (c.responsavel && c.responsavel.email) || '';
   var para;
-  if (evento === 'novo' || evento === 'transferido') para = integrantesDep_(empresaId, c.departamentoId);
+  // Etapa P1: chamado com responsável (designado ou trocado) avisa só a pessoa; sem responsável, quem recebe na fila.
+  if (evento === 'novo' || evento === 'transferido') para = resp ? [resp] : integrantesDep_(empresaId, c.departamentoId);
+  else if (evento === 'apoio') para = c.apoioEmails || [];
   else if (u.email === solic) para = resp ? [resp] : integrantesDep_(empresaId, c.departamentoId);
   else para = [solic];
   para = unicos_(para).filter(function (e) { return e && e !== u.email; });
@@ -504,12 +506,14 @@ function notificarAcao_(b) {
   var titulos = {
     novo: 'Novo chamado de ' + ((c.solicitante && c.solicitante.nome) || solic),
     transferido: 'Chamado transferido para ' + (c.departamentoNome || 'o seu departamento'),
+    apoio: 'Pedido de apoio no chamado de ' + (c.departamentoNome || 'outro departamento'),
     status: CH_STATUS[c.status] || 'Chamado atualizado',
     mensagem: 'Nova mensagem de ' + u.nome
   };
   var linha = {
     novo: 'Um chamado novo chegou na fila de ' + (c.departamentoNome || 'seu departamento') + '.',
-    transferido: 'Este chamado foi transferido e agora está na fila de ' + (c.departamentoNome || 'seu departamento') + '.',
+    transferido: resp ? 'Este chamado foi passado para você (' + (c.departamentoNome || '') + ').' : 'Este chamado foi transferido e agora está na fila de ' + (c.departamentoNome || 'seu departamento') + '.',
+    apoio: u.nome + ' pediu o apoio do seu departamento neste chamado.',
     status: ultima ? ultima.texto : 'A situação do chamado mudou.',
     mensagem: u.nome + ' escreveu no chamado.'
   };
@@ -695,10 +699,17 @@ function autorizarAlertas() {
   Logger.log('Alertas autorizados. Teste do Firebase Cloud Messaging: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
 }
 
+/** Quem recebe chamados no departamento (Etapa P1: opção "recebe chamados"; departamento antigo = todos os integrantes). */
 function integrantesDep_(empresaId, depId) {
   if (!depId) return [];
   var d = fsGet_('empresas/' + empresaId + '/departamentos/' + String(depId).replace(/[^a-z0-9_-]/gi, ''));
-  return (d && d.integrantes) || [];
+  if (!d) return [];
+  var integ = d.integrantes || [];
+  if (!Array.isArray(d.membros) || !d.membros.length) return integ;
+  return integ.filter(function (e) {
+    var m = d.membros.filter(function (x) { return x.email === e; })[0];
+    return !m || m.recebe !== false;
+  });
 }
 
 function ultimaMensagem_(caminhoChamado) {

@@ -208,7 +208,9 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                'status', 'responsavel', 'departamentoId', 'departamentoNome', 'categoria', 'assunto',
                'prioridade', 'prazoEm', 'participantes', 'atualizadoEm', 'ultimaMensagemEm', 'ultimaMensagemPor',
-               'resolvidoEm', 'concluidoEm', 'qtdMensagens', 'qtdAnexos'
+               'resolvidoEm', 'concluidoEm', 'qtdMensagens', 'qtdAnexos',
+               // Etapa P1: apoio de outro departamento, quem acompanha, etiquetas e tempo em cada situação.
+               'apoios', 'apoioEmails', 'seguidores', 'etiquetas', 'tempoStatus', 'statusDesde'
              ])
           // Avaliação (Etapa 3): só o solicitante, só com o chamado concluído, uma vez, nota de 1 a 5.
           || (naEmpresaCom(empresaId, 'chamados')

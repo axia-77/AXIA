@@ -701,3 +701,40 @@ body.side-compacta .p-side-logo > svg{height:34px!important}
 .mod-menu input{margin:0}
 .tag.tag-muted{background:transparent;color:var(--mu);border-style:dashed}
 #dlgContrato .p-dialog-body,#dlgPerfil form,#dlgContrato form{max-height:82vh;overflow:auto}
+
+/* ===== Etapa P1: chamados departamentalizados ===== */
+.etq{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;color:var(--etq);background:color-mix(in srgb,var(--etq) 14%,transparent);border:1px solid color-mix(in srgb,var(--etq) 40%,transparent);white-space:nowrap}
+.etq-btn{cursor:pointer;opacity:.55}
+.etq-btn.on{opacity:1;box-shadow:inset 0 0 0 1px var(--etq)}
+.ch-etqs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.ch-campos{border-top:1px dashed var(--bd);padding-top:8px}
+.ch-mais{position:relative}
+.ch-mais>summary{list-style:none;cursor:pointer}
+.ch-mais>summary::-webkit-details-marker{display:none}
+.ch-mais-corpo{display:flex;flex-direction:column;gap:10px;margin-top:8px;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--alt);min-width:min(520px,80vw)}
+.ch-mais-b{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ch-mais-b b{flex:0 0 100%}
+.ch-mais-b select,.ch-mais-b input{flex:1 1 160px;min-width:0}
+.ch-hist{margin:4px 0}
+.ch-hist summary{cursor:pointer;color:var(--mu)}
+.ch-hist .tot td{font-weight:700}
+.ch-tabela td{white-space:nowrap;font-size:13px}
+.ch-tabela td:nth-child(2){white-space:normal;min-width:220px}
+.ch-tr{cursor:pointer}
+.ch-tr:hover td{background:var(--alt)}
+.atraso-txt{color:#e5484d;font-weight:600}
+.nc-campos{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--alt)}
+.nc-campos[hidden]{display:none}
+.nc-info{margin:0;font-size:13px;color:var(--hd)}
+.nc-opcoes{display:flex;flex-wrap:wrap;gap:6px 14px}
+.dp-mais{grid-column:1/-1;justify-self:start}
+.dp-ass-extra{grid-column:1/-1}
+.dp-ass-extra{flex:0 0 100%;display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-left:2px solid var(--bd);margin:4px 0 6px}
+.dp-ass-extra[hidden]{display:none}
+.dp-campo,.dp-etq{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dp-campo input[type=text]{flex:1 1 140px;min-width:0}
+.dp-etq input{flex:1 1 180px}
+.dp-membros td{text-align:center}
+.dp-membros td:first-child{text-align:left}
+.aval-rot{margin-left:8px}
+.ch-mais{border:0!important;padding:0!important;background:none!important;box-shadow:none!important}

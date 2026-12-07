@@ -28,7 +28,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261207a">
+<link rel="stylesheet" href="/assets/portal.css?v=20261207b">
 </head>
 <body class="portal">
 
@@ -194,9 +194,12 @@
     <section class="p-page" data-page="chamados" aria-label="Chamados" hidden>
       <div class="ch-bar">
         <div class="cfg-tabs ch-visoes" role="tablist" aria-label="Visões de chamados">
-          <button type="button" role="tab" class="cfg-tab on" data-visao="fila">Minha fila <span class="cnt" id="cntFila"></span></button>
+          <button type="button" role="tab" class="cfg-tab on" data-visao="recebidos">Recebidos <span class="cnt"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="fila">Fila <span class="cnt" id="cntFila"></span></button>
           <button type="button" role="tab" class="cfg-tab" data-visao="comigo">Comigo <span class="cnt" id="cntComigo"></span></button>
-          <button type="button" role="tab" class="cfg-tab" data-visao="meus">Abertos por mim <span class="cnt" id="cntMeus"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="meus">Enviados <span class="cnt" id="cntMeus"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="apoio" hidden>Apoio <span class="cnt"></span></button>
+          <button type="button" role="tab" class="cfg-tab" data-visao="acompanhando" hidden>Acompanhando <span class="cnt"></span></button>
           <button type="button" role="tab" class="cfg-tab" data-visao="todos" data-gestor>Todos <span class="cnt" id="cntTodos"></span></button>
           <button type="button" role="tab" class="cfg-tab" data-visao="relatorios" data-gestor>Relatórios</button>
         </div>
@@ -212,6 +215,7 @@
           <option value="todos">Todos</option>
         </select>
         <select id="chDepartamento" aria-label="Departamento"><option value="">Todos os departamentos</option></select>
+        <select id="chEtiqueta" aria-label="Etiqueta" hidden><option value="">Todas as etiquetas</option></select>
         <select id="chPeriodo" aria-label="Período" hidden>
           <option value="7">Últimos 7 dias</option>
           <option value="30" selected>Últimos 30 dias</option>
@@ -224,11 +228,13 @@
         <div class="seg" role="group" aria-label="Modo de exibição" id="chModos">
           <button type="button" class="seg-b on" data-modo="lista">Lista</button>
           <button type="button" class="seg-b" data-modo="kanban">Quadro</button>
+          <button type="button" class="seg-b" data-modo="tabela">Tabela</button>
         </div>
       </div>
       <p class="msg" id="chMsg" role="status" aria-live="polite"></p>
       <section class="p-card ch-lista" id="chLista" aria-label="Lista de chamados"></section>
       <section class="ch-kanban" id="chKanban" aria-label="Quadro de chamados" hidden></section>
+      <section class="p-card ch-tab-box" id="chTabela" aria-label="Tabela de chamados" hidden></section>
       <section class="ch-rel" id="chRelatorio" aria-label="Relatórios de chamados" hidden></section>
       <p class="muted small" style="margin:0">Dúvida urgente? <a href="#" data-wa="Olá, preciso de ajuda (Área do cliente)." target="_blank" rel="noopener">Fale com a Axia pelo WhatsApp</a>, seg a sex, 9h às 17h.</p>
     </section>
@@ -358,6 +364,19 @@
             <button type="submit" class="pill-btn btn-ghost">Salvar horário</button>
           </form>
           <p class="msg" id="hrMsg" role="status" aria-live="polite"></p>
+        </section>
+        <section class="p-card">
+          <h2>Etiquetas, feriados e regras</h2>
+          <form id="formGerais" novalidate>
+            <p class="muted">Etiquetas marcam os chamados (por exemplo, a criticidade) e servem de filtro.</p>
+            <div id="cgEtiquetas" class="dp-cats"></div>
+            <button type="button" class="pill-btn btn-ghost" id="btnAddEtq">+ Etiqueta</button>
+            <label class="f-field" style="margin-top:14px"><span>Feriados (não contam no prazo). Uma data por linha, dd/mm/aaaa</span><textarea id="cgFeriados" rows="4" placeholder="25/12/2026"></textarea></label>
+            <label class="f-check"><input type="checkbox" id="cgReabre" checked> Quem abriu pode reabrir um chamado resolvido ou concluído</label>
+            <label class="f-check"><input type="checkbox" id="cgVeEtq" checked> Quem abriu vê as etiquetas do chamado</label>
+            <div class="row-btns"><button type="submit" class="pill-btn btn-primary">Salvar</button></div>
+            <p class="msg" id="cgMsg" role="status" aria-live="polite"></p>
+          </form>
         </section>
       </div>
 
@@ -736,7 +755,8 @@
       </div>
       <label class="f-field" id="ncDataBox" hidden><span>Data planejada</span><input type="date" id="ncData"></label>
       <p class="muted small f-span" id="ncInfo"></p>
-      <label class="f-field f-span"><span>Título</span><input type="text" id="ncTitulo" maxlength="120" required placeholder="Resumo do problema em uma linha"></label>
+      <div class="f-grid f-span nc-campos" id="ncCampos" hidden></div>
+      <label class="f-field f-span"><span>Título</span><input type="text" id="ncTitulo" maxlength="120" placeholder="Resumo do problema em uma linha"></label>
       <label class="f-field f-span"><span>Descrição</span><textarea id="ncDescricao" rows="5" maxlength="5000" placeholder="O que aconteceu, desde quando, o que já foi tentado"></textarea></label>
       <div class="f-field f-span">
         <span>Anexos (até 10 MB cada; fotos são reduzidas automaticamente)</span>
@@ -767,9 +787,14 @@
       <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
     </div>
     <dl class="ch-info" id="cdInfo"></dl>
+    <dl class="ch-info ch-campos" id="cdCampos" hidden></dl>
+    <div class="ch-etqs" id="cdEtiquetas" hidden></div>
     <div class="row-btns ch-acoes" id="cdAcoes"></div>
+    <details class="ch-hist" id="cdHistorico" hidden><summary class="small">Histórico de situação (tempo em cada uma)</summary>
+      <table class="u-table"><tbody id="cdHistoricoCorpo"></tbody></table></details>
     <div class="ch-aval" id="cdAvaliacao" hidden></div>
     <div class="ch-conversa" id="cdConversa" aria-live="polite"></div>
+    <p class="muted small" id="cdSoLeitura" hidden>Você vê este chamado, mas não interage nele. Para responder, assuma o chamado ou peça a opção "interage em todos" ao master.</p>
     <form id="formResposta" class="ch-resp" novalidate>
       <textarea id="crTexto" rows="3" maxlength="5000" placeholder="Escreva uma mensagem"></textarea>
       <div class="ch-resp-bar">
@@ -1267,11 +1292,18 @@
       <label class="f-field"><span>Quem pode abrir chamado</span>
         <select id="dpAberto"><option value="todos">Matriz e unidades</option><option value="unidades">Só as unidades</option><option value="matriz">Só a matriz</option></select>
       </label>
+      <label class="f-field"><span>Tipo</span>
+        <select id="dpTipo"><option value="atendimento">Atendimento (recebe chamados)</option><option value="apoio">Apoio (só ajuda outros departamentos)</option></select>
+      </label>
+      <label class="f-field"><span>Forma de atendimento</span>
+        <select id="dpModo"><option value="fila">Fila de solicitações (quem recebe assume)</option><option value="designado">Responsável designado (cai direto na pessoa do assunto)</option></select>
+      </label>
       <label class="f-check f-span"><input type="checkbox" id="dpAtivo" checked> Departamento ativo</label>
     </div>
     <fieldset class="f-sist">
-      <legend>Integrantes (atendem os chamados)</legend>
-      <div id="dpIntegrantes" class="chk-grid"></div>
+      <legend>Integrantes</legend>
+      <p class="muted small" style="margin:0 0 8px"><b>Recebe chamados:</b> vê a fila e pode assumir. <b>Vê todos:</b> enxerga todos os chamados do departamento, mesmo os de outra pessoa. <b>Interage em todos:</b> responde em qualquer chamado que enxerga.</p>
+      <div class="tbl-wrap"><table class="u-table dp-membros"><thead><tr><th>Pessoa</th><th>Recebe chamados</th><th>Vê todos</th><th>Interage em todos</th></tr></thead><tbody id="dpMembros"></tbody></table></div>
     </fieldset>
     <fieldset class="f-sist">
       <legend>Categorias e assuntos</legend>
@@ -1292,6 +1324,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261207a"></script>
+<script type="module" src="/portal/portal.js?v=20261207b"></script>
 </body>
 </html>
