@@ -214,3 +214,8 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - APIS no celular (qualquer acesso): só Chamados, Checklist, Tarefas e Conta (`NO_CELULAR`).
 - Logos do cliente (FILA, TUCUNARE, CARCARA, STRIX, LYNX) na branch `logos-sistemas` (assets/logos/), ainda não publicados; o LYNX do cliente substitui o SVG gerado.
 - Próximos: página pública do SEFAZ no menu do site (sem Certificado A1), painel de PROCESSOS, base de colaboradores com jornada, acessos de terceiros em "Meus sistemas", LYNX.
+
+## Página pública Status SEFAZ (validada em 07/12/2026)
+- `/status-sefaz/` gerada por `_gerador/build_site.py` (bloco "Status SEFAZ"); item "Status SEFAZ" no menu do topo (index.html → todas as páginas).
+- Embute `…/exec?status` do Monitor SEFAZ (página pública que já existia; liga/desliga em Configurações do Monitor, chave STATUS_PUBLICO). Sem Certificado A1 (versão paga).
+- Altura do iframe em `assets/site.css` (.sefaz-frame). Backup: branch `backup-sefaz-publico`.
