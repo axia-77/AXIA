@@ -383,7 +383,7 @@ faq_sefaz = [
     ('A SEFAZ do meu estado está fora. O que faço?', 'Confira se o seu emissor tem contingência configurada (SVC-AN ou SVC-RS) e acompanhe esta página. Se a emissão continuar travada com a SEFAZ operando, o problema pode estar no seu sistema ou no certificado: fale com a gente.'),
     ('Preciso de login para ver?', 'Não. Esta página é aberta. A versão completa, com alertas, histórico e controle dos certificados A1, é contratada por empresa.'),
 ]
-body = hero('MONITOR SEFAZ · AO VIVO', 'Status da SEFAZ agora: NF-e e CT-e por estado',
+body = hero('MONITOR SEFAZ · AO VIVO', 'Status da SEFAZ agora: NF&#8209;e e CT&#8209;e por estado',
             'Veja se a autorização de NF-e e CT-e está funcionando em cada UF, com atualização automática a cada minuto. Antes de culpar o sistema, confira a SEFAZ.',
             'Quero a versão completa', msg_sefaz, items, second=('Ver o case', '/cases/#monitor-sefaz')) + '''
 <section class="section" style="background:var(--alt);padding-top:40px">
