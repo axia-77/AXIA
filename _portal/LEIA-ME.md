@@ -158,3 +158,9 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Suporte Axia: cliente abre chamado para a Axia escolhendo o sistema (tipo, impacto, prints); a Axia vê todos os clientes, assume, responde e muda a situação; o cliente confirma a solução. Avisos por e-mail e celular.
 - Avisos da Axia: novidades e manutenções para todos os clientes ou escolhidos, com alerta no celular.
 - Formulário de contato (home, seção #contato): guarda em `leads`, manda e-mail para contato@ (responder vai para o visitante) e alerta os administradores. Aba "Contatos do site" em Suporte Axia (só Axia). Anti-spam: campo escondido, tempo mínimo e limite por hora.
+
+## Etapa P0 — módulos contratados e perfis com menus (validada em 07/12/2026)
+- Configurações → Empresas e catálogo → "Módulos contratados" (só Axia): grava `empresas/{id}.modulos`. Sem a lista, a empresa tem todos os módulos prontos.
+- Perfis de acesso: módulos por grupo e menus ocultos (`perfis/{id}.menusOcultos`, formato `modulo.menu`). Master e Axia veem todos os menus.
+- Gestão de TI separada em `inventario`, `ordens`, `termos`, `almoxarifado`, `servicos` e `senhas`. Lista antiga com só `inventario` libera os quatro novos (telas, regras e robô).
+- Publicado: regras (commit 3c0db95), robô v13, site.
