@@ -28,6 +28,7 @@ import { criarProjetos } from "./projetos.js?v=20261207f";
 import { criarPesquisas } from "./pesquisas.js?v=20261207g";
 import { criarAnalytics } from "./analytics.js?v=20261207g";
 import { criarColaboradores } from "./colaboradores.js?v=20261207a";
+import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
@@ -98,6 +99,7 @@ const MODULOS = [
       { id: "impressoras", nome: "Impressoras" }, { id: "coletores", nome: "Coletores" }, { id: "ar_condicionado", nome: "Ar-condicionado" }] },
   { id: "senhas", grupo: "ti", nome: "Ver senhas de serviços e ativos", pronto: true, semTela: true },
   { id: "lynx", grupo: "ti", nome: "LYNX (monitoramento)", pronto: false },
+  { id: "carcara", grupo: "ti", nome: "CARCARA (celulares e dispositivos móveis)", pronto: false },
   { id: "configuracoes", grupo: "admin", nome: "Configurações (só master)", pronto: true, gestor: true }
 ];
 const MOD_PRONTOS = MODULOS.filter((m) => m.pronto).map((m) => m.id);
@@ -575,6 +577,7 @@ function mostrarPagina() {
   document.title = TITULOS[p] + (MODO === "apis" ? " | APIS" : " | Axia");
   if (p === "configuracoes") carregarConfiguracoes();
   if (p === "processos") renderProcessos();
+  if (p === "sistemas" && MODO !== "apis") terceiros.entrar().catch((err) => setMsg($("acMsg"), "Não foi possível abrir os acessos de terceiros: " + (err.code || err.message), true));
   if (p === "checklist") checklist.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
   if (p === "suporte") suporte.entrar(parametrosHash()).catch((err) => setMsg($("spMsg"), "Não foi possível abrir o suporte: " + (err.code || err.message), true));
   if (p === "avisos") avisos.entrar().catch((err) => setMsg($("avMsg"), "Não foi possível abrir os avisos: " + (err.code || err.message), true));
@@ -641,6 +644,10 @@ const analytics = criarAnalytics({
   db, estado, el, $, setMsg, baixarCsv: (...a) => baixarCsv(...a), Timestamp,
   fs: { getDocs, collection, query, where }
 });
+const terceiros = criarTerceiros({
+  db, estado, el, $, setMsg,
+  fs: { doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, collection, onSnapshot, serverTimestamp }
+});
 const colaboradores = criarColaboradores({
   db, estado, el, $, setMsg, baixarCsv: (...a) => baixarCsv(...a),
   fs: { doc, getDocs, setDoc, collection, onSnapshot, serverTimestamp }
@@ -677,6 +684,7 @@ function limparSessao() {
   ordens.sair();
   termos.sair();
   colaboradores.sair();
+  terceiros.sair();
   almox.sair();
   projetos.sair();
   pesquisas.sair();
@@ -1612,6 +1620,27 @@ async function preencherUnidadesEPerfis(empresaId, unidadesMarcadas, perfilId, p
   selP.disabled = gestorPapel;
 }
 
+/** Acessos de terceiros liberados para a pessoa (mesma regra dos sistemas: master e Axia veem todos). */
+async function preencherAcessosTerc(empresaId, marcados, papel) {
+  const box = $("uAcessosTerc");
+  box.textContent = "";
+  const lista = await terceiros.listaDaEmpresa(empresaId);
+  $("boxAcessosTerc").hidden = !lista.length;
+  if (papel === "admin" || papel === "master") {
+    box.appendChild(el("p", { class: "muted small f-span", text: "Master e Axia veem todos os acessos de terceiros da empresa." }));
+    return;
+  }
+  const porDiv = {};
+  lista.forEach((a) => { (porDiv[a.divisao || "TI"] = porDiv[a.divisao || "TI"] || []).push(a); });
+  ordemDivisoes(Object.keys(porDiv)).forEach((dv) => {
+    box.appendChild(el("p", { class: "muted small f-span ac-div-titulo", text: dv }));
+    porDiv[dv].sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR")).forEach((a) => {
+      const cb = el("input", { type: "checkbox", value: a.id, checked: (marcados || []).includes(a.id) });
+      box.appendChild(el("label", { class: "f-check" }, [cb, " " + a.nome]));
+    });
+  });
+}
+
 /** Liberação individual de módulos. Vazio = segue o papel / perfil de acesso. O master só libera o que ele tem. */
 function preencherModulos(marcados, papel) {
   const box = $("uModulos");
@@ -1630,11 +1659,13 @@ function lerMarcados(box) { return [...box.querySelectorAll("input[value]:checke
 
 $("uPapel").addEventListener("change", () => {
   preencherSistemas(lerMarcados($("uSistemas")), $("uPapel").value);
+  preencherAcessosTerc($("uEmpresa").value || (estado.empresa && estado.empresa.id), lerMarcados($("uAcessosTerc")), $("uPapel").value);
   preencherModulos($("uModulosInd").checked ? lerMarcados($("uModulos")) : [], $("uPapel").value);
   preencherUnidadesEPerfis($("uEmpresa").value, lerMarcados($("uUnidades")), $("uPerfil").value, $("uPapel").value);
 });
 $("uEmpresa").addEventListener("change", () => {
   preencherUnidadesEPerfis($("uEmpresa").value, [], "", $("uPapel").value);
+  preencherAcessosTerc($("uEmpresa").value, [], $("uPapel").value);
   preencherModulos($("uModulosInd").checked ? lerMarcados($("uModulos")) : [], $("uPapel").value);
 });
 $("btnGerar").addEventListener("click", () => { $("uSenha").value = gerarSenha(); });
@@ -1658,6 +1689,7 @@ function abrirUsuario(u) {
   preencherSistemas(u ? u.sistemas : [], $("uPapel").value);
   preencherModulos(u ? u.modulos : (estado.admin ? [] : [...estado.modulos].filter((m) => m !== "configuracoes")), $("uPapel").value);
   preencherUnidadesEPerfis(empresaPadrao, u ? u.unidades : [], u ? u.perfilId : "", $("uPapel").value);
+  preencherAcessosTerc(empresaPadrao, u ? u.terceiros : [], $("uPapel").value);
   setMsg($("dlgUsuarioMsg"), "");
   $("dlgUsuario").showModal();
 }
@@ -1673,6 +1705,7 @@ $("formUsuario").addEventListener("submit", async (e) => {
   const senha = $("uSenha").value.trim();
   const sistemas = papel === "admin" ? [] : lerMarcados($("uSistemas"));
   const unidades = lerMarcados($("uUnidades"));
+  const terceirosLib = papel === "usuario" ? lerMarcados($("uAcessosTerc")) : [];
   const perfilId = papel === "usuario" ? $("uPerfil").value : "";
   const modulos = papel !== "admin" && $("uModulosInd").checked ? lerMarcados($("uModulos")) : [];
   const msg = $("dlgUsuarioMsg");
@@ -1700,7 +1733,7 @@ $("formUsuario").addEventListener("submit", async (e) => {
     } else if ((editando.ativo !== false) !== ativo) {
       await chamarRobo({ op: "ativo", email, ativo });
     }
-    const dados = { nome, empresaId, papel, sistemas, unidades, perfilId, modulos, ativo, trocarSenha: $("uTrocar").checked, atualizadoEm: serverTimestamp() };
+    const dados = { nome, empresaId, papel, sistemas, unidades, terceiros: terceirosLib, perfilId, modulos, ativo, trocarSenha: $("uTrocar").checked, atualizadoEm: serverTimestamp() };
     if (!editando) dados.criadoEm = serverTimestamp();
     await setDoc(doc(db, "usuarios", email), dados, { merge: true });
     $("dlgUsuario").close();

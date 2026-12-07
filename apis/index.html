@@ -28,7 +28,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261207j">
+<link rel="stylesheet" href="/assets/portal.css?v=20261207k">
 </head>
 <body class="portal">
 
@@ -196,6 +196,18 @@
     <section class="p-page" data-page="sistemas" aria-label="Meus sistemas" hidden>
       <div class="apps" id="apps"></div>
       <p class="muted small" id="appsEmpty" hidden>Nenhum sistema liberado para você ainda.</p>
+      <section class="ac-secao" id="acSecao" hidden aria-labelledby="acTituloSecao">
+        <div class="ac-cab">
+          <div><h2 id="acTituloSecao">Acessos de terceiros</h2><p class="muted small">Sistemas e contatos de suporte dos fornecedores, num lugar só. O login é feito no site de cada um.</p></div>
+          <div class="row-btns">
+            <select id="acEmpresa" aria-label="Empresa" hidden></select>
+            <button type="button" class="pill-btn btn-ghost" id="btnSugestoesTerc" hidden>Carregar lista de TI da Valpemec</button>
+            <button type="button" class="pill-btn btn-primary sq-btn" id="btnNovoAcessoTerc" hidden>+ Novo acesso</button>
+          </div>
+        </div>
+        <p class="msg" id="acMsg" role="status" aria-live="polite"></p>
+        <div id="acGrade"></div>
+      </section>
     </section>
 
     <!-- ===== Chamados ===== -->
@@ -754,6 +766,10 @@
       <legend>Sistemas liberados</legend>
       <div id="uSistemas" class="chk-grid"></div>
     </fieldset>
+    <fieldset class="f-sist" id="boxAcessosTerc" hidden>
+      <legend>Acessos de terceiros liberados</legend>
+      <div id="uAcessosTerc" class="chk-grid"></div>
+    </fieldset>
     <p class="msg" id="dlgUsuarioMsg" role="status" aria-live="polite"></p>
     <div class="row-btns dlg-btns">
       <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
@@ -1271,6 +1287,29 @@
   </div>
 </dialog>
 
+<!-- ===== Diálogo: acesso de terceiro (Meus sistemas) ===== -->
+<dialog class="p-dialog" id="dlgAcessoTerc" aria-labelledby="acTitulo">
+  <form id="formAcessoTerc" method="dialog" novalidate>
+    <h2 id="acTitulo">Novo acesso de terceiro</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Nome *</span><input type="text" id="ac_nome" maxlength="80" required placeholder="Ex.: Hik-Connect"></label>
+      <label class="f-field"><span>Divisão</span><input type="text" id="ac_divisao" maxlength="40" list="acDivisoes" placeholder="TI"></label>
+      <datalist id="acDivisoes"></datalist>
+      <label class="f-field f-span"><span>Endereço (link)</span><input type="url" id="ac_url" maxlength="500" placeholder="https://"></label>
+      <label class="f-field f-span"><span>Para que serve</span><input type="text" id="ac_descricao" maxlength="140"></label>
+      <label class="f-field"><span>WhatsApp do suporte</span><input type="tel" id="ac_whatsapp" maxlength="30"></label>
+      <label class="f-field"><span>E-mail do suporte</span><input type="email" id="ac_email" maxlength="120"></label>
+    </div>
+    <p class="muted small">Não guarde senhas aqui. Para liberar a alguém, edite o usuário em Configurações &gt; Acessos.</p>
+    <p class="msg" id="acFormMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" id="btnExcluirAcessoTerc" hidden>Excluir</button>
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ===== Diálogo: colaborador com jornada (Colaboradores) ===== -->
 <dialog class="p-dialog p-dialog-lg" id="dlgColabJornada" aria-labelledby="cbTitulo">
   <form id="formColabJornada" method="dialog" novalidate>
@@ -1597,6 +1636,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261207j"></script>
+<script type="module" src="/portal/portal.js?v=20261207k"></script>
 </body>
 </html>

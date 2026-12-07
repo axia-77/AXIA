@@ -882,3 +882,21 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .cb-jornada input[type=time]:disabled{opacity:.35}
 .cb-jornada tr.folga th{color:var(--mu)}
 .cb-dia{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+/* Acessos de terceiros (Meus sistemas, ajustes 07/12) */
+.ac-secao{margin-top:34px;display:flex;flex-direction:column;gap:14px}
+.ac-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.ac-cab h2{margin:0 0 4px;font-family:'Space Grotesk',sans-serif;font-size:20px;color:var(--hd)}
+.ac-cab p{margin:0}
+.ac-divisao{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.ac-divisao h3{margin:0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.ac-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ac-card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.ac-topo{display:flex;align-items:flex-start;gap:12px}
+.ac-ini{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:700 16px 'Space Grotesk',sans-serif;color:#0A1C2E;background:linear-gradient(135deg,#2BC4C4,#D4AF37)}
+.ac-nome{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.ac-nome b{color:var(--hd);font-size:14.5px}
+.ac-editar{margin-left:auto;font-size:12px}
+.ac-info{word-break:break-all}
+.ac-acoes{gap:8px;margin-top:auto}
+.ac-btn{height:36px;padding:0 14px;font-size:13px}
+.ac-div-titulo{margin:6px 0 0;font-weight:700;letter-spacing:.08em;text-transform:uppercase}

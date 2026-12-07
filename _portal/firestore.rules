@@ -95,7 +95,7 @@ service cloud.firestore {
     function modulosTodos() {
       return modulosPadrao().concat(['inventario', 'senhas', 'configuracoes']).concat(tiExtra())
         .concat(['tarefas', 'projetos', 'implantacao', 'analytics', 'pesquisas', 'disco', 'universidade', 'social',
-                 'expansao', 'compras', 'marketing', 'lgpd', 'links', 'lynx', 'colaboradores']);
+                 'expansao', 'compras', 'marketing', 'lgpd', 'links', 'lynx', 'colaboradores', 'carcara']);
     }
     // Etapa P0: ordens, termos, almoxarifado e serviços viraram módulos próprios. Lista antiga com "inventario"
     // e sem nenhum deles libera os quatro (mesma regra das telas e do robô).
@@ -452,6 +452,17 @@ service cloud.firestore {
           && request.resource.data.get('jornada', {}) is map
           && request.resource.data.get('atualizadoPor', '') == myEmail();
         allow delete: if isAdmin() || gestorCom(empresaId, 'termos') || gestorCom(empresaId, 'colaboradores');
+      }
+      // Acessos de terceiros (Portal, Meus sistemas, 07/12): links e contatos de fornecedores, por divisão.
+      // Master e Axia veem todos; o usuário só os liberados em usuarios/{email}.terceiros (lidos um a um).
+      match /terceiros/{tcId} {
+        allow get: if isAdmin() || (isActive() && myEmpresa() == empresaId && (isMaster() || tcId in me().get('terceiros', [])));
+        allow list: if isAdmin() || (isMaster() && myEmpresa() == empresaId);
+        allow create, update: if (isAdmin() || (isMaster() && myEmpresa() == empresaId && 'configuracoes' in expandir(meusModulos())))
+          && request.resource.data.get('nome', '') is string && request.resource.data.get('nome', '').size() > 0
+          && request.resource.data.get('url', '') is string && request.resource.data.get('url', '').size() <= 500
+          && request.resource.data.get('atualizadoPor', '') == myEmail();
+        allow delete: if isAdmin() || (isMaster() && myEmpresa() == empresaId && 'configuracoes' in expandir(meusModulos()));
       }
       // Avisos guardados pelo robô até a pessoa ficar disponível (só o robô mexe).
       match /avisosRetidos/{avId} {
