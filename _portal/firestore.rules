@@ -277,6 +277,14 @@ service cloud.firestore {
       }
 
       // ---------- Checklist (Etapa 6) ----------
+      // Agenda de aplicação (Etapa P3): a gestão programa; quem aplica só marca a última aplicação.
+      match /checklistAgenda/{agendaId} {
+        allow read: if isAdmin() || naEmpresaCom(empresaId, 'checklist');
+        allow create, delete: if isAdmin() || gestorCom(empresaId, 'checklist');
+        allow update: if isAdmin() || gestorCom(empresaId, 'checklist')
+          || (naEmpresaCom(empresaId, 'checklist')
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimaEm', 'ultimaNota', 'ultimaAplicacaoId']));
+      }
       // Modelos (questionários): a empresa toda lê; master e administrador montam.
       match /checklists/{modeloId} {
         allow read: if isAdmin() || (naEmpresaCom(empresaId, 'checklist'));

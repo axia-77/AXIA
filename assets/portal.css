@@ -758,3 +758,23 @@ body.side-compacta .p-side-logo > svg{height:34px!important}
 .ce-agenda input[type=datetime-local][hidden]{display:none}
 #dlgComEd .dlg-btns{flex-wrap:wrap}
 #btnModeloCom{margin-right:auto}
+
+/* ===== Etapa P3: checklist completo ===== */
+.ck-agenda-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.ck-agenda-form select[multiple]{min-height:84px}
+.ck-painel{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.ck-painel h3{margin:0 0 10px;font-size:15px}
+.ck-rank{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.ck-rank li{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;font-size:13px}
+.ck-rank li:has(.ck-barra){grid-template-columns:minmax(90px,1fr) 2fr auto auto}
+.ck-barra{height:8px;border-radius:4px;background:var(--alt);overflow:hidden}
+.ck-barra span{display:block;height:100%;border-radius:4px;background:currentColor}
+.ck-evol{display:flex;align-items:flex-end;gap:8px;height:170px;padding-top:8px}
+.ck-evol-col{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:28px}
+.ck-evol-b{width:70%;max-width:36px;border-radius:6px 6px 0 0;background:currentColor}
+.ck-evol-v{font-size:11px;font-weight:700}
+.ck-barra span.nota-boa,.ck-evol-b.nota-boa{background:#30a46c}
+.ck-barra span.nota-media,.ck-evol-b.nota-media{background:#e2a400}
+.ck-barra span.nota-ruim,.ck-evol-b.nota-ruim{background:#e5484d}
+.ck-barra span:not([class]),.ck-evol-b:not(.nota-boa):not(.nota-media):not(.nota-ruim){background:var(--mu)}
+.cfg-filtros[hidden]{display:none}

@@ -17,7 +17,7 @@
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
 import { criarChamados } from "./chamados.js?v=20261207b";
 import { criarComunicados } from "./comunicados.js?v=20261207c";
-import { criarChecklist } from "./checklist.js?v=20261205m";
+import { criarChecklist } from "./checklist.js?v=20261207d";
 import { criarInventario } from "./inventario.js?v=20261207a";
 import { criarOrdens } from "./ordens.js?v=20261206d";
 import { criarTermos } from "./termos.js?v=20261206d";
@@ -63,7 +63,8 @@ const MODULOS = [
   { id: "comunicados", grupo: "atendimento", nome: "Comunicados", pronto: true,
     menus: [{ id: "recebidos", nome: "Recebidos" }, { id: "enviados", nome: "Enviados (master)" }, { id: "modelos", nome: "Modelos (master)" }, { id: "relatorios", nome: "Relatórios (master)" }] },
   { id: "checklist", grupo: "atendimento", nome: "Checklist", pronto: true,
-    menus: [{ id: "aplicar", nome: "Aplicar" }, { id: "historico", nome: "Histórico" }, { id: "acoes", nome: "Plano de ação" }, { id: "modelos", nome: "Modelos" }] },
+    menus: [{ id: "aplicar", nome: "Aplicar" }, { id: "historico", nome: "Histórico" }, { id: "acoes", nome: "Plano de ação" }, { id: "painel", nome: "Painel" },
+      { id: "agenda", nome: "Agenda (master)" }, { id: "modelos", nome: "Modelos (master)" }] },
   { id: "tarefas", grupo: "processos", nome: "Tarefas", pronto: false },
   { id: "projetos", grupo: "processos", nome: "Projetos", pronto: false },
   { id: "implantacao", grupo: "processos", nome: "Implantação de unidades", pronto: false },

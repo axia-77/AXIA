@@ -16,6 +16,9 @@
 // nota de 0 a 10 = peso × nota ÷ 10 (abaixo de 6 é não conformidade); "não se aplica" sai da conta;
 // texto, número, data e foto não pontuam. Questão "zera a avaliação" em não conformidade deixa a nota final em 0.
 // Fotos: arquivos privados no Google Drive, pelo robô Axia Monitor (acao "anexo", alvo "aplicacao").
+// Etapa P3: empresas/{e}/checklistAgenda/{id} -> { modeloId, modeloNome, unidadeId, unidadeNome, responsavel: { email, nome },
+//   frequencia: "diaria" | "semanal" | "quinzenal" | "mensal", inicio: "AAAA-MM-DD", ativo, ultimaEm, ultimaNota, ultimaAplicacaoId,
+//   alertaCiclo (gravado pelo robô: data de vencimento já avisada) }. Vence em (ultimaEm ou inicio) + período.
 
 const TIPOS = {
   simnao: "Sim / Não",
@@ -28,6 +31,18 @@ const TIPOS = {
   foto: "Só foto"
 };
 const PONTUA = ["simnao", "conforme", "nota", "multipla"];
+export const FREQUENCIAS = { diaria: { nome: "Diária", dias: 1 }, semanal: { nome: "Semanal", dias: 7 }, quinzenal: { nome: "Quinzenal", dias: 14 }, mensal: { nome: "Mensal", dias: 30 } };
+/** Próximo vencimento de uma agenda (Date, fim do dia) e a situação: "emdia" | "hoje" | "atrasado". */
+export function vencimentoAgenda(ag, agora) {
+  const f = FREQUENCIAS[ag.frequencia] || FREQUENCIAS.semanal;
+  const ult = ag.ultimaEm ? (ag.ultimaEm.toDate ? ag.ultimaEm.toDate() : new Date(ag.ultimaEm)) : null;
+  let base = ult ? new Date(ult.getTime() + f.dias * 86400000) : new Date((ag.inicio || new Date().toISOString().slice(0, 10)) + "T12:00:00");
+  const vence = new Date(base.getFullYear(), base.getMonth(), base.getDate(), 23, 59, 59);
+  const hoje = agora || new Date();
+  const ini = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const sit = vence < ini ? "atrasado" : vence.getTime() - ini.getTime() < 86400000 ? "hoje" : "emdia";
+  return { vence, sit };
+}
 const APLICA = { unidades: "Unidades (lojas)", matriz: "Matriz", ambas: "Matriz e unidades" };
 const ACAO_STATUS = { aberta: "Aberta", andamento: "Em andamento", concluida: "Concluída" };
 const NOTA_NC = 6;
@@ -81,7 +96,7 @@ export function criarChecklist(ctx) {
   const st = {
     empresaId: "", empresas: [], iniciado: false, aba: "aplicar", modelos: [], aplicacoes: [], unsubs: [],
     unidades: [], usuarios: null, ap: null, salvarTimer: null, salvando: false, pendente: false,
-    edModelo: null, previas: new Map()
+    edModelo: null, previas: new Map(), agendas: [], painelPer: "90"
   };
   const ehGestor = () => estado.admin || estado.master;
   const tsData = (v) => (v && v.toDate ? v.toDate() : v ? new Date(v) : null);
@@ -194,7 +209,7 @@ export function criarChecklist(ctx) {
       selE.value = st.empresaId;
     }
     document.querySelectorAll("#ckAbas [data-gestor]").forEach((b) => { b.hidden = !ehGestor(); });
-    if (!ehGestor() && st.aba === "modelos") st.aba = "aplicar";
+    if (!ehGestor() && ["modelos", "agenda"].includes(st.aba)) st.aba = "aplicar";
     render();
   }
 
@@ -229,6 +244,10 @@ export function criarChecklist(ctx) {
       }
       render();
     }, erro));
+    st.unsubs.push(onSnapshot(col("checklistAgenda"), (s) => {
+      st.agendas = s.docs.map((d) => Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" })));
+      render();
+    }, () => { st.agendas = []; }));
     unidadesEmpresa().then(render).catch(() => {});
   }
 
@@ -259,11 +278,14 @@ export function criarChecklist(ctx) {
     $("ckFiltros").hidden = st.aba !== "historico";
     const box = $("ckConteudo");
     box.textContent = "";
+    st.rv = (st.rv || 0) + 1;
     if (st.aba === "aplicar") renderAplicar(box);
     else if (st.aba === "historico") renderHistorico(box);
     else if (st.aba === "acoes") renderAcoes(box);
     else if (st.aba === "modelos") renderModelos(box);
-    const abertas = minhasAcoesAbertas().length;
+    else if (st.aba === "agenda") renderAgenda(box);
+    else if (st.aba === "painel") renderPainel(box);
+    const abertas = minhasAcoesAbertas().length + minhasAgendasVencidas().length;
     const c = $("ckCntAcoes");
     c.hidden = !abertas; c.textContent = String(abertas);
   }
@@ -274,8 +296,27 @@ export function criarChecklist(ctx) {
           || (m.aplicaEm === "matriz" ? unidade.tipo === "matriz" : unidade.tipo !== "matriz")));
   }
 
+  const minhasAgendas = () => st.agendas.filter((g) => g.ativo !== false && g.responsavel && g.responsavel.email === estado.email);
+  const minhasAgendasVencidas = () => minhasAgendas().filter((g) => vencimentoAgenda(g).sit !== "emdia");
+  const SIT_AG = { atrasado: ["Atrasado", "tag-nc"], hoje: ["Vence hoje", "tag-novo"], emdia: ["Em dia", ""] };
+
   function renderAplicar(box) {
     const unidades = st.unidades;
+    const minhas = minhasAgendas().map((g) => Object.assign({ v: vencimentoAgenda(g) }, g)).sort((a, b) => a.v.vence - b.v.vence);
+    if (minhas.length) {
+      const ag = el("section", { class: "p-card" }, [el("h2", { text: "Minha agenda de checklists" })]);
+      minhas.forEach((g) => {
+        const [txt, cls] = SIT_AG[g.v.sit];
+        const bt = el("button", { type: "button", class: "pill-btn " + (g.v.sit === "emdia" ? "btn-ghost" : "btn-primary"), text: "Aplicar agora" });
+        const msg = el("span", { class: "msg small" });
+        bt.addEventListener("click", () => iniciarAplicacao(g.modeloId, g.unidadeId, bt, msg));
+        ag.appendChild(el("div", { class: "ck-linha" }, [
+          el("div", {}, [el("b", { text: g.modeloNome }), el("span", { class: "muted small", text: (g.unidadeNome || "Sem unidade") + " · " + (FREQUENCIAS[g.frequencia] || {}).nome + " · vence " + g.v.vence.toLocaleDateString("pt-BR") })]),
+          el("div", { class: "row-btns" }, [el("span", { class: "tag " + cls, text: txt }), bt, msg])
+        ]));
+      });
+      box.appendChild(ag);
+    }
     const card = el("section", { class: "p-card" }, [el("h2", { text: "Aplicar um checklist" })]);
     const selU = el("select", { id: "ckNovaUnidade", "aria-label": "Unidade" });
     selU.appendChild(el("option", { value: "", text: unidades.length ? "Escolha a unidade" : "Sem unidade" }));
@@ -383,6 +424,121 @@ export function criarChecklist(ctx) {
     lista.forEach((a) => linhas.push([(a.modelo && a.modelo.nome) || "", a.unidadeNome || "", a.aplicador ? a.aplicador.nome : "", dataCurta(a.concluidoEm),
       a.nota === null || a.nota === undefined ? "" : String(a.nota).replace(".", ","), String(a.pontos || 0).replace(".", ","), a.pontosMax || 0, a.ncs || 0, a.zerada ? "Sim" : "Não"]));
     baixarCsv("checklists-" + st.empresaId + "-" + new Date().toISOString().slice(0, 10) + ".csv", linhas);
+  }
+
+  /* ---------- agenda de aplicação (Etapa P3, gestão) ---------- */
+  async function renderAgenda(box) {
+    const vez = st.rv;
+    const unidades = await unidadesEmpresa().catch(() => []);
+    const usuarios = await usuariosEmpresa().catch(() => []);
+    if (vez !== st.rv) return; // a tela já foi redesenhada enquanto carregava
+    const card = el("section", { class: "p-card" }, [el("h2", { text: "Programar checklist" }),
+      el("p", { class: "muted small", text: "Defina quem aplica qual checklist em cada unidade e com que frequência. O responsável vê a agenda na aba Aplicar e recebe aviso por e-mail e no celular quando vence." })]);
+    const selM = el("select", { "aria-label": "Checklist" }, [el("option", { value: "", text: "Checklist..." })].concat(st.modelos.filter((m) => m.ativo !== false).map((m) => el("option", { value: m.id, text: m.nome }))));
+    const selU = el("select", { "aria-label": "Unidade", multiple: true, size: "4" }, unidades.map((u) => el("option", { value: u.id, text: u.nome })));
+    const selR = el("select", { "aria-label": "Responsável" }, [el("option", { value: "", text: "Responsável..." })].concat(usuarios.map((u) => el("option", { value: u.email, text: u.nome || u.email }))));
+    const selF = el("select", { "aria-label": "Frequência" }, Object.entries(FREQUENCIAS).map(([k, v]) => el("option", { value: k, text: v.nome })));
+    selF.value = "semanal";
+    const ini = el("input", { type: "date", "aria-label": "Primeira data", value: new Date().toLocaleDateString("sv-SE") });
+    const bt = el("button", { type: "button", class: "pill-btn btn-primary", text: "Programar" });
+    const msg = el("p", { class: "msg", role: "status" });
+    bt.addEventListener("click", async () => {
+      const m = st.modelos.find((x) => x.id === selM.value);
+      const us = [...selU.selectedOptions].map((o) => o.value);
+      const r = usuarios.find((x) => x.email === selR.value);
+      if (!m) return setMsg(msg, "Escolha o checklist.", true);
+      if (!us.length && unidades.length) return setMsg(msg, "Escolha uma ou mais unidades (Ctrl ou toque longo para várias).", true);
+      if (!r) return setMsg(msg, "Escolha o responsável.", true);
+      bt.disabled = true;
+      try {
+        for (const uid of us.length ? us : [""]) {
+          const u = unidades.find((x) => x.id === uid);
+          await addDoc(col("checklistAgenda"), { modeloId: m.id, modeloNome: m.nome, unidadeId: uid, unidadeNome: u ? u.nome : "", responsavel: { email: r.email, nome: r.nome || r.email },
+            frequencia: selF.value, inicio: ini.value || new Date().toLocaleDateString("sv-SE"), ativo: true, criadoEm: serverTimestamp(), ultimaEm: null });
+        }
+        setMsg($("ckMsg"), "Programado" + (us.length > 1 ? " para " + us.length + " unidades." : "."));
+      } catch (err) { setMsg(msg, "Não foi possível programar: " + (err.code || err.message), true); }
+      bt.disabled = false;
+    });
+    card.appendChild(el("div", { class: "ck-agenda-form" }, [
+      el("label", { class: "f-field" }, [el("span", { text: "Checklist" }), selM]),
+      el("label", { class: "f-field" }, [el("span", { text: "Unidades" }), selU]),
+      el("label", { class: "f-field" }, [el("span", { text: "Responsável" }), selR]),
+      el("label", { class: "f-field" }, [el("span", { text: "Frequência" }), selF]),
+      el("label", { class: "f-field" }, [el("span", { text: "A partir de" }), ini]), bt]));
+    card.appendChild(msg);
+    box.appendChild(card);
+    const lista = st.agendas.map((g) => Object.assign({ v: vencimentoAgenda(g) }, g)).sort((a, b) => (a.ativo === false) - (b.ativo === false) || a.v.vence - b.v.vence);
+    const atras = lista.filter((g) => g.ativo !== false && g.v.sit === "atrasado").length;
+    box.appendChild(el("div", { class: "kpis" }, [kpi("PROGRAMADOS", lista.filter((g) => g.ativo !== false).length), kpi("ATRASADOS", atras), kpi("VENCEM HOJE", lista.filter((g) => g.ativo !== false && g.v.sit === "hoje").length)]));
+    const tb = el("tbody");
+    lista.forEach((g) => {
+      const [txt, cls] = g.ativo === false ? ["Pausado", ""] : SIT_AG[g.v.sit];
+      const pausa = el("button", { type: "button", class: "lnk-btn", text: g.ativo === false ? "Retomar" : "Pausar" });
+      pausa.addEventListener("click", () => updateDoc(doc(db, "empresas", st.empresaId, "checklistAgenda", g.id), { ativo: g.ativo === false }).catch((err) => setMsg($("ckMsg"), err.code || err.message, true)));
+      const rm = el("button", { type: "button", class: "lnk-btn danger", text: "Excluir" });
+      rm.addEventListener("click", () => {
+        if (rm.dataset.ok !== "1") { rm.dataset.ok = "1"; rm.textContent = "Confirmar"; return; }
+        deleteDoc(doc(db, "empresas", st.empresaId, "checklistAgenda", g.id)).catch((err) => setMsg($("ckMsg"), err.code || err.message, true));
+      });
+      tb.appendChild(el("tr", { class: g.ativo === false ? "off" : "" }, [el("td", {}, [el("b", { text: g.modeloNome })]), el("td", { text: g.unidadeNome || "—" }),
+        el("td", { text: g.responsavel ? g.responsavel.nome : "—" }), el("td", { text: (FREQUENCIAS[g.frequencia] || {}).nome || g.frequencia }),
+        el("td", { text: g.ultimaEm ? dataCurta(g.ultimaEm) + (g.ultimaNota != null ? " · nota " + fmtNota(g.ultimaNota) : "") : "Nunca" }),
+        el("td", { text: g.v.vence.toLocaleDateString("pt-BR") }), el("td", {}, [el("span", { class: "tag " + cls, text: txt })]), el("td", { class: "td-acoes" }, [pausa, rm])]));
+    });
+    if (!lista.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "8", class: "muted", text: "Nada programado ainda." })]));
+    box.appendChild(el("section", { class: "p-card tbl-wrap" }, [el("table", { class: "u-table" }, [el("thead", {}, [el("tr", {}, ["Checklist", "Unidade", "Responsável", "Frequência", "Última aplicação", "Vence", "Situação", ""].map((h) => el("th", { text: h })))]), tb])]));
+  }
+
+  /* ---------- painel (Etapa P3) ---------- */
+  function renderPainel(box) {
+    const per = el("select", { "aria-label": "Período do painel" }, [["30", "Últimos 30 dias"], ["90", "Últimos 90 dias"], ["180", "Últimos 6 meses"], ["365", "Últimos 12 meses"]].map(([v, t]) => el("option", { value: v, text: t })));
+    per.value = st.painelPer;
+    per.addEventListener("change", () => { st.painelPer = per.value; render(); });
+    const csv = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Exportar ações (CSV)" });
+    csv.addEventListener("click", () => {
+      const linhas = [["Checklist", "Unidade", "Seção", "Pergunta", "O que fazer", "Responsável", "Prazo", "Situação", "Concluída em"]];
+      todasAcoes().forEach((x) => linhas.push([(x.ap.modelo && x.ap.modelo.nome) || "", x.ap.unidadeNome || "", x.secao || "", x.pergunta || "", x.oque || "", x.responsavel ? x.responsavel.nome : "", x.prazo || "", ACAO_STATUS[x.status] || x.status, x.concluidaEm ? dataCurta(x.concluidaEm) : ""]));
+      baixarCsv("checklist-acoes-" + new Date().toISOString().slice(0, 10) + ".csv", linhas);
+    });
+    box.appendChild(el("div", { class: "cfg-filtros" }, [per, csv]));
+    const desde = Date.now() - Number(st.painelPer) * 86400000;
+    const lista = st.aplicacoes.filter((a) => a.status === "concluida" && (tsData(a.concluidoEm) || 0) >= desde);
+    const notas = lista.map((a) => a.nota).filter((n) => n != null);
+    const media = notas.length ? Math.round((notas.reduce((x, y) => x + y, 0) / notas.length) * 10) / 10 : null;
+    const atras = st.agendas.filter((g) => g.ativo !== false && vencimentoAgenda(g).sit === "atrasado").length;
+    box.appendChild(el("div", { class: "kpis" }, [kpi("APLICADOS", lista.length), kpi("NOTA MÉDIA", fmtNota(media)),
+      kpi("NÃO CONFORMIDADES", lista.reduce((x, a) => x + (a.ncs || 0), 0)), kpi("AGENDA ATRASADA", atras)]));
+    if (!lista.length) { box.appendChild(el("div", { class: "p-card ch-vazio", text: "Nenhum checklist concluído no período." })); return; }
+    const grade = el("div", { class: "ck-painel" });
+    // Ranking das unidades (nota média)
+    const porU = new Map();
+    lista.forEach((a) => { const k = a.unidadeNome || "Sem unidade"; const o = porU.get(k) || { n: 0, soma: 0, cont: 0, ult: null }; o.n++; if (a.nota != null) { o.soma += a.nota; o.cont++; } if (!o.ult || (tsData(a.concluidoEm) || 0) > (tsData(o.ult.concluidoEm) || 0)) o.ult = a; porU.set(k, o); });
+    const rank = [...porU].map(([k, o]) => ({ k, media: o.cont ? Math.round((o.soma / o.cont) * 10) / 10 : null, n: o.n, ult: o.ult })).sort((a, b) => (b.media ?? -1) - (a.media ?? -1));
+    grade.appendChild(el("section", { class: "p-card" }, [el("h3", { text: "Ranking das unidades" }), el("ol", { class: "ck-rank" }, rank.map((r) => el("li", {}, [
+      el("span", { text: r.k }), el("span", { class: "ck-barra" }, [el("span", { class: corNota(r.media), style: "width:" + Math.max(2, r.media || 0) + "%" })]),
+      el("b", { class: "ck-nota " + corNota(r.media), text: fmtNota(r.media) }), el("span", { class: "muted small", text: r.n + "×" })])))]));
+    // Evolução por mês
+    const meses = new Map();
+    lista.forEach((a) => { const d = tsData(a.concluidoEm); if (!d || a.nota == null) return; const k = d.toISOString().slice(0, 7); const o = meses.get(k) || { soma: 0, n: 0 }; o.soma += a.nota; o.n++; meses.set(k, o); });
+    const ev = [...meses].sort((a, b) => a[0].localeCompare(b[0])).slice(-12);
+    grade.appendChild(el("section", { class: "p-card" }, [el("h3", { text: "Nota média por mês" }), el("div", { class: "ck-evol" }, ev.map(([k, o]) => {
+      const m = Math.round((o.soma / o.n) * 10) / 10;
+      return el("div", { class: "ck-evol-col", title: k + ": " + fmtNota(m) + " (" + o.n + ")" }, [el("span", { class: "ck-evol-v", text: fmtNota(m) }), el("span", { class: "ck-evol-b " + corNota(m), style: "height:" + Math.max(4, m) + "%" }), el("span", { class: "muted small", text: k.slice(5) + "/" + k.slice(2, 4) })]);
+    }))]));
+    // Não conformidades mais frequentes
+    const ncs = new Map();
+    lista.forEach((a) => (a.acoes || []).forEach((x) => { const k = x.pergunta || "—"; const o = ncs.get(k) || { n: 0, secao: x.secao, chk: (a.modelo && a.modelo.nome) || "" }; o.n++; ncs.set(k, o); }));
+    const top = [...ncs].sort((a, b) => b[1].n - a[1].n).slice(0, 10);
+    grade.appendChild(el("section", { class: "p-card" }, [el("h3", { text: "Não conformidades mais frequentes" }),
+      top.length ? el("ol", { class: "ck-rank" }, top.map(([k, o]) => el("li", {}, [el("span", {}, [k, el("span", { class: "muted small", style: "display:block", text: o.chk + (o.secao ? " · " + o.secao : "") })]), el("b", { text: o.n + "×" })]))) : el("p", { class: "muted", text: "Nenhuma no período." })]));
+    // Por checklist
+    const porM = new Map();
+    lista.forEach((a) => { const k = (a.modelo && a.modelo.nome) || "—"; const o = porM.get(k) || { soma: 0, cont: 0, n: 0, ncs: 0 }; o.n++; o.ncs += a.ncs || 0; if (a.nota != null) { o.soma += a.nota; o.cont++; } porM.set(k, o); });
+    grade.appendChild(el("section", { class: "p-card tbl-wrap" }, [el("h3", { text: "Por checklist" }), el("table", { class: "u-table" }, [
+      el("thead", {}, [el("tr", {}, ["Checklist", "Aplicados", "Nota média", "Não conformidades"].map((h) => el("th", { text: h })))]),
+      el("tbody", {}, [...porM].map(([k, o]) => el("tr", {}, [el("td", { text: k }), el("td", { text: String(o.n) }), el("td", {}, [el("span", { class: "ck-nota " + corNota(o.cont ? o.soma / o.cont : null), text: fmtNota(o.cont ? Math.round((o.soma / o.cont) * 10) / 10 : null) })]), el("td", { text: String(o.ncs) })])))])]));
+    box.appendChild(grade);
   }
 
   /* ---------- plano de ação ---------- */
@@ -684,6 +840,11 @@ export function criarChecklist(ctx) {
         nota: calc.nota, pontos: calc.pontos, pontosMax: calc.pontosMax, ncs: calc.ncs, zerada: calc.zerada, acoes, participantes
       });
       const id = st.ap.id;
+      // Agenda (Etapa P3): este checklist nesta unidade conta como feito.
+      const ags = st.agendas.filter((g) => g.modeloId === st.ap.modeloId && (g.unidadeId || "") === (st.ap.unidadeId || ""));
+      await Promise.all(ags.map((g) => updateDoc(doc(db, "empresas", st.empresaId, "checklistAgenda", g.id), {
+        ultimaEm: serverTimestamp(), ultimaNota: calc.nota, ultimaAplicacaoId: id
+      }).catch(() => {})));
       $("dlgAplicar").close();
       st.ap = null;
       setTimeout(() => abrirResultado(id), 300);

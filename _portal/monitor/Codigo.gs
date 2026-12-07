@@ -525,6 +525,7 @@ function notificarAcao_(b) {
 /** Gatilho de 15 em 15 minutos: avisa prazos perto de vencer e vencidos (uma vez por prazo). */
 function verificarPrazos() {
   try { publicarAgendados_(); } catch (e) { Logger.log('Agendados: ' + e); }
+  try { avisarAgendaChecklist_(); } catch (e) { Logger.log('Agenda checklist: ' + e); }
   var hora = Number(Utilities.formatDate(new Date(), MON.fuso, 'H'));
   if (hora < MAIL.janelaInicio || hora >= MAIL.janelaFim) return;
   var agora = Date.now();
@@ -611,6 +612,43 @@ function enviarAviso_(para, empresaId, chamadoId, c, empresaNome, titulo, linha,
  * Comunicado publicado (Etapa 5): e-mail para quem deve ler. Só o master da empresa ou a Axia dispara,
  * e cada comunicado só é avisado uma vez (o portal marca avisadoEm depois).
  */
+/**
+ * Etapa P3: avisa o responsável quando um checklist programado vence (uma vez por vencimento), das 7h às 20h.
+ * Vence em (ultimaEm ou inicio) + período da frequência.
+ */
+var CK_FREQ = { diaria: 1, semanal: 7, quinzenal: 14, mensal: 30 };
+function avisarAgendaChecklist_() {
+  var hora = Number(Utilities.formatDate(new Date(), MON.fuso, 'H'));
+  if (hora < MAIL.janelaInicio || hora >= MAIL.janelaFim) return;
+  var hoje = Utilities.formatDate(new Date(), MON.fuso, 'yyyy-MM-dd');
+  fsList_('empresas').forEach(function (emp) {
+    var ags = fsQuery_('empresas/' + emp._id, {
+      from: [{ collectionId: 'checklistAgenda' }],
+      where: { fieldFilter: { field: { fieldPath: 'ativo' }, op: 'EQUAL', value: { booleanValue: true } } }
+    });
+    ags.forEach(function (g) {
+      var dias = CK_FREQ[g.frequencia] || 7;
+      var base = g.ultimaEm ? new Date(new Date(g.ultimaEm).getTime() + dias * 86400000) : new Date((g.inicio || hoje) + 'T12:00:00-03:00');
+      var vence = Utilities.formatDate(base, MON.fuso, 'yyyy-MM-dd');
+      if (vence > hoje || g.alertaCiclo === vence || !g.responsavel || !g.responsavel.email) return;
+      fsSet_('empresas/' + emp._id + '/checklistAgenda/' + g._id, { alertaCiclo: vence }, true);
+      var perfil = fsGet_('usuarios/' + g.responsavel.email);
+      if (!perfil || perfil.ativo !== true) return;
+      var titulo = (vence < hoje ? 'Checklist atrasado: ' : 'Checklist vence hoje: ') + (g.modeloNome || 'checklist');
+      var corpo = (g.unidadeNome ? g.unidadeNome + ' · ' : '') + 'vence ' + vence.split('-').reverse().join('/');
+      enviarPush_(g.responsavel.email, perfil, titulo, corpo, '/apis/#checklist', 'ck-' + g._id);
+      if (perfil.avisosEmail === false) return;
+      var link = MAIL.apis + '#checklist';
+      var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#0A1C2E;font-size:14px;line-height:1.5">'
+        + '<p style="margin:0;color:#5B6B7B;font-size:12px">' + esc_(emp.nome || emp._id) + ' · Checklist</p>'
+        + '<h2 style="font-size:18px;margin:4px 0 12px">' + esc_(titulo) + '</h2>'
+        + '<p style="margin:0 0 16px">' + esc_(corpo) + '. Abra a aba Aplicar no APIS para fazer agora.</p>'
+        + '<p style="margin:0 0 20px"><a href="' + link + '" style="display:inline-block;background:#2BC4C4;color:#0A1C2E;padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Abrir o checklist</a></p></div>';
+      try { MailApp.sendEmail({ to: g.responsavel.email, subject: '[Checklist] ' + titulo, htmlBody: html, name: MAIL.remetente, noReply: true }); } catch (e) { Logger.log('Falha agenda ' + e.message); }
+    });
+  });
+}
+
 /**
  * Etapa P2: publica os comunicados agendados cuja hora chegou e, se pedido, avisa por e-mail e no celular.
  * Roda no gatilho de 15 em 15 minutos (verificarPrazos), em qualquer horário.
