@@ -2367,7 +2367,7 @@ function lynxEscreverAlvos_(ss, lista) {
 /** APIS -> robô: { acao: 'lynx', op: 'importar' | 'sincronizar', empresaId, idToken }. Só a gestão. */
 function lynxAcao_(b) {
   var u = verificarUsuario_(String(b.idToken || ''));
-  if (!u) return { ok: false, erro: 'Faça login de novo.' };
+  if (!u) return { ok: false, erro: 'Faça login de novo. (' + lynxPorqueLogin_(String(b.idToken || '')) + ')' };
   var empresaId = String(b.empresaId || '').replace(/[^a-z0-9_-]/gi, '');
   var gestor = u.papel === 'admin' || (u.papel === 'master' && u.empresaId === empresaId && modulosDoUsuario_(u).indexOf('lynx') !== -1);
   if (!gestor) return { ok: false, erro: 'Só a gestão do LYNX faz isso.' };
@@ -2405,3 +2405,21 @@ function lynxAcao_(b) {
   return { ok: false, erro: 'Operação inválida.' };
 }
 
+/** Diagnóstico curto de por que o login não foi aceito (sem expor dados). */
+function lynxPorqueLogin_(idToken) {
+  if (!idToken) return 'sem token';
+  try {
+    var r = UrlFetchApp.fetch(ADM.idtk + 'accounts:lookup?key=' + ADM.apiKey, {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ idToken: idToken })
+    });
+    if (r.getResponseCode() !== 200) return 'lookup ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 120).replace(/\s+/g, ' ');
+    var u = (JSON.parse(r.getContentText()).users || [])[0];
+    if (!u) return 'sem usuário';
+    if (!u.emailVerified) return 'e-mail não verificado';
+    if (u.disabled) return 'conta desativada';
+    var perfil = fsGet_('usuarios/' + String(u.email).toLowerCase());
+    if (!perfil) return 'perfil não lido';
+    if (perfil.ativo !== true) return 'perfil inativo';
+    return 'ok?';
+  } catch (e) { return 'erro ' + String(e.message || e).slice(0, 120); }
+}
