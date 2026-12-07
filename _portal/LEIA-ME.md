@@ -172,3 +172,10 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - `chamadosConfig/geral`: `etiquetas`, `feriados` (AAAA-MM-DD, fora do prazo), `solicitanteReabre`, `unidadeVeEtiquetas`.
 - Robô v14: avisos só para quem recebe; chamado com responsável avisa só ele; evento `apoio` avisa `apoioEmails`.
 - Publicado: regras (commit f1b1d58), robô v14, site.
+
+## Etapa P2 — comunicados completos (validada em 07/12/2026)
+- Status: `rascunho` | `agendado` | `publicado` | `arquivado`. Rascunho e agendado têm `publicadoEm: null`; agendado tem `publicarEm` e `avisar`.
+- Público `selecao`: `unidades`, `departamentos` (integrantes), `perfis`, `pessoas` → `destinatarios` calculado ao salvar.
+- `comunicadosModelos/{id}`: { nome, titulo, texto, categoria } (só gestão).
+- Robô v15: `publicarAgendados_()` roda dentro de `verificarPrazos` (gatilho de 15 min), publica e avisa.
+- Publicado: regras (commit f3eeb38), robô v15, site.
