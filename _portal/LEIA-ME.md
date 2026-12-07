@@ -164,3 +164,11 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Perfis de acesso: módulos por grupo e menus ocultos (`perfis/{id}.menusOcultos`, formato `modulo.menu`). Master e Axia veem todos os menus.
 - Gestão de TI separada em `inventario`, `ordens`, `termos`, `almoxarifado`, `servicos` e `senhas`. Lista antiga com só `inventario` libera os quatro novos (telas, regras e robô).
 - Publicado: regras (commit 3c0db95), robô v13, site.
+
+## Etapa P1 — chamados departamentalizados (validada em 07/12/2026)
+- Departamento: `tipo` (atendimento | apoio), `modo` (fila | designado), `membros` [{ email, nome, recebe, veTodos, interage }]. Sem `membros` = todos os integrantes com as três opções (como antes).
+- Assunto: `descricao`, `responsaveis` (revezam pelo número do chamado no modo designado) e `campos` (formulário; `noTitulo` monta o título).
+- Chamado: `campos`, `apoios`, `apoioEmails`, `seguidores`, `etiquetas`, `tempoStatus`, `statusDesde`. `participantes` = solicitante + responsável + apoio + quem acompanha + quem "vê todos" + (sem responsável) quem "recebe".
+- `chamadosConfig/geral`: `etiquetas`, `feriados` (AAAA-MM-DD, fora do prazo), `solicitanteReabre`, `unidadeVeEtiquetas`.
+- Robô v14: avisos só para quem recebe; chamado com responsável avisa só ele; evento `apoio` avisa `apoioEmails`.
+- Publicado: regras (commit f1b1d58), robô v14, site.
