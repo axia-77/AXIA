@@ -22,7 +22,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$VERSAO = 'Tatu 1.1.1'
+$VERSAO = 'Tatu 1.1.2'
 $ArquivoConfig = Join-Path $Pasta 'tatu.json'
 $ArquivoAlvos = Join-Path $Pasta 'alvos.json'
 $ArquivoLog = Join-Path $Pasta 'tatu.log'
@@ -221,11 +221,11 @@ function Ler-Recursos {
 # Cada conexao baixa (ou envia) blocos ate o tempo acabar; devolve o total de bytes.
 $BaixarBloco = {
   param($base, $ateTicks, $tam)
-  $total = [long]0
+  $total = [long]0; $erro = ''
   $buf = New-Object byte[] 65536
   while ([DateTime]::UtcNow.Ticks -lt $ateTicks) {
     $req = [Net.HttpWebRequest]::Create($base + '/__down?bytes=' + $tam)
-    $req.Timeout = 15000; $req.ReadWriteTimeout = 15000; $req.UserAgent = 'Tatu'
+    $req.Timeout = 15000; $req.ReadWriteTimeout = 15000; $req.UserAgent = 'Mozilla/5.0 (Windows NT 6.3) Tatu'; $req.Referer = $base + '/'
     try {
       $resp = $req.GetResponse(); $s = $resp.GetResponseStream()
       while (($n = $s.Read($buf, 0, $buf.Length)) -gt 0) {
@@ -233,13 +233,19 @@ $BaixarBloco = {
         if ([DateTime]::UtcNow.Ticks -ge $ateTicks) { break }
       }
       $req.Abort(); $resp.Close()
-    } catch { try { $req.Abort() } catch { }; Start-Sleep -Milliseconds 200 }
+    } catch {
+      if (-not $erro) { $erro = ($_.Exception.Message -replace '\s+', ' ') }
+      try { $req.Abort() } catch { }
+      # Servidor recusou o bloco grande: tenta blocos menores
+      if ($tam -gt 2000000) { $tam = [int]($tam / 4) }
+      Start-Sleep -Milliseconds 300
+    }
   }
-  return $total
+  return @{ bytes = $total; erro = $erro }
 }
 $EnviarBloco = {
   param($base, $ateTicks, $tam)
-  $total = [long]0
+  $total = [long]0; $erro = ''
   $dados = New-Object byte[] 65536
   (New-Object Random).NextBytes($dados)
   while ([DateTime]::UtcNow.Ticks -lt $ateTicks) {
@@ -255,9 +261,9 @@ $EnviarBloco = {
         if ([DateTime]::UtcNow.Ticks -ge $ateTicks) { $cortou = $true; break }
       }
       if ($cortou) { $req.Abort() } else { $s.Close(); $resp = $req.GetResponse(); $resp.Close() }
-    } catch { try { $req.Abort() } catch { }; Start-Sleep -Milliseconds 200 }
+    } catch { if (-not $erro) { $erro = ($_.Exception.Message -replace '\s+', ' ') }; try { $req.Abort() } catch { }; Start-Sleep -Milliseconds 200 }
   }
-  return $total
+  return @{ bytes = $total; erro = $erro }
 }
 
 function Medir-Fluxo($bloco, [int]$tam) {
@@ -271,11 +277,14 @@ function Medir-Fluxo($bloco, [int]$tam) {
     [void]$ps.AddScript($bloco).AddArgument($VelBase).AddArgument($ate).AddArgument($tam)
     $tarefas += [pscustomobject]@{ ps = $ps; h = $ps.BeginInvoke() }
   }
-  $bytes = [long]0
-  foreach ($t in $tarefas) { try { foreach ($x in $t.ps.EndInvoke($t.h)) { $bytes += [long]$x } } catch { }; $t.ps.Dispose() }
+  $bytes = [long]0; $erro = ''
+  foreach ($t in $tarefas) {
+    try { foreach ($x in $t.ps.EndInvoke($t.h)) { $bytes += [long]$x.bytes; if (-not $erro -and $x.erro) { $erro = [string]$x.erro } } } catch { if (-not $erro) { $erro = $_.Exception.Message } }
+    $t.ps.Dispose()
+  }
   $seg = [Math]::Max(1, $sw.Elapsed.TotalSeconds)
   $pool.Close(); $pool.Dispose()
-  return [Math]::Round($bytes * 8 / $seg / 1000000, 1)
+  return @{ mbps = [Math]::Round($bytes * 8 / $seg / 1000000, 1); erro = $erro }
 }
 
 function Testar-Velocidade($alvos) {
@@ -288,7 +297,8 @@ function Testar-Velocidade($alvos) {
       $req.Referer = $VelBase + '/'
       $resp = $req.GetResponse(); $leitor = New-Object IO.StreamReader($resp.GetResponseStream(), [Text.Encoding]::UTF8)
       $meta = $leitor.ReadToEnd() | ConvertFrom-Json; $leitor.Close(); $resp.Close()
-      $r.ip = [string]$meta.clientIp; $r.operadora = [string]$meta.asOrganization; $r.cidade = [string]$meta.city; $r.ponto = [string]$meta.colo
+      $r.ip = [string]$meta.clientIp; $r.operadora = [string]$meta.asOrganization; $r.cidade = [string]$meta.city
+      $r.ponto = if ($meta.colo -is [string]) { [string]$meta.colo } elseif ($meta.colo -and $meta.colo.iata) { [string]$meta.colo.iata } else { '' }
     } catch { Escrever-Log ('Velocidade: /meta falhou (' + $_.Exception.Message + '); tentando /cdn-cgi/trace.') }
     if (-not $r.ip) {
       try {
@@ -327,10 +337,15 @@ function Testar-Velocidade($alvos) {
         $r.jitter = [Math]::Round($dif / ($tempos.Count - 1), 1)
       }
     }
-    $r.down = Medir-Fluxo $BaixarBloco 25000000
-    $r.up = Medir-Fluxo $EnviarBloco 4000000
+    $d = Medir-Fluxo $BaixarBloco 25000000
+    $u = Medir-Fluxo $EnviarBloco 4000000
+    $r.down = $d.mbps; $r.up = $u.mbps
     $r.ok = ($r.down -gt 0 -or $r.up -gt 0)
-    if (-not $r.ok) { $r.erro = 'Nao foi possivel trafegar dados com ' + $VelBase + ' (firewall/proxy?).' }
+    $erros = @()
+    if ($r.down -le 0) { $erros += 'download: ' + $(if ($d.erro) { $d.erro } else { 'sem dados recebidos' }) }
+    if ($r.up -le 0) { $erros += 'upload: ' + $(if ($u.erro) { $u.erro } else { 'sem dados enviados' }) }
+    if ($erros.Count) { $r.erro = ($erros -join ' | '); if ($r.erro.Length -gt 200) { $r.erro = $r.erro.Substring(0, 200) } }
+    if (-not $r.ok -and -not $r.erro) { $r.erro = 'Nao foi possivel trafegar dados com ' + $VelBase + ' (firewall/proxy?).' }
   } catch {
     $r.erro = ($_.Exception.Message -replace '\s+', ' ')
     if ($r.erro.Length -gt 200) { $r.erro = $r.erro.Substring(0, 200) }

@@ -2355,7 +2355,7 @@ function lynxSincEmpresa_(empresaId, cfg) {
   // Grava só se mudou algo que importa (estado, sondas on/off) ou a cada 15 min.
   var assinatura = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify({
     a: Object.keys(alvos).sort().map(function (k) { return k + alvos[k].e; }),
-    s: sondas.map(function (s) { return s.id + s.online + s.fora; }),
+    s: sondas.map(function (s) { return s.id + s.online + s.fora + s.versao; }),
     // Recursos mudam aos poucos: grava quando um disco ou a RAM muda de faixa (5%) ou na batida de 15 min.
     r: sondas.map(function (s) {
       var x = s.rec || {};
@@ -2592,7 +2592,7 @@ var TATU = {
   cabEventos: ['DATA_HORA', 'ID_ALVO', 'NOME', 'CATEGORIA', 'LOJA', 'CRITICIDADE', 'DE', 'PARA', 'DETALHE', 'DURACAO_MIN'],
   cabSondas: ['SONDA_ID', 'LOJA', 'HOSTNAME', 'IP_LOCAL', 'VERSAO', 'ULTIMO_CONTATO', 'ALVOS', 'FORA', 'DURACAO_SEG', 'TOKEN_ID', 'PRIMEIRO_CONTATO'],
   // Versão atual do Tatu publicada no site (/tatu/Tatu.ps1). A sonda 1.1+ se atualiza sozinha conferindo este SHA-256.
-  atual: { versao: 'Tatu 1.1.1', url: 'https://www.axiasuporte.com.br/tatu/Tatu.ps1', sha256: 'd8279a22f95cca07f1cdc6f8cad25d6b79289b614a8b453a1ef5946ebf3fa366' },
+  atual: { versao: 'Tatu 1.1.2', url: 'https://www.axiasuporte.com.br/tatu/Tatu.ps1', sha256: '6a4cdeb5e50a1eccd6e04f6597edb240b66865d5fcd93648ecd4ac688590a713' },
   velHist: 30, velExpiraMin: 12, cabVelocidade: ['DATA_HORA', 'PEDIDO', 'PEDIDO_POR', 'SONDA_ID', 'LOJA', 'HOSTNAME', 'IP_PUBLICO', 'OPERADORA', 'LINK', 'DOWNLOAD_MBPS', 'UPLOAD_MBPS', 'PING_MS', 'JITTER_MS', 'PERDA_PCT', 'DURACAO_SEG', 'ERRO']
 };
 
@@ -2761,7 +2761,7 @@ function tatuVelocidade_(ss, sondaId, b, info) {
   var res = {
     id: p.id, em: new Date().toISOString(), por: p.por || '', sondaId: sondaId, loja: info.loja, host: String(b.hostname || '').slice(0, 60),
     ip: String(v.ip || '').replace(/[^0-9a-fA-F.:]/g, '').slice(0, 45), operadora: String(v.operadora || '').slice(0, 80),
-    cidade: String(v.cidade || '').slice(0, 60), ponto: String(v.ponto || '').slice(0, 10), link: String(v.link || '').slice(0, 80),
+    cidade: String(v.cidade || '').slice(0, 60), ponto: String(v.ponto || '').replace(/^@\{iata=/, '').replace(/[^A-Za-z]/g, '').slice(0, 6), link: String(v.link || '').slice(0, 80),
     down: tatuNum_(v.down, 100000), up: tatuNum_(v.up, 100000), ping: tatuNum_(v.ping, 100000), jitter: tatuNum_(v.jitter, 100000),
     perda: tatuNum_(v.perda, 100), duracaoSeg: tatuNum_(v.duracaoSeg, 3600), erro: String(v.erro || '').slice(0, 200)
   };
