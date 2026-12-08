@@ -29,7 +29,7 @@ import { criarPesquisas } from "./pesquisas.js?v=20261207g";
 import { criarAnalytics } from "./analytics.js?v=20261207g";
 import { criarColaboradores } from "./colaboradores.js?v=20261207a";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
-import { criarLynx } from "./lynx.js?v=20261208d";
+import { criarLynx } from "./lynx.js?v=20261208e";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
@@ -584,6 +584,7 @@ function mostrarPagina() {
   document.querySelectorAll(".p-nav").forEach((a) => a.classList.toggle("on", a.getAttribute("data-nav") === p));
   if (document.querySelector(".p-side-sep[data-ligado]")) prepararGruposMenu();
   $("pageTitle").textContent = TITULOS[p];
+  if (p === "lynx") { const lg = document.createElement("img"); lg.src = "/assets/lynx-simbolo.svg"; lg.alt = ""; lg.className = "p-title-logo"; $("pageTitle").prepend(lg); }
   $("pageSub").textContent = SUBTITULOS[p] || "";
   $("pageCrumb").textContent = ((estado.empresa && estado.empresa.nome) || "Portal") + " / " + TITULOS[p];
   document.title = TITULOS[p] + (MODO === "apis" ? " | APIS" : " | Axia");

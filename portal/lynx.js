@@ -256,7 +256,7 @@ export function criarLynx(ctx) {
     const svg = '<svg viewBox="0 0 100 100" width="' + tam + '" height="' + tam + '" aria-hidden="true"><defs><linearGradient id="' + g + '" x1="0" y1="0" x2="1" y2="1">' +
       '<stop offset="0" stop-color="' + cores[0] + '"/><stop offset="1" stop-color="' + cores[1] + '"/></linearGradient></defs>' +
       '<circle cx="50" cy="50" r="' + r + '" class="lx-anel-fundo"/>' +
-      '<circle cx="50" cy="50" r="' + r + '" class="lx-anel-valor ' + cls + '" style="stroke:url(#' + g + ')" stroke-dasharray="' + (c * v / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg>';
+      (v > 0 ? '<circle cx="50" cy="50" r="' + r + '" class="lx-anel-valor ' + cls + '" style="stroke:url(#' + g + ')" stroke-dasharray="' + (c * v / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 50 50)"/>' : "") + '</svg>';
     const box = el("div", { class: "lx-anel", style: "width:" + tam + "px;height:" + tam + "px", role: "img", "aria-label": (legenda || "") + " " + (pct === null || pct === undefined ? "sem dados" : String(pct).replace(".", ",") + "%") });
     box.innerHTML = svg;
     box.appendChild(el("div", { class: "lx-anel-centro" }, [el("b", { text: pct === null || pct === undefined ? "—" : String(Math.round(pct * 10) / 10).replace(".", ",") + "%" }), legenda ? el("span", { text: legenda }) : null]));
@@ -364,7 +364,7 @@ export function criarLynx(ctx) {
         tr.appendChild(td);
       });
       const s = sondaDaLoja(lj);
-      tr.appendChild(el("td", {}, [s ? el("span", { class: "badge " + (s.online ? "lx-ok" : "lx-down"), text: s.online ? "Online" : "Sem contato" }) : el("span", { class: "muted small", text: "testada de fora" })]));
+      tr.appendChild(el("td", {}, [s ? el("span", { class: "badge " + (s.online ? "lx-ok" : "lx-down"), text: s.online ? "Online" : "Sem contato" }) : el("span", { class: "badge lx-vpn", title: "Testada pela sonda de outra loja, pela VPN", text: "via VPN" })]));
       tb.appendChild(tr);
     });
     grade.appendChild(el("section", { class: "p-card lx-s8" }, [titulo("02", "Lojas × categorias", "Clique numa célula para filtrar"),
@@ -433,7 +433,7 @@ export function criarLynx(ctx) {
     grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("06", "Servidores das sondas", "Disco, memória e processador da máquina do Tatu"),
       comRec.length ? el("div", { class: "lx-recs" }, comRec.map(cartaoRecursos))
         : el("p", { class: "muted small", text: sondas.some((s) => s.online) ? "Aparece quando a sonda estiver no Tatu 1.1 ou mais novo (ele se atualiza sozinho depois da primeira instalação da 1.1)." : "Nenhuma sonda online." })]));
-    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("07", "Velocidade da internet", "Último teste pedido no APIS"), resumoVelocidade(true)]));
+    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("07", "Velocidade da internet", "Último teste pedido no APIS"), resumoVelocidade(true), graficoVel((st.vel && st.vel.historico) || [])]));
     if (st.unifi && (st.unifi.aparelhos || []).length) grade.appendChild(secaoUnifi());
     if (st.tv) return;
 
@@ -494,7 +494,7 @@ export function criarLynx(ctx) {
         const op = operadoraDoLink(a), e = a.st.e, ok = e === "OK", x = ESTADOS[e] || ESTADOS.SEM_DADOS;
         const card = el("button", { type: "button", class: "lx-link" + (e === "DOWN" ? " fora" : ""), style: "--op:" + op.cor }, [
           el("div", { class: "lx-link-cab" }, [el("span", { class: "lx-link-op", text: op.nome }), el("b", { class: "lx-link-x", text: op.x || "" }), el("span", { class: "badge " + x.cls, text: x.nome })]),
-          el("div", { class: "lx-link-meio" }, [el("b", { text: ok || e === "DEGRADADO" ? (a.st.lat !== null && a.st.lat !== undefined ? a.st.lat + " ms" : "—") : "—" }),
+          el("div", { class: "lx-link-meio" }, [el("b", { text: ok || e === "DEGRADADO" ? (a.st.lat !== null && a.st.lat !== undefined ? (a.st.lat < 1 ? "<1 ms" : a.st.lat + " ms") : "—") : "—" }),
             el("span", { class: "muted small", text: "hoje " + (a.st.up1 === null || a.st.up1 === undefined ? "—" : String(a.st.up1).replace(".", ",") + "%") + " · 30 d " + (a.st.up30 === null || a.st.up30 === undefined ? "—" : String(a.st.up30).replace(".", ",") + "%") })]),
           spark(a.st.lh, 160, 26),
           el("span", { class: "muted small lx-link-host", text: a.host + (e === "DOWN" && a.st.desde ? " · fora " + haQuanto(a.st.desde) : "") })]);
@@ -516,7 +516,7 @@ export function criarLynx(ctx) {
     });
     const empresa = (st.empresas.find((e) => e.id === st.empresaId) || estado.empresa || {}).nome || "";
     box.appendChild(el("div", { class: "lx-tv-cab" }, [
-      el("div", { class: "lx-tv-marca" }, [el("b", { text: "LYNX" }), el("span", { text: empresa })]),
+      el("div", { class: "lx-tv-marca" }, [el("img", { src: "/assets/lynx-simbolo.svg", alt: "", class: "lx-tv-logo" }), el("div", {}, [el("b", { text: "LYNX" }), el("span", { text: empresa })])]),
       el("div", { class: "lx-tv-num lx-c-down" }, [el("b", { text: String(c.DOWN) }), el("span", { text: "fora do ar" })]),
       el("div", { class: "lx-tv-num lx-c-deg" }, [el("b", { text: String(c.DEGRADADO) }), el("span", { text: "lentos" })]),
       el("div", { class: "lx-tv-num lx-c-ok" }, [el("b", { text: String(c.OK) }), el("span", { text: "no ar" })]),
