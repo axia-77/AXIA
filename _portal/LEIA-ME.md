@@ -244,3 +244,10 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Valpemec Autopeças ligada à planilha BD_SIGATI_MASTER (1CPbmw1u9SgmGQJaS1zPQdBQvyMDNpC6DBqDJ4PAw8WA). Importação dos alvos agendada para 08/12 05h40 (cota).
 - TATU (`tatu/`): sonda nova em PowerShell (Windows Server 2012+, PS 3, .NET 4.5). Fala com o SigaTI_Coletor (protocolo sonda_config/sonda_resultados, token sgt_ com loja). Instalar-Tatu.ps1 (token cifrado DPAPI, tarefa "Axia Tatu" a cada 2 min como SYSTEM), Desinstalar-Tatu.ps1, LEIA-ME.txt. Instalado pelo cliente no servidor da Valpemec em 07/12 (loja "Valpemec São José"); a sonda antiga (TDV92) estava parada havia ~10 dias.
 - Incidente de cota (07/12): ~100 mil leituras em 24 h (limite gratuito 50 mil). Causa principal: o robô listava todas as presenças a cada 5 min. v22: presenças só dos últimos 3 min, limpeza 1x/hora, sistemas e empresas 30 min em cache.
+
+## Logos dos sistemas e Tatu para qualquer cliente (publicados em 07/12/2026)
+- Logos em Meus sistemas e no Painel (`LOGOS` em portal.js; imagens em assets/logos/): APIS, Monitor SEFAZ, STRIX, Octopus, SigaTI. Os demais seguem com ícone.
+- Tatu para qualquer cliente: token gerado no APIS (LYNX > Configuração > Sondas Tatu), só o hash SHA-256 fica em `lynxTokens/{hash}` { empresaId, loja, ativo }.
+- Robô v24 = coletor da Axia: aceita `{ schema: 1, tipo: sonda_config | sonda_resultados, token: lnx_... }` (mesmo protocolo do SigaTI_Coletor), grava na planilha da empresa (cria "LYNX - <empresa>" no Drive, pasta LYNX, se não houver). Regras de estado iguais às do SigaTI (DOWN após 2 falhas, DEGRADADO por latência/perda, FORA_HORARIO).
+- "Ativar o LYNX" (gestão, cliente novo) = robô op `preparar`. Download público do Tatu: /tatu/Tatu-sonda-Axia.zip. Instalador escolhe o endereço pelo tipo de token (lnx_ = robô da Axia; sgt_ = SigaTI_Coletor).
+- Publicação do site em 07/12 ficou presa por falha do GitHub Actions ("startup failure"); reexecutada.
