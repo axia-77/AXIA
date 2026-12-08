@@ -95,6 +95,30 @@ export function tatuNovo(versao) {
   const m = /(\d+)\.(\d+)/.exec(String(versao || ""));
   return !!m && /tatu/i.test(versao) && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 1));
 }
+/** Só as sondas Tatu, e de cada máquina só a instalação mais recente (reinstalar gera um ID novo). */
+export function sondasAtivas(sondas) {
+  const porHost = {};
+  (sondas || []).filter((x) => /tatu/i.test(x.versao || "")).forEach((x) => {
+    const k = (x.loja || "") + "|" + (x.host || x.id);
+    const atual = porHost[k];
+    if (!atual || (x.online === true) > (atual.online === true) || ((x.online === true) === (atual.online === true) && String(x.ult) > String(atual.ult))) porHost[k] = x;
+  });
+  return Object.values(porHost);
+}
+/** Operadora do link: campo "operadora" do alvo ou, se vazio, pelo nome (X1 Vivo, X2 Claro, X3 Algar; na Tantto o X2 é a NIP). */
+export const OPERADORAS = {
+  VIVO: { nome: "Vivo", cor: "#3B6FE0" }, CLARO: { nome: "Claro", cor: "#E0313B" }, ALGAR: { nome: "Algar", cor: "#1FA866" },
+  NIP: { nome: "NIP", cor: "#8E5CD8" }, AZURE: { nome: "Azure", cor: "#0EA5C6" }, OUTRA: { nome: "Outra", cor: "#7A8899" }
+};
+export function operadoraDoLink(a) {
+  const o = String((a && a.operadora) || "").toUpperCase();
+  if (OPERADORAS[o]) return Object.assign({ id: o }, OPERADORAS[o]);
+  const nome = String((a && a.nome) || "");
+  const tantto = /tantto|rosa boni/i.test(nome + " " + ((a && a.lojaDona) || ""));
+  const m = /X\s*-?\s*(\d)/i.exec(nome);
+  const id = /azure/i.test(nome) ? "AZURE" : !m ? "OUTRA" : m[1] === "1" ? "VIVO" : m[1] === "2" ? (tantto ? "NIP" : "CLARO") : m[1] === "3" ? "ALGAR" : "OUTRA";
+  return Object.assign({ id, x: m ? "X" + m[1] : "" }, OPERADORAS[id]);
+}
 const fmtMbps = (v) => (v === null || v === undefined ? "—" : (v >= 100 ? Math.round(v) : String(v).replace(".", ",")));
 
 /** Valida o formulário do alvo. Devolve { dados } ou { erro }. */
@@ -222,14 +246,20 @@ export function criarLynx(ctx) {
 
   /* ---------- Painel NOC (como o Monitoramento do SigaTI, no visual do APIS) ---------- */
   const corPct = (v) => (v === null || v === undefined ? "lx-sem" : v >= 99 ? "lx-ok" : v >= 95 ? "lx-deg" : "lx-down");
-  function anel(pct, tam, legenda) {
+  // Anéis com degradê (mesmo desenho em todo o LYNX). corForcada: "lx-ok" | "lx-deg" | "lx-down" | "lx-sem".
+  const DEGRADE = { "lx-ok": ["#3EE0D0", "#1E9E7A"], "lx-deg": ["#FFD86B", "#E0942A"], "lx-down": ["#FF8A8E", "#C62A35"], "lx-sem": ["#AAB6C2", "#7A8899"] };
+  let gradSeq = 0;
+  function anel(pct, tam, legenda, corForcada) {
     const r = 42, c = 2 * Math.PI * r, v = pct === null || pct === undefined ? 0 : Math.max(0, Math.min(100, pct));
-    const cls = corPct(pct);
-    const svg = '<svg viewBox="0 0 100 100" width="' + tam + '" height="' + tam + '" aria-hidden="true"><circle cx="50" cy="50" r="' + r + '" class="lx-anel-fundo"/>' +
-      '<circle cx="50" cy="50" r="' + r + '" class="lx-anel-valor ' + cls + '" stroke-dasharray="' + (c * v / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg>';
+    const cls = corForcada || corPct(pct);
+    const g = "lxg" + (++gradSeq), cores = DEGRADE[cls] || DEGRADE["lx-sem"];
+    const svg = '<svg viewBox="0 0 100 100" width="' + tam + '" height="' + tam + '" aria-hidden="true"><defs><linearGradient id="' + g + '" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="' + cores[0] + '"/><stop offset="1" stop-color="' + cores[1] + '"/></linearGradient></defs>' +
+      '<circle cx="50" cy="50" r="' + r + '" class="lx-anel-fundo"/>' +
+      '<circle cx="50" cy="50" r="' + r + '" class="lx-anel-valor ' + cls + '" style="stroke:url(#' + g + ')" stroke-dasharray="' + (c * v / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg>';
     const box = el("div", { class: "lx-anel", style: "width:" + tam + "px;height:" + tam + "px", role: "img", "aria-label": (legenda || "") + " " + (pct === null || pct === undefined ? "sem dados" : String(pct).replace(".", ",") + "%") });
     box.innerHTML = svg;
-    box.appendChild(el("div", { class: "lx-anel-centro" }, [el("b", { text: pct === null || pct === undefined ? "—" : String(pct).replace(".", ",") + "%" }), legenda ? el("span", { text: legenda }) : null]));
+    box.appendChild(el("div", { class: "lx-anel-centro" }, [el("b", { text: pct === null || pct === undefined ? "—" : String(Math.round(pct * 10) / 10).replace(".", ",") + "%" }), legenda ? el("span", { text: legenda }) : null]));
     return box;
   }
   /** Latência dos últimos testes (-1 = sem resposta). */
@@ -296,7 +326,7 @@ export function criarLynx(ctx) {
   }
   function renderPainel(box) {
     const todos = montarAlvos(st.cadastro, st.estado);
-    const sondas = (st.estado && st.estado.sondas) || [];
+    const sondas = sondasAtivas((st.estado && st.estado.sondas) || []);
     if (st.tv) cabecalhoTv(box, todos);
     else filtrosPainel(box, todos);
     const grade = el("div", { class: "lx-grade12" });
@@ -354,7 +384,7 @@ export function criarLynx(ctx) {
             el("div", {}, [el("b", { class: "lx-c-ok", text: String(cn.OK) }), " no ar · ", el("b", { class: "lx-c-down", text: String(cn.DOWN) }), " fora · ", el("b", { class: "lx-c-deg", text: String(cn.DEGRADADO) }), " lentos"]),
             el("div", { class: "muted", text: (cn.SEM_DADOS + cn.VERIFICANDO) + " sem dados · " + cn.FORA_HORARIO + " fora do horário" })])]),
           el("div", { class: "lx-loja-sonda small muted" }, [s ? el("span", { class: "lx-dot " + (s.online ? "lx-ok" : "lx-down") }) : null,
-            s ? " " + (s.host || "sonda") + " · último envio " + haQuanto(s.ult) : " Testada pela sonda de outra loja ou sem sonda"])
+            s ? " " + (s.host || "sonda") + " · último envio " + haQuanto(s.ult) : textoTestadaDe(l, sondas)])
         ]);
         card.addEventListener("click", () => { st.filtro.loja = st.filtro.loja === nome ? "" : nome; render(); });
         lj.appendChild(card);
@@ -362,7 +392,10 @@ export function criarLynx(ctx) {
       grade.appendChild(lj);
     }
 
-    // 03 Problemas | 04 Eventos
+    const secL = secaoLinks(todos);
+    if (secL) grade.appendChild(secL);
+
+    // 04 Problemas | 05 Eventos
     const pr = problemas(todos).filter((a) => a.st.e !== "SEM_DADOS");
     const listaPr = el("div", { class: "lx-lista" });
     sondas.filter((s) => s.online && s.rec).forEach((s) => alertasRecursos(s.rec).forEach((al) => {
@@ -382,7 +415,7 @@ export function criarLynx(ctx) {
       listaPr.appendChild(li);
     });
     else if (!listaPr.children.length) listaPr.appendChild(el("p", { class: "muted", text: "Tudo no ar." }));
-    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("03", "Problemas ativos", "Fora do ar e lentos"), listaPr]));
+    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("04", "Problemas ativos", "Fora do ar e lentos"), listaPr]));
     const listaEv = el("div", { class: "lx-lista" });
     if (st.eventos.length) st.eventos.slice(0, 30).forEach((ev) => {
       const q = ev.quando && ev.quando.toDate ? ev.quando.toDate() : new Date(ev.quando);
@@ -393,14 +426,14 @@ export function criarLynx(ctx) {
       listaEv.appendChild(li);
     });
     else listaEv.appendChild(el("p", { class: "muted", text: "Nenhum evento ainda." }));
-    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("04", "Eventos recentes", "Quedas, voltas e lentidão"), listaEv]));
+    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("05", "Eventos recentes", "Quedas, voltas e lentidão"), listaEv]));
 
     // Servidores das sondas (disco, memória, CPU) | Velocidade da internet
     const comRec = sondas.filter((s) => s.rec && s.online);
-    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("05", "Servidores das sondas", "Disco, memória e processador da máquina do Tatu"),
+    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("06", "Servidores das sondas", "Disco, memória e processador da máquina do Tatu"),
       comRec.length ? el("div", { class: "lx-recs" }, comRec.map(cartaoRecursos))
         : el("p", { class: "muted small", text: sondas.some((s) => s.online) ? "Aparece quando a sonda estiver no Tatu 1.1 ou mais novo (ele se atualiza sozinho depois da primeira instalação da 1.1)." : "Nenhuma sonda online." })]));
-    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("06", "Velocidade da internet", "Último teste pedido no APIS"), resumoVelocidade(true)]));
+    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("07", "Velocidade da internet", "Último teste pedido no APIS"), resumoVelocidade(true)]));
     if (st.unifi && (st.unifi.aparelhos || []).length) grade.appendChild(secaoUnifi());
     if (st.tv) return;
 
@@ -413,7 +446,7 @@ export function criarLynx(ctx) {
       ver.addEventListener("click", (e) => { e.stopPropagation(); detalhe(a.id); });
       const tr = el("tr", { class: "iv-linha" }, [
         el("td", {}, [pill(a.st.e), el("span", { class: "muted small", text: a.st.e !== "SEM_DADOS" ? haQuanto(a.st.desde) : "" })]),
-        el("td", {}, [el("b", { text: a.nome }), el("span", { class: "muted small", text: nomeCat(a.categoria) + " · " + (CRIT[a.criticidade] || CRIT.MEDIA).nome.toLowerCase() + (a.horario === "COMERCIAL" ? " · comercial" : "") })]),
+        el("td", {}, [el("b", {}, [a.categoria === "LINK" ? el("i", { class: "lx-op-dot", style: "background:" + operadoraDoLink(a).cor, title: operadoraDoLink(a).nome }) : null, a.nome]), el("span", { class: "muted small", text: nomeCat(a.categoria) + " · " + (CRIT[a.criticidade] || CRIT.MEDIA).nome.toLowerCase() + (a.horario === "COMERCIAL" ? " · comercial" : "") })]),
         el("td", {}, [el("span", { text: lojaDe(a) }), a.loja && a.loja !== lojaDe(a) ? el("span", { class: "muted small", text: "testado de " + a.loja }) : null]),
         el("td", { class: "mono small", text: a.metodo + " " + a.host + (a.metodo === "TCP" ? ":" + a.porta : "") }),
         el("td", {}, [spark(a.st.lh), el("span", { class: "muted small", text: (a.st.lat !== null && a.st.lat !== undefined && a.st.e !== "DOWN" ? a.st.lat + " ms" : "–") + (a.st.perda ? " · perda " + a.st.perda + "%" : "") })]),
@@ -425,7 +458,7 @@ export function criarLynx(ctx) {
       tbA.appendChild(tr);
     });
     if (!lista.length) tbA.appendChild(el("tr", {}, [el("td", { colspan: "8", class: "muted", text: "Nenhum alvo com estes filtros." })]));
-    grade.appendChild(el("section", { class: "p-card lx-s12" }, [titulo("08", "Alvos monitorados", lista.length + " de " + todos.length),
+    grade.appendChild(el("section", { class: "p-card lx-s12" }, [titulo("09", "Alvos monitorados", lista.length + " de " + todos.length),
       el("div", { class: "tbl-wrap lx-tabela-alvos" }, [el("table", { class: "u-table" }, [el("thead", {}, [el("tr", {}, ["Estado", "Alvo", "Loja", "Teste", "Latência", "Hoje", "30 dias", ""].map((t, i) => el("th", { class: i === 5 ? "num" : "", text: t })))]), tbA])])]));
 
     // 06 Sondas
@@ -436,9 +469,39 @@ export function criarLynx(ctx) {
         el("td", {}, [el("span", { class: "badge " + (s.online ? "lx-ok" : "lx-down"), text: s.online ? "Online" : "Sem contato" })]),
         el("td", { class: "small", text: haQuanto(s.ult) }), el("td", { class: "small", text: s.alvos + (s.fora ? " · " + s.fora + " sem resposta" : "") }),
         el("td", { class: "small", text: s.ciclo ? s.ciclo + " s" : "—" }), el("td", { class: "small muted", text: s.versao })])));
-      grade.appendChild(el("section", { class: "p-card lx-s12" }, [titulo("09", "Sondas", "Tatu e sondas do SigaTI instaladas nas lojas"),
+      grade.appendChild(el("section", { class: "p-card lx-s12" }, [titulo("10", "Sondas", "Tatu e sondas do SigaTI instaladas nas lojas"),
         el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table" }, [el("thead", {}, [el("tr", {}, ["Sonda", "Loja", "Situação", "Último envio", "Alvos", "Ciclo", "Versão"].map((t) => el("th", { text: t })))]), tbS])])]));
     }
+  }
+
+  /** "Testada via VPN pela sonda de Valpemec São José (ADSERVER1) · há 1 min" para lojas sem sonda própria. */
+  function textoTestadaDe(lista, sondas) {
+    const de = [...new Set(lista.map((a) => a.loja).filter(Boolean))];
+    if (!de.length) return " Sem sonda";
+    const partes = de.map((lj) => { const s = sondas.find((x) => x.loja === lj && x.online) || sondas.find((x) => x.loja === lj); return s ? lj + " (" + (s.host || "sonda") + (s.online ? ", último envio " + haQuanto(s.ult) : ", sem contato") + ")" : lj; });
+    return " Testada via VPN pela sonda de " + partes.join(" e ");
+  }
+
+  /* ---------- Links de internet (cores das operadoras) ---------- */
+  function secaoLinks(todos) {
+    const links = todos.filter((a) => a.categoria === "LINK");
+    if (!links.length) return null;
+    const porLoja = {};
+    links.forEach((a) => { (porLoja[lojaDe(a)] = porLoja[lojaDe(a)] || []).push(a); });
+    const legenda = el("div", { class: "lx-op-legenda" }, ["VIVO", "CLARO", "ALGAR", "NIP"].map((k) => el("span", {}, [el("i", { style: "background:" + OPERADORAS[k].cor }), OPERADORAS[k].nome + (k === "VIVO" ? " · X1" : k === "CLARO" ? " · X2" : k === "ALGAR" ? " · X3" : " · X2 Tantto")])));
+    const grupos = Object.keys(porLoja).sort((a, b) => a.localeCompare(b, "pt-BR")).map((lj) => el("div", { class: "lx-links-loja" }, [el("b", { class: "lx-links-tit", text: lj }),
+      el("div", { class: "lx-links" }, porLoja[lj].sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR")).map((a) => {
+        const op = operadoraDoLink(a), e = a.st.e, ok = e === "OK", x = ESTADOS[e] || ESTADOS.SEM_DADOS;
+        const card = el("button", { type: "button", class: "lx-link" + (e === "DOWN" ? " fora" : ""), style: "--op:" + op.cor }, [
+          el("div", { class: "lx-link-cab" }, [el("span", { class: "lx-link-op", text: op.nome }), el("b", { class: "lx-link-x", text: op.x || "" }), el("span", { class: "badge " + x.cls, text: x.nome })]),
+          el("div", { class: "lx-link-meio" }, [el("b", { text: ok || e === "DEGRADADO" ? (a.st.lat !== null && a.st.lat !== undefined ? a.st.lat + " ms" : "—") : "—" }),
+            el("span", { class: "muted small", text: "hoje " + (a.st.up1 === null || a.st.up1 === undefined ? "—" : String(a.st.up1).replace(".", ",") + "%") + " · 30 d " + (a.st.up30 === null || a.st.up30 === undefined ? "—" : String(a.st.up30).replace(".", ",") + "%") })]),
+          spark(a.st.lh, 160, 26),
+          el("span", { class: "muted small lx-link-host", text: a.host + (e === "DOWN" && a.st.desde ? " · fora " + haQuanto(a.st.desde) : "") })]);
+        card.addEventListener("click", () => detalhe(a.id));
+        return card;
+      }))]));
+    return el("section", { class: "p-card lx-s12" }, [titulo("03", "Links de internet", "Cor da operadora · latência agora, uptime e histórico"), legenda, el("div", { class: "lx-links-grade" }, grupos)]);
   }
 
   /* ---------- Modo TV ---------- */
@@ -472,20 +535,22 @@ export function criarLynx(ctx) {
   }
   function cartaoRecursos(s) {
     const r = s.rec || {};
-    const linhas = [];
+    const cor = (uso) => (uso >= 90 ? "lx-down" : uso >= 80 ? "lx-deg" : "lx-ok");
+    const medidor = (uso, rotulo, det) => el("div", { class: "lx-rec-med" }, [anel(Math.round(uso * 10) / 10, 104, "usado", cor(uso)), el("b", { text: rotulo }), el("span", { class: "muted small", text: det })]);
+    const meds = [];
     (r.discos || []).slice().sort((a, b) => (a.u === "D:" ? -1 : b.u === "D:" ? 1 : a.u.localeCompare(b.u))).forEach((d) => {
       const uso = d.totalGB ? (1 - d.livreGB / d.totalGB) * 100 : 0;
-      linhas.push(barra(uso, "Disco " + d.u + (d.rot ? " (" + d.rot + ")" : ""), fmtGB(d.livreGB) + " livres de " + fmtGB(d.totalGB) + " · " + Math.round(uso) + "% usado"));
+      meds.push(medidor(uso, "Disco " + d.u + (d.rot ? " " + d.rot : ""), fmtGB(d.livreGB) + " livres de " + fmtGB(d.totalGB)));
     });
     if (r.ramTotalMB) {
       const uso = (1 - r.ramLivreMB / r.ramTotalMB) * 100;
-      linhas.push(barra(uso, "Memória RAM", ((r.ramTotalMB - r.ramLivreMB) / 1024).toFixed(1).replace(".", ",") + " de " + (r.ramTotalMB / 1024).toFixed(1).replace(".", ",") + " GB em uso · " + Math.round(uso) + "%"));
+      meds.push(medidor(uso, "Memória RAM", ((r.ramTotalMB - r.ramLivreMB) / 1024).toFixed(1).replace(".", ",") + " de " + (r.ramTotalMB / 1024).toFixed(1).replace(".", ",") + " GB"));
     }
-    if (r.cpu !== null && r.cpu !== undefined) linhas.push(barra(r.cpu, "Processador", Math.round(r.cpu) + "% agora"));
+    if (r.cpu !== null && r.cpu !== undefined) meds.push(medidor(r.cpu, "Processador", "carga agora"));
     const lig = r.ligadoH ? (r.ligadoH >= 48 ? Math.floor(r.ligadoH / 24) + " dias" : r.ligadoH + " h") : "";
     return el("div", { class: "lx-rec" }, [
       el("div", { class: "lx-rec-cab" }, [el("b", { text: s.host || s.id }), el("span", { class: "muted small", text: [s.ip, s.loja, r.so, lig ? "ligado há " + lig : "", r.em ? "lido " + haQuanto(r.em) : ""].filter(Boolean).join(" · ") })]),
-      ...linhas]);
+      el("div", { class: "lx-rec-meds" }, meds)]);
   }
 
   /* ---------- UniFi (nuvem da Ubiquiti) ---------- */
@@ -551,7 +616,7 @@ export function criarLynx(ctx) {
           s ? el("div", {}, [ico(ICO_CABO), el("b", { text: String(c.wiredClient || 0) }), el("span", { text: "no cabo" })]) : null])]),
         tiles]);
     });
-    return el("section", { class: "p-card lx-s12" }, [titulo("07", "Wi-Fi e switches UniFi", "Pela nuvem da Ubiquiti" + (consoleU ? " · controladora " + consoleU.n : "") + (em ? " · atualizado " + haQuanto(em) : "")),
+    return el("section", { class: "p-card lx-s12" }, [titulo("08", "Wi-Fi e switches UniFi", "Pela nuvem da Ubiquiti" + (consoleU ? " · controladora " + consoleU.n : "") + (em ? " · atualizado " + haQuanto(em) : "")),
       kpis, el("div", { class: "lx-uf-grade" }, cards)]);
   }
 
@@ -576,7 +641,8 @@ export function criarLynx(ctx) {
       num(u.ping === null || u.ping === undefined ? "—" : String(u.ping), "ms", "ping"),
       compacto ? null : num(u.jitter === null || u.jitter === undefined ? "—" : String(u.jitter).replace(".", ","), "ms", "variação (jitter)"),
       compacto ? null : num(u.perda === null || u.perda === undefined ? "—" : String(u.perda), "%", "perda")]));
-    box.appendChild(el("p", { class: "muted small", text: [u.link ? "Link: " + u.link : "", u.operadora, u.ip, u.loja ? "medido em " + u.loja + (u.host ? " (" + u.host + ")" : "") : "", u.em ? haQuanto(u.em) : ""].filter(Boolean).join(" · ") }));
+    if (u.link) { const op = operadoraDoLink({ nome: u.link }); box.appendChild(el("div", { class: "lx-vel-link", style: "--op:" + op.cor }, [el("span", { class: "lx-link-op", text: op.nome + (op.x ? " · " + op.x : "") }), el("b", { text: u.link })])); }
+    box.appendChild(el("p", { class: "muted small", text: [u.link ? "" : "", u.operadora, u.ip, u.loja ? "medido em " + u.loja + (u.host ? " (" + u.host + ")" : "") : "", u.em ? haQuanto(u.em) : ""].filter(Boolean).join(" · ") }));
     if (u.erro) box.appendChild(el("p", { class: "msg erro", text: u.erro }));
     return box;
   }
@@ -592,7 +658,7 @@ export function criarLynx(ctx) {
     return g;
   }
   function renderVelocidade(box) {
-    const sondas = ((st.estado && st.estado.sondas) || []).filter((s) => s.online);
+    const sondas = sondasAtivas((st.estado && st.estado.sondas) || []).filter((s) => s.online);
     const novas = sondas.filter((s) => tatuNovo(s.versao));
     const card = el("section", { class: "p-card" }, [el("h2", { text: "Velocidade da internet" }),
       el("p", { class: "muted small", text: "O teste roda no servidor onde está o Tatu: mede o download, o upload, o ping, a variação e a perda até os servidores da Cloudflare (com ponto de presença no Brasil). Ele usa a internet por uns 30 segundos, por isso só roda quando alguém pede. O resultado mostra o IP público e a operadora, e qual link cadastrado (categoria Links de internet) foi usado." })]);

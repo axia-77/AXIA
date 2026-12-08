@@ -22,7 +22,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$VERSAO = 'Tatu 1.1.0'
+$VERSAO = 'Tatu 1.1.1'
 $ArquivoConfig = Join-Path $Pasta 'tatu.json'
 $ArquivoAlvos = Join-Path $Pasta 'alvos.json'
 $ArquivoLog = Join-Path $Pasta 'tatu.log'
@@ -282,13 +282,25 @@ function Testar-Velocidade($alvos) {
   $inicio = Get-Date
   $r = @{ ok = $false; down = $null; up = $null; ping = $null; jitter = $null; perda = $null; ip = ''; operadora = ''; cidade = ''; ponto = ''; link = ''; erro = '' }
   try {
-    # Quem somos na internet (IP publico e operadora)
+    # Quem somos na internet (IP publico e operadora). 1.1.1: se o /meta falhar, usa o /cdn-cgi/trace (texto simples).
     try {
-      $req = [Net.HttpWebRequest]::Create($VelBase + '/meta'); $req.Timeout = 10000; $req.UserAgent = 'Tatu'
+      $req = [Net.HttpWebRequest]::Create($VelBase + '/meta'); $req.Timeout = 10000; $req.UserAgent = 'Mozilla/5.0 (Windows NT 6.3) Tatu'
+      $req.Referer = $VelBase + '/'
       $resp = $req.GetResponse(); $leitor = New-Object IO.StreamReader($resp.GetResponseStream(), [Text.Encoding]::UTF8)
       $meta = $leitor.ReadToEnd() | ConvertFrom-Json; $leitor.Close(); $resp.Close()
       $r.ip = [string]$meta.clientIp; $r.operadora = [string]$meta.asOrganization; $r.cidade = [string]$meta.city; $r.ponto = [string]$meta.colo
-    } catch { }
+    } catch { Escrever-Log ('Velocidade: /meta falhou (' + $_.Exception.Message + '); tentando /cdn-cgi/trace.') }
+    if (-not $r.ip) {
+      try {
+        $req = [Net.HttpWebRequest]::Create($VelBase + '/cdn-cgi/trace'); $req.Timeout = 10000; $req.UserAgent = 'Mozilla/5.0 (Windows NT 6.3) Tatu'
+        $resp = $req.GetResponse(); $leitor = New-Object IO.StreamReader($resp.GetResponseStream(), [Text.Encoding]::UTF8)
+        $texto = $leitor.ReadToEnd(); $leitor.Close(); $resp.Close()
+        foreach ($l in ($texto -split "`n")) {
+          if ($l -match '^ip=(.+)$') { $r.ip = $Matches[1].Trim() }
+          elseif ($l -match '^colo=(.+)$' -and -not $r.ponto) { $r.ponto = $Matches[1].Trim() }
+        }
+      } catch { Escrever-Log ('Velocidade: /cdn-cgi/trace falhou (' + $_.Exception.Message + ').') }
+    }
     # Qual dos links cadastrados (categoria Links de internet) tem esse IP
     if ($r.ip) {
       foreach ($a in @($alvos)) {

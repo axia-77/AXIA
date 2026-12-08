@@ -1080,3 +1080,28 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .lx-uf-tile-t b{font-size:12px;color:var(--hd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lx-uf-tile-t small{font-size:10px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lx-uf-upd{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#D4A72C}
+
+/* LYNX visual 2 (08/12 c): medidores dos servidores, links por operadora */
+.lx-anel-valor{stroke-linecap:round;filter:drop-shadow(0 0 3px rgba(43,196,196,.18))}
+.lx-rec-meds{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}
+.lx-rec-med{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 6px;border-radius:14px;background:var(--alt);border:1px solid var(--bd)}
+.lx-rec-med>b{font-size:13px;color:var(--hd);margin-top:4px}
+.lx-op-legenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:12px;font-size:12px;color:var(--mu)}
+.lx-op-legenda span{display:flex;align-items:center;gap:6px}
+.lx-op-legenda i,.lx-op-dot{display:inline-block;width:10px;height:10px;border-radius:3px}
+.lx-op-dot{margin-right:6px;vertical-align:middle}
+.lx-links-grade{display:flex;flex-direction:column;gap:14px}
+.lx-links-tit{display:block;font-size:13px;color:var(--hd);margin-bottom:8px}
+.lx-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.lx-link{position:relative;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--hd);cursor:pointer;padding:12px 12px 10px 16px;border-radius:14px;border:1px solid var(--bd);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--op) 22%,var(--card)) 0%,var(--card) 70%);overflow:hidden}
+.lx-link::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--op)}
+.lx-link.fora{border-color:#E5484D;box-shadow:0 0 0 1px rgba(229,72,77,.35)}
+.lx-link-cab{display:flex;align-items:center;gap:8px}
+.lx-link-op{font:700 11px 'Space Grotesk',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--op);padding:3px 8px;border-radius:999px}
+.lx-link-x{font:700 18px 'Space Grotesk',sans-serif;margin-right:auto}
+.lx-link-meio{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.lx-link-meio>b{font:700 22px 'Space Grotesk',sans-serif}
+.lx-link .lx-spark-linha{stroke:var(--op)}
+.lx-link-host{font-family:ui-monospace,monospace;font-size:11px}
+.lx-vel-link{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;border:1px solid var(--bd);background:linear-gradient(90deg,color-mix(in srgb,var(--op) 22%,var(--card)),var(--card))}

@@ -2592,7 +2592,7 @@ var TATU = {
   cabEventos: ['DATA_HORA', 'ID_ALVO', 'NOME', 'CATEGORIA', 'LOJA', 'CRITICIDADE', 'DE', 'PARA', 'DETALHE', 'DURACAO_MIN'],
   cabSondas: ['SONDA_ID', 'LOJA', 'HOSTNAME', 'IP_LOCAL', 'VERSAO', 'ULTIMO_CONTATO', 'ALVOS', 'FORA', 'DURACAO_SEG', 'TOKEN_ID', 'PRIMEIRO_CONTATO'],
   // Versão atual do Tatu publicada no site (/tatu/Tatu.ps1). A sonda 1.1+ se atualiza sozinha conferindo este SHA-256.
-  atual: { versao: 'Tatu 1.1.0', url: 'https://www.axiasuporte.com.br/tatu/Tatu.ps1', sha256: '8675dbbe0c9b53cdbddd25d7b6e30e80c96d35cb0294e7576301e751cbb6991b' },
+  atual: { versao: 'Tatu 1.1.1', url: 'https://www.axiasuporte.com.br/tatu/Tatu.ps1', sha256: 'd8279a22f95cca07f1cdc6f8cad25d6b79289b614a8b453a1ef5946ebf3fa366' },
   velHist: 30, velExpiraMin: 12, cabVelocidade: ['DATA_HORA', 'PEDIDO', 'PEDIDO_POR', 'SONDA_ID', 'LOJA', 'HOSTNAME', 'IP_PUBLICO', 'OPERADORA', 'LINK', 'DOWNLOAD_MBPS', 'UPLOAD_MBPS', 'PING_MS', 'JITTER_MS', 'PERDA_PCT', 'DURACAO_SEG', 'ERRO']
 };
 
