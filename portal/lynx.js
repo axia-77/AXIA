@@ -408,10 +408,14 @@ export function criarLynx(ctx) {
       el("span", { class: "lx-item-t" }, [el("span", {}, [el("b", { text: "UniFi · " + d.n }), " ", el("span", { class: "badge lx-down", text: d.st })]),
         el("span", { class: "muted small", text: [d.mod, d.ip, "visto pela nuvem UniFi"].filter(Boolean).join(" · ") })])])));
     if (pr.length) pr.slice(0, 40).forEach((a) => {
+      const chA = st.config && st.config.alertasAbertos && st.config.alertasAbertos[a.id];
       const li = el("button", { type: "button", class: "lx-item" }, [el("span", { class: "lx-dot " + (ESTADOS[a.st.e] || ESTADOS.SEM_DADOS).cls }),
-        el("span", { class: "lx-item-t" }, [el("span", {}, [el("b", { text: a.nome }), " ", pill(a.st.e)]),
+        el("span", { class: "lx-item-t" }, [el("span", {}, [el("b", { text: a.nome }), " ", pill(a.st.e), chA ? el("span", { class: "badge lx-vpn lx-ch-link", title: "Abrir o chamado aberto pelo LYNX", text: "chamado #" + chA.numero }) : null]),
           el("span", { class: "muted small", text: [lojaDe(a), nomeCat(a.categoria), a.host, haQuanto(a.st.desde), a.st.det].filter(Boolean).join(" · ") })])]);
-      li.addEventListener("click", () => detalhe(a.id));
+      li.addEventListener("click", (e) => {
+        if (chA && e.target.closest(".lx-ch-link")) { location.hash = "#chamados?id=" + encodeURIComponent(chA.id); return; }
+        detalhe(a.id);
+      });
       listaPr.appendChild(li);
     });
     else if (!listaPr.children.length) listaPr.appendChild(el("p", { class: "muted", text: "Tudo no ar." }));
@@ -1086,7 +1090,49 @@ export function criarLynx(ctx) {
     card.appendChild(el("div", { class: "row-btns" }, [sinc]));
     box.appendChild(card);
     if (ligado()) cardTokens(box);
+    if (ligado()) cardAlertas(box);
     if (ligado()) cardUnifi(box);
+  }
+  /* ---------- Alertas (L3): chamado no APIS e avisos por e-mail/celular ---------- */
+  async function cardAlertas(box) {
+    const c = st.config || {};
+    const a = c.alertas || { ativo: false, acoes: { ALTA: "chamado", MEDIA: "aviso", BAIXA: "nada" } };
+    const card = el("section", { class: "p-card" }, [el("h2", { text: "Alertas" }),
+      el("p", { class: "muted small", text: "Quando um alvo fica fora do ar (2 testes seguidos, uns 4 minutos), o robô age conforme a criticidade do alvo. Chamado: abre um chamado de prioridade crítica no departamento escolhido, que avisa na hora por e-mail e no celular; se voltar, anota no chamado e marca como resolvido. Aviso: e-mail e celular para quem recebe chamados no departamento, respeitando a jornada. Se 5 ou mais caírem juntos na mesma loja (link, VPN ou energia), vira um chamado só da loja." })]);
+    box.appendChild(card);
+    if (c.alertasErro) card.appendChild(el("p", { class: "msg erro", text: "Último erro: " + c.alertasErro }));
+    const ab = Object.keys(c.alertasAbertos || {}).filter((k) => k.indexOf("LOJA:") !== 0);
+    if (ab.length) card.appendChild(el("p", { class: "msg", text: ab.length + " alvo(s) com chamado aberto pelo LYNX agora." }));
+    if (!gestor()) { card.appendChild(el("p", { class: "muted small", text: a.ativo ? "Ligados · departamento " + (a.departamentoNome || "—") : "Desligados." })); return; }
+    const ativo = el("input", { type: "checkbox" }); ativo.checked = !!a.ativo;
+    const selD = el("select", { "aria-label": "Departamento" }, [el("option", { value: "", text: "Carregando departamentos..." })]);
+    const OP = [["chamado", "Abrir chamado"], ["aviso", "Só avisar (e-mail e celular)"], ["nada", "Só no painel"]];
+    const selA = {};
+    const linhas = ["ALTA", "MEDIA", "BAIXA"].map((k) => {
+      selA[k] = el("select", { "aria-label": "Criticidade " + k }, OP.map(([v, t]) => el("option", { value: v, text: t })));
+      selA[k].value = (a.acoes && a.acoes[k]) || (k === "ALTA" ? "chamado" : k === "MEDIA" ? "aviso" : "nada");
+      return el("label", { class: "f-field" }, [el("span", { text: "Criticidade " + (CRIT[k] || {}).nome.toLowerCase() }), selA[k]]);
+    });
+    const salvar = el("button", { type: "button", class: "pill-btn btn-primary", text: "Salvar alertas" });
+    salvar.addEventListener("click", async () => {
+      salvar.disabled = true; setMsg($("lxMsg"), "Salvando...");
+      try {
+        await robo({ op: "alertas", alertas: { ativo: ativo.checked, departamentoId: selD.value, acoes: { ALTA: selA.ALTA.value, MEDIA: selA.MEDIA.value, BAIXA: selA.BAIXA.value } } });
+        setMsg($("lxMsg"), ativo.checked ? "Alertas ligados. Valem para as próximas quedas." : "Alertas desligados.");
+      } catch (err) { setMsg($("lxMsg"), "Não foi possível salvar: " + err.message, true); }
+      finally { salvar.disabled = false; }
+    });
+    card.append(el("label", { class: "lx-chk" }, [ativo, el("span", { text: "Ligar os alertas" })]),
+      el("label", { class: "f-field" }, [el("span", { text: "Departamento que recebe" }), selD]),
+      el("div", { class: "lx-al-grade" }, linhas), el("div", { class: "row-btns" }, [salvar]));
+    try {
+      const ds = await getDocs(col("departamentos"));
+      selD.textContent = "";
+      selD.appendChild(el("option", { value: "", text: "Escolha o departamento" }));
+      ds.docs.map((d) => ({ id: d.id, nome: d.data().nome || d.id })).sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"))
+        .forEach((d) => selD.appendChild(el("option", { value: d.id, text: d.nome })));
+      selD.value = a.departamentoId || (ds.docs.find((d) => /^TI\b/i.test(d.data().nome || "")) || { id: "" }).id;
+    } catch (err) { selD.textContent = ""; selD.appendChild(el("option", { value: a.departamentoId || "", text: a.departamentoNome || "Não foi possível listar" })); }
   }
   function cardUnifi(box) {
     const c = st.config || {};

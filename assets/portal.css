@@ -1138,3 +1138,8 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .p-title-logo{height:1.35em}
 .lx-tv-logo{height:52px}
 .lx-tv-marca{flex-direction:row}
+
+.lx-al-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.lx-ch-link{margin-left:6px;text-decoration:none}
+.lx-chk{display:flex;align-items:center;gap:8px;margin:6px 0 10px;font-weight:600;color:var(--hd)}
+.lx-ch-link{cursor:pointer}

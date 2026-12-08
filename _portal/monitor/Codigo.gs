@@ -2371,6 +2371,7 @@ function lynxSincEmpresa_(empresaId, cfg) {
   }
 
   // 3) Eventos novos
+  var novosEventos = [];
   var abaEv = ss.getSheetByName(LYNX.abaEventos);
   if (abaEv) {
     var ultimaLinha = abaEv.getLastRow();
@@ -2383,6 +2384,9 @@ function lynxSincEmpresa_(empresaId, cfg) {
         var o = {}; cab.forEach(function (c, j) { o[c] = l[j]; });
         var q = lynxData_(o.DATA_HORA);
         if (!q || !o.ID_ALVO) return;
+        novosEventos.push({ quando: q, alvoId: String(o.ID_ALVO), nome: String(o.NOME || ''), categoria: String(o.CATEGORIA || ''), loja: String(o.LOJA || ''),
+          criticidade: String(o.CRITICIDADE || 'MEDIA').toUpperCase(), de: String(o.DE || ''), para: String(o.PARA || ''), detalhe: String(o.DETALHE || ''),
+          duracaoMin: o.DURACAO_MIN === '' ? null : Number(o.DURACAO_MIN) });
         fsSet_(base + '/lynxEventos/ev' + (desdeLinha + 1 + i), {
           quando: q, alvoId: String(o.ID_ALVO), nome: String(o.NOME || ''), categoria: String(o.CATEGORIA || ''), loja: String(o.LOJA || ''),
           criticidade: String(o.CRITICIDADE || 'MEDIA'), de: String(o.DE || ''), para: String(o.PARA || ''), detalhe: String(o.DETALHE || '').slice(0, 200),
@@ -2392,6 +2396,12 @@ function lynxSincEmpresa_(empresaId, cfg) {
       mudou.ultimaLinhaEvento = ate;
     }
   }
+  // 3b) Alertas (L3): chamado no APIS e avisos por e-mail/celular conforme a criticidade
+  if (novosEventos.length && cfg.alertas && cfg.alertas.ativo) {
+    try { lynxAlertas_(empresaId, cfg, novosEventos, ss, mudou); }
+    catch (eA) { Logger.log('LYNX alertas ' + empresaId + ': ' + eA); mudou.alertasErro = String(eA.message || eA).slice(0, 200); }
+  }
+
   // 4) UniFi pela nuvem da Ubiquiti (se a gestão ligou a chave da Site Manager API)
   try { lynxUnifi_(empresaId, cfg, mudou, agora); }
   catch (eU) { mudou.unifiErro = String(eU.message || eU).slice(0, 200); }
@@ -2477,6 +2487,160 @@ function lynxEscreverAlvos_(ss, lista) {
   SpreadsheetApp.flush();
 }
 
+/* ===================================================================
+ * LYNX L3 — alertas (08/12/2026)
+ * lynx/config.alertas = { ativo, departamentoId, departamentoNome, acoes: { ALTA: 'chamado', MEDIA: 'aviso', BAIXA: 'nada' } }
+ * (gravado pelo robô, op 'alertas'). Alvo caiu (-> DOWN):
+ *   'chamado': abre chamado crítico no departamento (avisa na hora, e-mail + celular); se já houver um aberto, só anota.
+ *   'aviso'  : e-mail + celular para quem recebe chamados no departamento, respeitando a jornada.
+ * Voltou (DOWN -> OK/DEGRADADO): anota no chamado e marca como Resolvido; no 'aviso', avisa que voltou.
+ * Muitas quedas da mesma loja no mesmo ciclo (VPN/link caiu) viram UM chamado da loja.
+ * Chamados abertos pelo LYNX ficam em lynx/config.alertasAbertos { alvoId: { id, numero } }.
+ * =================================================================== */
+var LYNX_AL = { remetente: { email: 'lynx@axiasuporte.com.br', nome: 'LYNX (monitoramento)' }, agrupar: 5, maxPorCiclo: 10, idadeMaxMin: 30 };
+
+/** Incrementa um contador no Firestore e devolve o valor novo (atômico). */
+function fsIncrementar_(caminho, campo) {
+  var nome = 'projects/' + MON.projectId + '/databases/(default)/documents/' + caminho;
+  var r = UrlFetchApp.fetch('https://firestore.googleapis.com/v1/projects/' + MON.projectId + '/databases/(default)/documents:commit', {
+    method: 'post', contentType: 'application/json', headers: fsHeaders_(), muteHttpExceptions: true,
+    payload: JSON.stringify({ writes: [{ transform: { document: nome, fieldTransforms: [{ fieldPath: campo, increment: { integerValue: '1' } }] } }] })
+  });
+  if (r.getResponseCode() !== 200) throw new Error('Contador ' + caminho + ': ' + r.getResponseCode());
+  var j = JSON.parse(r.getContentText());
+  var t = j.writeResults && j.writeResults[0] && j.writeResults[0].transformResults && j.writeResults[0].transformResults[0];
+  return Number(t && (t.integerValue || t.doubleValue));
+}
+/** Cria um documento com id automático e devolve o id. */
+function fsCriar_(colecao, obj) {
+  var r = UrlFetchApp.fetch(fsBase_() + '/' + colecao, {
+    method: 'post', contentType: 'application/json', headers: fsHeaders_(), muteHttpExceptions: true,
+    payload: JSON.stringify({ fields: para_({}, obj).mapValue.fields })
+  });
+  if (r.getResponseCode() !== 200) throw new Error('Criar em ' + colecao + ': ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 150));
+  return JSON.parse(r.getContentText()).name.split('/').pop();
+}
+function lynxHora_(d) { return Utilities.formatDate(d, MON.fuso, 'dd/MM HH:mm'); }
+
+function lynxAlertas_(empresaId, cfg, eventos, ss, mudou) {
+  var al = cfg.alertas || {};
+  var acoes = al.acoes || { ALTA: 'chamado', MEDIA: 'aviso', BAIXA: 'nada' };
+  var depId = String(al.departamentoId || '');
+  var dep = depId ? fsGet_('empresas/' + empresaId + '/departamentos/' + depId) : null;
+  if (!dep) throw new Error('Departamento dos alertas não encontrado. Escolha em LYNX > Configuração > Alertas.');
+  dep._id = depId;
+  var abertos = JSON.parse(JSON.stringify(cfg.alertasAbertos || {}));
+  var antes = JSON.stringify(abertos);
+  var agora = new Date();
+  var detalhes = {};
+  lynxLerAba_(ss, LYNX.abaAlvos).linhas.forEach(function (a) { if (a.ID_ALVO) detalhes[String(a.ID_ALVO)] = a; });
+  var emp = fsGet_('empresas/' + empresaId) || {};
+  var recentes = eventos.filter(function (ev) { return (agora - ev.quando) <= LYNX_AL.idadeMaxMin * 60000; });
+  var acaoDe = function (ev) { return acoes[ev.criticidade] || 'nada'; };
+
+  // Quedas: agrupa por loja quando muitas caem juntas
+  var quedas = recentes.filter(function (ev) { return ev.para === 'DOWN' && acaoDe(ev) !== 'nada'; });
+  var porLoja = {};
+  quedas.forEach(function (ev) { (porLoja[ev.loja] = porLoja[ev.loja] || []).push(ev); });
+  var criados = 0;
+  Object.keys(porLoja).forEach(function (loja) {
+    var lista = porLoja[loja];
+    if (lista.length >= LYNX_AL.agrupar) {
+      var chaveL = 'LOJA:' + loja;
+      if (abertos[chaveL] && lynxChamadoAberto_(empresaId, abertos[chaveL].id)) return;
+      var r = lynxAbrirChamado_(empresaId, emp, dep, {
+        titulo: '[LYNX] ' + loja + ': ' + lista.length + ' equipamentos fora do ar',
+        texto: 'O LYNX detectou ' + lista.length + ' equipamentos de ' + loja + ' fora do ar ao mesmo tempo (' + lynxHora_(lista[0].quando) + '). '
+          + 'Pode ser queda do link, da VPN ou de energia na loja.\n\n' + lista.map(function (ev) {
+            var d = detalhes[ev.alvoId] || {};
+            return '- ' + ev.nome + ' (' + (d.HOST || '') + ', ' + ev.categoria + ')';
+          }).join('\n'),
+        loja: loja
+      });
+      abertos[chaveL] = r; criados++;
+      lista.forEach(function (ev) { abertos[ev.alvoId] = r; });
+      return;
+    }
+    lista.forEach(function (ev) {
+      var d = detalhes[ev.alvoId] || {};
+      var texto = ev.nome + ' (' + ev.categoria + ', criticidade ' + ev.criticidade.toLowerCase() + ') está fora do ar desde ' + lynxHora_(ev.quando) + '.\n'
+        + 'Loja: ' + ev.loja + '\nEndereço testado: ' + (d.METODO || 'PING') + ' ' + (d.HOST || '') + (d.PORTA ? ':' + d.PORTA : '')
+        + '\nTestado pela sonda de: ' + (d.SONDA_LOJA || ev.loja) + (ev.detalhe ? '\nDetalhe: ' + ev.detalhe : '');
+      if (acaoDe(ev) === 'chamado') {
+        var atual = abertos[ev.alvoId];
+        if (atual && lynxChamadoAberto_(empresaId, atual.id)) {
+          lynxNota_(empresaId, atual.id, 'Caiu de novo em ' + lynxHora_(ev.quando) + '. ' + (ev.detalhe || ''), 'novo');
+          return;
+        }
+        if (criados >= LYNX_AL.maxPorCiclo) return;
+        abertos[ev.alvoId] = lynxAbrirChamado_(empresaId, emp, dep, { titulo: '[LYNX] ' + ev.nome + ' fora do ar', texto: texto, loja: ev.loja });
+        criados++;
+      } else {
+        lynxAvisar_(empresaId, emp, dep, ev.nome + ' fora do ar', texto, 'lx-' + ev.alvoId, false);
+      }
+    });
+  });
+
+  // Voltas
+  recentes.filter(function (ev) { return ev.de === 'DOWN' && (ev.para === 'OK' || ev.para === 'DEGRADADO'); }).forEach(function (ev) {
+    var atual = abertos[ev.alvoId];
+    var txt = ev.nome + ' voltou ao ar em ' + lynxHora_(ev.quando) + (ev.duracaoMin !== null ? ' (ficou fora ' + ev.duracaoMin + ' min)' : '') + '.';
+    if (atual) {
+      delete abertos[ev.alvoId];
+      var aindaUsado = Object.keys(abertos).some(function (k) { return abertos[k] && abertos[k].id === atual.id; });
+      if (!aindaUsado) Object.keys(abertos).forEach(function (k) { if (k.indexOf('LOJA:') === 0 && abertos[k].id === atual.id) delete abertos[k]; });
+      if (lynxChamadoAberto_(empresaId, atual.id)) lynxNota_(empresaId, atual.id, txt + (aindaUsado ? '' : ' Tudo voltou: chamado marcado como resolvido.'), aindaUsado ? null : 'resolvido');
+    } else if (acaoDe(ev) === 'aviso') {
+      lynxAvisar_(empresaId, emp, dep, ev.nome + ' voltou ao ar', txt, 'lx-' + ev.alvoId, false);
+    }
+  });
+  if (JSON.stringify(abertos) !== antes) mudou.alertasAbertos = abertos;
+  mudou.alertasErro = '';
+}
+function lynxChamadoAberto_(empresaId, chamadoId) {
+  var c = chamadoId ? fsGet_('empresas/' + empresaId + '/chamados/' + chamadoId) : null;
+  return !!(c && (CH_ABERTOS.indexOf(c.status) !== -1));
+}
+function lynxAbrirChamado_(empresaId, emp, dep, x) {
+  var numero = fsIncrementar_('empresas/' + empresaId + '/contadores/chamados', 'valor');
+  var agora = new Date();
+  var participantes = unicos_([LYNX_AL.remetente.email].concat(dep.integrantes || []));
+  var c = {
+    numero: numero, titulo: x.titulo.slice(0, 140), descricao: x.texto, status: 'novo', prioridade: 'critica', prazoEm: new Date(agora.getTime() + 4 * 3600000),
+    departamentoId: dep._id || '', departamentoNome: dep.nome || '', categoria: 'LYNX', assunto: 'Equipamento fora do ar',
+    unidadeId: '', unidadeNome: x.loja || '', solicitante: LYNX_AL.remetente, responsavel: null, participantes: participantes,
+    campos: [], etiquetas: [], apoios: [], apoioEmails: [], seguidores: [], tempoStatus: {}, statusDesde: agora,
+    criadoEm: agora, atualizadoEm: agora, ultimaMensagemEm: agora, ultimaMensagemPor: LYNX_AL.remetente.email, qtdMensagens: 1, qtdAnexos: 0, origem: 'lynx'
+  };
+  var id = fsCriar_('empresas/' + empresaId + '/chamados', c);
+  fsCriar_('empresas/' + empresaId + '/chamados/' + id + '/mensagens', { autor: LYNX_AL.remetente, tipo: 'mensagem', texto: x.texto, anexos: [], quando: agora });
+  try { enviarAviso_(integrantesDep_(empresaId, dep._id), empresaId, id, c, emp.nome || empresaId, 'Alerta', x.titulo.replace(/^\[LYNX\] /, ''), x.texto); }
+  catch (e) { Logger.log('LYNX aviso do chamado: ' + e); }
+  return { id: id, numero: numero };
+}
+function lynxNota_(empresaId, chamadoId, texto, novoStatus) {
+  var agora = new Date();
+  var caminho = 'empresas/' + empresaId + '/chamados/' + chamadoId;
+  fsCriar_(caminho + '/mensagens', { autor: LYNX_AL.remetente, tipo: 'evento', texto: texto, anexos: [], quando: agora });
+  var upd = { atualizadoEm: agora, ultimaMensagemEm: agora, ultimaMensagemPor: LYNX_AL.remetente.email };
+  if (novoStatus) { upd.status = novoStatus; upd.statusDesde = agora; }
+  fsSet_(caminho, upd, true);
+}
+function lynxAvisar_(empresaId, emp, dep, titulo, texto, tag, urgente) {
+  var html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#0A1C2E;font-size:14px;line-height:1.5">'
+    + '<p style="margin:0;color:#5B6B7B;font-size:12px">' + esc_(emp.nome || empresaId) + ' · LYNX</p>'
+    + '<h2 style="font-size:18px;margin:4px 0 12px">' + esc_(titulo) + '</h2>'
+    + '<div style="margin:0 0 16px;white-space:pre-wrap">' + esc_(texto) + '</div>'
+    + '<p style="margin:0 0 20px"><a href="' + MAIL.apis + '#lynx" style="display:inline-block;background:#2BC4C4;color:#0A1C2E;padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Abrir o LYNX</a></p></div>';
+  integrantesDep_(empresaId, dep._id).forEach(function (email) {
+    var perfil = fsGet_('usuarios/' + email);
+    if (!perfil || perfil.ativo !== true) return;
+    entregar_(empresaId, email, perfil, { tipo: 'lynx', urgente: !!urgente,
+      push: { titulo: 'LYNX: ' + titulo, corpo: texto.split('\n')[0].slice(0, 140), link: '/apis/#lynx', tag: tag },
+      mail: { assunto: '[LYNX] ' + titulo, html: html } });
+  });
+}
+
 /** APIS -> robô: { acao: 'lynx', op: 'importar' | 'sincronizar', empresaId, idToken }. Só a gestão. */
 function lynxAcao_(b) {
   var u = verificarUsuario_(String(b.idToken || ''));
@@ -2505,6 +2669,17 @@ function lynxAcao_(b) {
     var ped = { id: 'v' + Date.now().toString(36), por: u.email, em: new Date().toISOString(), status: 'aguardando', loja: String(b.loja || '').slice(0, 80) };
     lynxVelGravarPedido_(empresaId, ped);
     return { ok: true, pedido: ped };
+  }
+  if (b.op === 'alertas') {
+    var a = b.alertas || {};
+    var depA = String(a.departamentoId || '').replace(/[^A-Za-z0-9_-]/g, '');
+    var d = depA ? fsGet_('empresas/' + empresaId + '/departamentos/' + depA) : null;
+    if (a.ativo && !d) return { ok: false, erro: 'Escolha o departamento que recebe os alertas.' };
+    var ok = ['chamado', 'aviso', 'nada'];
+    var acoesA = {};
+    ['ALTA', 'MEDIA', 'BAIXA'].forEach(function (k) { acoesA[k] = ok.indexOf((a.acoes || {})[k]) !== -1 ? a.acoes[k] : (k === 'ALTA' ? 'chamado' : k === 'MEDIA' ? 'aviso' : 'nada'); });
+    fsSet_(caminho, { alertas: { ativo: !!a.ativo, departamentoId: depA, departamentoNome: d ? String(d.nome || '') : '', acoes: acoesA, por: u.email, em: new Date().toISOString() }, alertasErro: '' }, true);
+    return { ok: true };
   }
   if (b.op === 'unifiChave') {
     var chave = String(b.chave || '').trim();
