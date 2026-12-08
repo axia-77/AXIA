@@ -8,6 +8,10 @@
 //   empresas/{e}/lynxAlvos/{id} -> { nome, categoria, loja, host, metodo: PING|TCP|HTTP, porta, criticidade: ALTA|MEDIA|BAIXA,
 //                                   horario: 24x7|COMERCIAL, limiteMs, ativo, referencia, obs, origem, atualizadoEm, atualizadoPor }
 //   empresas/{e}/lynxEventos/{id} -> { quando, alvoId, nome, categoria, loja, criticidade, de, para, detalhe, duracaoMin }
+//   empresas/{e}/lynx/velocidade -> { pedido: { id, por, em, status: aguardando|testando|concluido|erro|expirou|cancelado, loja },
+//                                   ultimo: { down, up, ping, jitter, perda, ip, operadora, link, em, ... }, historico: [...] } (só o robô grava)
+//   empresas/{e}/lynx/unifi -> { em, aparelhos: [{ n, ip, mac, mod, st, v, upd, host }], sites: [{ nome, contagens }] } (robô, via api.ui.com)
+//   sondas[].rec -> recursos do servidor da sonda (Tatu 1.1+): { ramTotalMB, ramLivreMB, cpu, ligadoH, so, discos: [{ u, rot, totalGB, livreGB }] }
 // Estados (do coletor): OK, DEGRADADO, DOWN, VERIFICANDO, FORA_HORARIO, SEM_DADOS.
 
 export const CATEGORIAS = [
@@ -65,6 +69,34 @@ export function haQuanto(iso, agora) {
   if (h < 24) return "há " + h + " h" + (m ? " " + m + " min" : "");
   return "há " + Math.floor(h / 24) + " d " + (h % 24) + " h";
 }
+/** Alertas dos recursos de um servidor de sonda: disco com pouco espaço, RAM ou CPU no limite. */
+export function alertasRecursos(rec) {
+  const a = [];
+  if (!rec) return a;
+  (rec.discos || []).forEach((d) => {
+    const livre = d.totalGB ? d.livreGB / d.totalGB * 100 : 100;
+    if (livre < 10) a.push({ nivel: "DOWN", texto: "Disco " + d.u + " com " + fmtGB(d.livreGB) + " livres (" + Math.round(livre) + "%)" });
+    else if (livre < 20) a.push({ nivel: "DEGRADADO", texto: "Disco " + d.u + " com " + fmtGB(d.livreGB) + " livres (" + Math.round(livre) + "%)" });
+  });
+  if (rec.ramTotalMB) {
+    const uso = (1 - rec.ramLivreMB / rec.ramTotalMB) * 100;
+    if (uso >= 95) a.push({ nivel: "DOWN", texto: "Memória RAM em " + Math.round(uso) + "%" });
+    else if (uso >= 90) a.push({ nivel: "DEGRADADO", texto: "Memória RAM em " + Math.round(uso) + "%" });
+  }
+  if (rec.cpu >= 95) a.push({ nivel: "DEGRADADO", texto: "CPU em " + Math.round(rec.cpu) + "%" });
+  return a;
+}
+export function fmtGB(gb) {
+  if (gb === null || gb === undefined) return "—";
+  return gb >= 1000 ? (gb / 1024).toFixed(2).replace(".", ",") + " TB" : Math.round(gb).toLocaleString("pt-BR") + " GB";
+}
+/** "Tatu 1.1.0" -> true se for 1.1 ou mais novo (o que faz teste de velocidade e manda recursos). */
+export function tatuNovo(versao) {
+  const m = /(\d+)\.(\d+)/.exec(String(versao || ""));
+  return !!m && /tatu/i.test(versao) && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 1));
+}
+const fmtMbps = (v) => (v === null || v === undefined ? "—" : (v >= 100 ? Math.round(v) : String(v).replace(".", ",")));
+
 /** Valida o formulário do alvo. Devolve { dados } ou { erro }. */
 export function validarAlvo(d) {
   const x = Object.assign({}, d);
@@ -93,7 +125,8 @@ export function criarLynx(ctx) {
   const { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch } = fs;
   const st = {
     iniciado: false, empresaId: "", empresas: [], aba: "painel", unsubs: [], cadastro: [], estado: null, config: null, eventos: [],
-    filtro: { loja: "", cat: "", busca: "", estado: "" }, ed: null, det: null, relogio: null
+    filtro: { loja: "", cat: "", busca: "", estado: "" }, ed: null, det: null, relogio: null,
+    vel: null, unifi: null, tv: false, pedindo: false
   };
   const gestor = () => estado.admin || estado.master;
   const col = (n) => collection(db, "empresas", st.empresaId, n);
@@ -106,7 +139,9 @@ export function criarLynx(ctx) {
     return j;
   }
 
-  async function entrar() {
+  async function entrar(opcoes) {
+    st.tv = !!(opcoes && opcoes.tv);
+    if (st.tv) st.aba = "painel";
     if (!st.iniciado) {
       st.iniciado = true;
       ligarEventos();
@@ -129,16 +164,18 @@ export function criarLynx(ctx) {
   }
   function sair() {
     st.unsubs.forEach((u) => u()); st.unsubs = []; st.iniciado = false; st.tokenGerado = null;
-    st.cadastro = []; st.estado = null; st.config = null; st.eventos = [];
+    st.cadastro = []; st.estado = null; st.config = null; st.eventos = []; st.vel = null; st.unifi = null;
     clearInterval(st.relogio);
   }
   function escutar() {
     st.unsubs.forEach((u) => u()); st.unsubs = [];
-    st.cadastro = []; st.estado = null; st.config = null; st.eventos = [];
+    st.cadastro = []; st.estado = null; st.config = null; st.eventos = []; st.vel = null; st.unifi = null;
     const erro = (err) => setMsg($("lxMsg"), "Não foi possível carregar: " + (err.code || err.message), true);
     st.unsubs.push(onSnapshot(col("lynxAlvos"), (s) => { st.cadastro = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); render(); }, erro));
     st.unsubs.push(onSnapshot(doc(db, "empresas", st.empresaId, "lynx", "estado"), (s) => { st.estado = s.exists() ? s.data() : null; render(); }, () => {}));
     st.unsubs.push(onSnapshot(doc(db, "empresas", st.empresaId, "lynx", "config"), (s) => { st.config = s.exists() ? s.data() : null; render(); }, () => {}));
+    st.unsubs.push(onSnapshot(doc(db, "empresas", st.empresaId, "lynx", "velocidade"), (s) => { st.vel = s.exists() ? s.data() : null; if (st.aba !== "alvos") render(); }, () => {}));
+    st.unsubs.push(onSnapshot(doc(db, "empresas", st.empresaId, "lynx", "unifi"), (s) => { st.unifi = s.exists() ? s.data() : null; if (st.aba === "painel") render(); }, () => {}));
     st.unsubs.push(onSnapshot(query(col("lynxEventos"), orderBy("quando", "desc"), limit(100)), (s) => {
       st.eventos = s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
       if (st.aba === "eventos" || st.aba === "painel") render();
@@ -178,6 +215,7 @@ export function criarLynx(ctx) {
     if (st.aba === "painel") renderPainel(box);
     else if (st.aba === "alvos") renderAlvos(box);
     else if (st.aba === "eventos") renderEventos(box);
+    else if (st.aba === "velocidade") renderVelocidade(box);
     else if (st.aba === "config") renderConfig(box);
     if (foco && $("lxBusca")) { const b = $("lxBusca"); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
   }
@@ -248,7 +286,9 @@ export function criarLynx(ctx) {
     const limpar = el("button", { type: "button", class: "lnk-btn", text: "Limpar filtros" });
     limpar.hidden = !(st.filtro.loja || st.filtro.cat || st.filtro.estado || st.filtro.busca);
     limpar.addEventListener("click", () => { st.filtro = { loja: "", cat: "", estado: "", busca: "" }; render(); });
-    box.appendChild(el("div", { class: "cfg-filtros ch-filtros lx-filtros" }, [selL, selC, selE, busca, limpar,
+    const tv = el("button", { type: "button", class: "pill-btn btn-ghost lx-btn-tv", title: "Abre só o painel numa janela separada, para deixar numa TV" }, ["Modo TV"]);
+    tv.addEventListener("click", () => { window.open("/apis/?tv=lynx#lynx", "lynxTV", "popup,width=1600,height=900"); });
+    box.appendChild(el("div", { class: "cfg-filtros ch-filtros lx-filtros" }, [selL, selC, selE, busca, limpar, tv,
       el("span", { class: "lx-vivo" }, [el("i"), el("span", { text: atual ? "ao vivo · atualizado " + haQuanto(atual) : "aguardando a primeira leitura" })])]));
   }
   function titulo(n, t, sub) {
@@ -257,7 +297,8 @@ export function criarLynx(ctx) {
   function renderPainel(box) {
     const todos = montarAlvos(st.cadastro, st.estado);
     const sondas = (st.estado && st.estado.sondas) || [];
-    filtrosPainel(box, todos);
+    if (st.tv) cabecalhoTv(box, todos);
+    else filtrosPainel(box, todos);
     const grade = el("div", { class: "lx-grade12" });
     box.appendChild(grade);
 
@@ -324,6 +365,15 @@ export function criarLynx(ctx) {
     // 03 Problemas | 04 Eventos
     const pr = problemas(todos).filter((a) => a.st.e !== "SEM_DADOS");
     const listaPr = el("div", { class: "lx-lista" });
+    sondas.filter((s) => s.online && s.rec).forEach((s) => alertasRecursos(s.rec).forEach((al) => {
+      listaPr.appendChild(el("div", { class: "lx-item" }, [el("span", { class: "lx-dot " + ESTADOS[al.nivel].cls }),
+        el("span", { class: "lx-item-t" }, [el("span", {}, [el("b", { text: (s.host || "Servidor da sonda") + " · " + al.texto }), " ", el("span", { class: "badge " + ESTADOS[al.nivel].cls, text: al.nivel === "DOWN" ? "Crítico" : "Atenção" })]),
+          el("span", { class: "muted small", text: s.loja + " · " + (s.ip || "") + " · recursos do servidor" })])]));
+    }));
+    const unifiFora = ((st.unifi && st.unifi.aparelhos) || []).filter((d) => d.st && d.st !== "online");
+    unifiFora.forEach((d) => listaPr.appendChild(el("div", { class: "lx-item" }, [el("span", { class: "lx-dot lx-down" }),
+      el("span", { class: "lx-item-t" }, [el("span", {}, [el("b", { text: "UniFi · " + d.n }), " ", el("span", { class: "badge lx-down", text: d.st })]),
+        el("span", { class: "muted small", text: [d.mod, d.ip, "visto pela nuvem UniFi"].filter(Boolean).join(" · ") })])])));
     if (pr.length) pr.slice(0, 40).forEach((a) => {
       const li = el("button", { type: "button", class: "lx-item" }, [el("span", { class: "lx-dot " + (ESTADOS[a.st.e] || ESTADOS.SEM_DADOS).cls }),
         el("span", { class: "lx-item-t" }, [el("span", {}, [el("b", { text: a.nome }), " ", pill(a.st.e)]),
@@ -331,7 +381,7 @@ export function criarLynx(ctx) {
       li.addEventListener("click", () => detalhe(a.id));
       listaPr.appendChild(li);
     });
-    else listaPr.appendChild(el("p", { class: "muted", text: "Tudo no ar." }));
+    else if (!listaPr.children.length) listaPr.appendChild(el("p", { class: "muted", text: "Tudo no ar." }));
     grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("03", "Problemas ativos", "Fora do ar e lentos"), listaPr]));
     const listaEv = el("div", { class: "lx-lista" });
     if (st.eventos.length) st.eventos.slice(0, 30).forEach((ev) => {
@@ -344,6 +394,15 @@ export function criarLynx(ctx) {
     });
     else listaEv.appendChild(el("p", { class: "muted", text: "Nenhum evento ainda." }));
     grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("04", "Eventos recentes", "Quedas, voltas e lentidão"), listaEv]));
+
+    // Servidores das sondas (disco, memória, CPU) | Velocidade da internet
+    const comRec = sondas.filter((s) => s.rec && s.online);
+    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("05", "Servidores das sondas", "Disco, memória e processador da máquina do Tatu"),
+      comRec.length ? el("div", { class: "lx-recs" }, comRec.map(cartaoRecursos))
+        : el("p", { class: "muted small", text: sondas.some((s) => s.online) ? "Aparece quando a sonda estiver no Tatu 1.1 ou mais novo (ele se atualiza sozinho depois da primeira instalação da 1.1)." : "Nenhuma sonda online." })]));
+    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("06", "Velocidade da internet", "Último teste pedido no APIS"), resumoVelocidade(true)]));
+    if (st.unifi && (st.unifi.aparelhos || []).length) grade.appendChild(secaoUnifi());
+    if (st.tv) return;
 
     // 05 Alvos monitorados
     const ordem = { DOWN: 0, DEGRADADO: 1, VERIFICANDO: 2, SEM_DADOS: 3, OK: 4, FORA_HORARIO: 5 };
@@ -366,7 +425,7 @@ export function criarLynx(ctx) {
       tbA.appendChild(tr);
     });
     if (!lista.length) tbA.appendChild(el("tr", {}, [el("td", { colspan: "8", class: "muted", text: "Nenhum alvo com estes filtros." })]));
-    grade.appendChild(el("section", { class: "p-card lx-s12" }, [titulo("05", "Alvos monitorados", lista.length + " de " + todos.length),
+    grade.appendChild(el("section", { class: "p-card lx-s12" }, [titulo("08", "Alvos monitorados", lista.length + " de " + todos.length),
       el("div", { class: "tbl-wrap lx-tabela-alvos" }, [el("table", { class: "u-table" }, [el("thead", {}, [el("tr", {}, ["Estado", "Alvo", "Loja", "Teste", "Latência", "Hoje", "30 dias", ""].map((t, i) => el("th", { class: i === 5 ? "num" : "", text: t })))]), tbA])])]));
 
     // 06 Sondas
@@ -377,8 +436,157 @@ export function criarLynx(ctx) {
         el("td", {}, [el("span", { class: "badge " + (s.online ? "lx-ok" : "lx-down"), text: s.online ? "Online" : "Sem contato" })]),
         el("td", { class: "small", text: haQuanto(s.ult) }), el("td", { class: "small", text: s.alvos + (s.fora ? " · " + s.fora + " sem resposta" : "") }),
         el("td", { class: "small", text: s.ciclo ? s.ciclo + " s" : "—" }), el("td", { class: "small muted", text: s.versao })])));
-      grade.appendChild(el("section", { class: "p-card lx-s12" }, [titulo("06", "Sondas", "Tatu e sondas do SigaTI instaladas nas lojas"),
+      grade.appendChild(el("section", { class: "p-card lx-s12" }, [titulo("09", "Sondas", "Tatu e sondas do SigaTI instaladas nas lojas"),
         el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table" }, [el("thead", {}, [el("tr", {}, ["Sonda", "Loja", "Situação", "Último envio", "Alvos", "Ciclo", "Versão"].map((t) => el("th", { text: t })))]), tbS])])]));
+    }
+  }
+
+  /* ---------- Modo TV ---------- */
+  function cabecalhoTv(box, todos) {
+    const c = contar(todos);
+    const agora = new Date();
+    const atual = st.estado && st.estado.atualizadoEm && st.estado.atualizadoEm.toDate ? st.estado.atualizadoEm.toDate().toISOString() : "";
+    const cheia = el("button", { type: "button", class: "pill-btn btn-ghost", text: document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia" });
+    cheia.addEventListener("click", () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {});
+      setTimeout(render, 300);
+    });
+    const empresa = (st.empresas.find((e) => e.id === st.empresaId) || estado.empresa || {}).nome || "";
+    box.appendChild(el("div", { class: "lx-tv-cab" }, [
+      el("div", { class: "lx-tv-marca" }, [el("b", { text: "LYNX" }), el("span", { text: empresa })]),
+      el("div", { class: "lx-tv-num lx-c-down" }, [el("b", { text: String(c.DOWN) }), el("span", { text: "fora do ar" })]),
+      el("div", { class: "lx-tv-num lx-c-deg" }, [el("b", { text: String(c.DEGRADADO) }), el("span", { text: "lentos" })]),
+      el("div", { class: "lx-tv-num lx-c-ok" }, [el("b", { text: String(c.OK) }), el("span", { text: "no ar" })]),
+      el("span", { class: "lx-vivo" }, [el("i"), el("span", { text: atual ? "ao vivo · atualizado " + haQuanto(atual) : "aguardando leitura" })]),
+      el("div", { class: "lx-tv-hora" }, [el("b", { text: agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) }),
+        el("span", { text: agora.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }) })]),
+      cheia
+    ]));
+  }
+
+  /* ---------- Recursos do servidor da sonda ---------- */
+  function barra(pctUso, rotulo, detalheTxt) {
+    const cls = pctUso >= 90 ? "lx-down" : pctUso >= 80 ? "lx-deg" : "lx-ok";
+    const b = el("div", { class: "lx-barra" }, [el("i", { class: cls, style: "width:" + Math.max(2, Math.min(100, pctUso)).toFixed(1) + "%" })]);
+    return el("div", { class: "lx-rec-linha" }, [el("div", { class: "lx-rec-top" }, [el("b", { text: rotulo }), el("span", { class: "muted small", text: detalheTxt })]), b]);
+  }
+  function cartaoRecursos(s) {
+    const r = s.rec || {};
+    const linhas = [];
+    (r.discos || []).slice().sort((a, b) => (a.u === "D:" ? -1 : b.u === "D:" ? 1 : a.u.localeCompare(b.u))).forEach((d) => {
+      const uso = d.totalGB ? (1 - d.livreGB / d.totalGB) * 100 : 0;
+      linhas.push(barra(uso, "Disco " + d.u + (d.rot ? " (" + d.rot + ")" : ""), fmtGB(d.livreGB) + " livres de " + fmtGB(d.totalGB) + " · " + Math.round(uso) + "% usado"));
+    });
+    if (r.ramTotalMB) {
+      const uso = (1 - r.ramLivreMB / r.ramTotalMB) * 100;
+      linhas.push(barra(uso, "Memória RAM", ((r.ramTotalMB - r.ramLivreMB) / 1024).toFixed(1).replace(".", ",") + " de " + (r.ramTotalMB / 1024).toFixed(1).replace(".", ",") + " GB em uso · " + Math.round(uso) + "%"));
+    }
+    if (r.cpu !== null && r.cpu !== undefined) linhas.push(barra(r.cpu, "Processador", Math.round(r.cpu) + "% agora"));
+    const lig = r.ligadoH ? (r.ligadoH >= 48 ? Math.floor(r.ligadoH / 24) + " dias" : r.ligadoH + " h") : "";
+    return el("div", { class: "lx-rec" }, [
+      el("div", { class: "lx-rec-cab" }, [el("b", { text: s.host || s.id }), el("span", { class: "muted small", text: [s.ip, s.loja, r.so, lig ? "ligado há " + lig : "", r.em ? "lido " + haQuanto(r.em) : ""].filter(Boolean).join(" · ") })]),
+      ...linhas]);
+  }
+
+  /* ---------- UniFi (nuvem da Ubiquiti) ---------- */
+  function secaoUnifi() {
+    const u = st.unifi || {};
+    const ap = u.aparelhos || [];
+    const lojaPorIp = {};
+    st.cadastro.forEach((a) => { if (a.host) lojaPorIp[a.host] = lojaDe(a); });
+    const grupos = {};
+    ap.filter((d) => !d.console).forEach((d) => { const l = lojaPorIp[d.ip] || "Outros"; (grupos[l] = grupos[l] || []).push(d); });
+    const on = ap.filter((d) => d.st === "online").length;
+    const upd = ap.filter((d) => d.upd).length;
+    const cards = Object.keys(grupos).sort((a, b) => a.localeCompare(b, "pt-BR")).map((l) => {
+      const lista = grupos[l].sort((a, b) => (a.st === "online") - (b.st === "online") || a.n.localeCompare(b.n, "pt-BR"));
+      return el("div", { class: "lx-uf-loja" }, [el("b", { text: l + " · " + lista.filter((d) => d.st === "online").length + "/" + lista.length }),
+        el("div", { class: "lx-uf-chips" }, lista.map((d) => el("span", { class: "lx-uf-chip " + (d.st === "online" ? "lx-ok" : "lx-down"), title: [d.n, d.mod, d.ip, "firmware " + d.v + (d.upd ? " (atualização disponível)" : ""), d.st].join(" · ") }, [d.n])))]);
+    });
+    const sites = (u.sites || []).filter((x) => x.contagens && (x.contagens.wifiClient !== undefined || x.contagens.wiredClient !== undefined));
+    const em = u.em && u.em.toDate ? u.em.toDate().toISOString() : "";
+    return el("section", { class: "p-card lx-s12" }, [titulo("07", "Wi-Fi e switches UniFi", on + " de " + ap.length + " online pela nuvem da Ubiquiti" + (upd ? " · " + upd + " com firmware novo disponível" : "") + (em ? " · " + haQuanto(em) : "")),
+      sites.length ? el("div", { class: "lx-uf-sites small muted" }, sites.map((x) => el("span", { text: x.nome + ": " + (x.contagens.wifiClient || 0) + " no Wi-Fi, " + (x.contagens.wiredClient || 0) + " no cabo" }))) : null,
+      el("div", { class: "lx-uf-grade" }, cards)]);
+  }
+
+  /* ---------- Velocidade da internet (botão: a sonda mede na próxima rodada) ---------- */
+  const STATUS_VEL = {
+    aguardando: "Pedido enviado. A sonda pega na próxima rodada (até 2 minutos)...",
+    testando: "Medindo agora (uns 40 segundos)...",
+    concluido: "", erro: "A sonda não conseguiu medir.", expirou: "Nenhuma sonda pegou o pedido. Confira se o Tatu da loja está online e na versão 1.1 ou mais nova.",
+    cancelado: "Pedido cancelado."
+  };
+  function resumoVelocidade(compacto) {
+    const v = st.vel || {};
+    const u = v.ultimo;
+    const p = v.pedido;
+    const box = el("div", { class: "lx-vel" });
+    if (p && (p.status === "aguardando" || p.status === "testando")) box.appendChild(el("p", { class: "msg lx-vel-status", text: STATUS_VEL[p.status] }));
+    else if (p && STATUS_VEL[p.status]) box.appendChild(el("p", { class: "msg erro", text: STATUS_VEL[p.status] }));
+    if (!u) { box.appendChild(el("p", { class: "muted small", text: "Nenhum teste ainda." + (compacto && !st.tv ? " Peça na aba Velocidade." : "") })); return box; }
+    const num = (n, unid, rot, cls) => el("div", { class: "lx-vel-num " + (cls || "") }, [el("b", { text: n }), el("span", { text: unid }), el("small", { text: rot })]);
+    box.appendChild(el("div", { class: "lx-vel-nums" }, [
+      num(fmtMbps(u.down), "Mbps", "download", "lx-vel-down"), num(fmtMbps(u.up), "Mbps", "upload", "lx-vel-up"),
+      num(u.ping === null || u.ping === undefined ? "—" : String(u.ping), "ms", "ping"),
+      compacto ? null : num(u.jitter === null || u.jitter === undefined ? "—" : String(u.jitter).replace(".", ","), "ms", "variação (jitter)"),
+      compacto ? null : num(u.perda === null || u.perda === undefined ? "—" : String(u.perda), "%", "perda")]));
+    box.appendChild(el("p", { class: "muted small", text: [u.link ? "Link: " + u.link : "", u.operadora, u.ip, u.loja ? "medido em " + u.loja + (u.host ? " (" + u.host + ")" : "") : "", u.em ? haQuanto(u.em) : ""].filter(Boolean).join(" · ") }));
+    if (u.erro) box.appendChild(el("p", { class: "msg erro", text: u.erro }));
+    return box;
+  }
+  function graficoVel(hist) {
+    const h = hist.slice(0, 20).reverse();
+    if (h.length < 2) return null;
+    const larg = 560, alt = 120, max = Math.max(10, ...h.map((x) => Math.max(x.down || 0, x.up || 0)));
+    const passo = larg / (h.length - 1);
+    const linha = (k) => h.map((x, i) => (i * passo).toFixed(1) + "," + (alt - 4 - ((x[k] || 0) / max) * (alt - 12)).toFixed(1)).join(" ");
+    const g = el("div", { class: "lx-vel-graf" });
+    g.innerHTML = '<svg viewBox="0 0 ' + larg + " " + alt + '" width="100%" height="' + alt + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + linha("down") + '" class="lx-vel-ld"/><polyline points="' + linha("up") + '" class="lx-vel-lu"/></svg>';
+    g.appendChild(el("span", { class: "muted small", text: "Últimos " + h.length + " testes · máx. " + Math.round(max) + " Mbps · linha cheia = download, tracejada = upload" }));
+    return g;
+  }
+  function renderVelocidade(box) {
+    const sondas = ((st.estado && st.estado.sondas) || []).filter((s) => s.online);
+    const novas = sondas.filter((s) => tatuNovo(s.versao));
+    const card = el("section", { class: "p-card" }, [el("h2", { text: "Velocidade da internet" }),
+      el("p", { class: "muted small", text: "O teste roda no servidor onde está o Tatu: mede o download, o upload, o ping, a variação e a perda até os servidores da Cloudflare (com ponto de presença no Brasil). Ele usa a internet por uns 30 segundos, por isso só roda quando alguém pede. O resultado mostra o IP público e a operadora, e qual link cadastrado (categoria Links de internet) foi usado." })]);
+    if (gestor()) {
+      const sel = el("select", { "aria-label": "Sonda que vai medir" }, novas.map((s) => el("option", { value: s.loja, text: s.loja + " · " + (s.host || "") })));
+      const btn = el("button", { type: "button", class: "pill-btn btn-primary", text: "Testar agora" });
+      const p = st.vel && st.vel.pedido;
+      const andando = p && (p.status === "aguardando" || p.status === "testando");
+      btn.disabled = !novas.length || andando || st.pedindo;
+      btn.addEventListener("click", async () => {
+        st.pedindo = true; btn.disabled = true; setMsg($("lxMsg"), "Enviando o pedido...");
+        try { const j = await robo({ op: "velocidade", loja: sel.value || "" }); setMsg($("lxMsg"), j.jaPedido ? "Já tem um teste em andamento." : "Pedido enviado. O resultado aparece aqui sozinho."); }
+        catch (err) { setMsg($("lxMsg"), "Não foi possível pedir: " + err.message, true); }
+        finally { st.pedindo = false; render(); }
+      });
+      const linha = [sel, btn];
+      if (andando) {
+        const canc = el("button", { type: "button", class: "lnk-btn", text: "Cancelar pedido" });
+        canc.addEventListener("click", async () => { try { await robo({ op: "velocidadeCancelar" }); } catch (err) { setMsg($("lxMsg"), err.message, true); } });
+        linha.push(canc);
+      }
+      card.appendChild(el("div", { class: "row-btns" }, linha));
+      if (!novas.length) card.appendChild(el("p", { class: "msg erro", text: sondas.length ? "A sonda online ainda não é o Tatu 1.1. Instale a versão nova (LYNX > Configuração > Sondas Tatu) uma vez; depois ele se atualiza sozinho." : "Nenhuma sonda online agora." }));
+    }
+    card.appendChild(resumoVelocidade(false));
+    box.appendChild(card);
+    const hist = (st.vel && st.vel.historico) || [];
+    if (hist.length) {
+      const tb = el("tbody");
+      hist.forEach((x) => tb.appendChild(el("tr", {}, [
+        el("td", { class: "small", text: x.em ? new Date(x.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "" }),
+        el("td", { class: "num", text: fmtMbps(x.down) }), el("td", { class: "num", text: fmtMbps(x.up) }),
+        el("td", { class: "num", text: x.ping === null || x.ping === undefined ? "—" : String(x.ping) }),
+        el("td", { class: "num", text: x.jitter === null || x.jitter === undefined ? "—" : String(x.jitter).replace(".", ",") }),
+        el("td", { class: "num", text: x.perda === null || x.perda === undefined ? "—" : x.perda + "%" }),
+        el("td", { class: "small", text: [x.link, x.operadora, x.ip].filter(Boolean).join(" · ") || (x.erro ? "erro: " + x.erro : "—") }),
+        el("td", { class: "small muted", text: [x.loja, x.por].filter(Boolean).join(" · ") })])));
+      box.appendChild(el("section", { class: "p-card" }, [el("h2", { text: "Histórico" }), graficoVel(hist),
+        el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table" }, [el("thead", {}, [el("tr", {}, ["Quando", "Download (Mbps)", "Upload (Mbps)", "Ping (ms)", "Jitter (ms)", "Perda", "Link / operadora / IP", "Loja · pedido por"].map((t, i) => el("th", { class: i >= 1 && i <= 5 ? "num" : "", text: t })))]), tb])])]));
     }
   }
 
@@ -759,6 +967,35 @@ export function criarLynx(ctx) {
     card.appendChild(el("div", { class: "row-btns" }, [sinc]));
     box.appendChild(card);
     if (ligado()) cardTokens(box);
+    if (ligado()) cardUnifi(box);
+  }
+  function cardUnifi(box) {
+    const c = st.config || {};
+    const quando = (v) => (v && v.toDate ? v.toDate().toLocaleString("pt-BR") : "—");
+    const card = el("section", { class: "p-card" }, [el("h2", { text: "UniFi pela nuvem (sem depender do Tatu)" }),
+      el("p", { class: "muted small", text: "O robô da Axia consulta a API oficial da Ubiquiti (Site Manager, api.ui.com) a cada 5 minutos e mostra no Painel as antenas e switches de todas as unidades: online/offline, modelo e firmware. A chave só lê; ela fica guardada no robô e não aparece para ninguém no APIS." }),
+      el("p", { class: "muted small", text: "Para gerar: entre em unifi.ui.com com a conta dona da controladora > API (menu à esquerda) > Create API Key, copie a chave e cole aqui." })]);
+    if (c.unifiLigado) card.appendChild(el("p", { class: "msg", text: "Ligado por " + (c.unifiPor || "") + " em " + quando(c.unifiLigadoEm) + "." }));
+    if (c.unifiErro) card.appendChild(el("p", { class: "msg erro", text: "Último erro: " + c.unifiErro }));
+    if (gestor()) {
+      const inp = el("input", { type: "password", autocomplete: "off", placeholder: c.unifiLigado ? "Colar outra chave para trocar" : "Cole a chave da API da UniFi", "aria-label": "Chave da API da UniFi" });
+      const lig = el("button", { type: "button", class: "pill-btn btn-primary", text: c.unifiLigado ? "Trocar chave" : "Ligar UniFi" });
+      lig.addEventListener("click", async () => {
+        if (!inp.value.trim()) return setMsg($("lxMsg"), "Cole a chave primeiro.", true);
+        lig.disabled = true; setMsg($("lxMsg"), "Testando a chave na UniFi...");
+        try { const j = await robo({ op: "unifiChave", chave: inp.value.trim() }); inp.value = ""; setMsg($("lxMsg"), "UniFi ligada: " + j.aparelhos + " equipamentos encontrados. Aparecem no Painel."); }
+        catch (err) { setMsg($("lxMsg"), "Não foi possível ligar: " + err.message, true); }
+        finally { lig.disabled = false; }
+      });
+      const btns = [inp, lig];
+      if (c.unifiLigado) {
+        const des = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Desligar" });
+        des.addEventListener("click", async () => { try { await robo({ op: "unifiRemover" }); setMsg($("lxMsg"), "UniFi desligada e chave apagada do robô."); } catch (err) { setMsg($("lxMsg"), err.message, true); } });
+        btns.push(des);
+      }
+      card.appendChild(el("div", { class: "row-btns lx-uf-form" }, btns));
+    }
+    box.appendChild(card);
   }
 
   function ligarEventos() {

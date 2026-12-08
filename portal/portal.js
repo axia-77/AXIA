@@ -29,12 +29,15 @@ import { criarPesquisas } from "./pesquisas.js?v=20261207g";
 import { criarAnalytics } from "./analytics.js?v=20261207g";
 import { criarColaboradores } from "./colaboradores.js?v=20261207a";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
-import { criarLynx } from "./lynx.js?v=20261208a";
+import { criarLynx } from "./lynx.js?v=20261208b";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
 const MODO = location.pathname.startsWith("/apis") ? "apis" : "portal";
 const RAIZ = MODO === "apis" ? "/apis/" : "/portal/";
+// Modo TV (08/12): /apis/?tv=lynx abre só o painel do LYNX, sem menu, sem os outros módulos (economiza leituras).
+const TV = MODO === "apis" && new URLSearchParams(location.search).get("tv") === "lynx";
+if (TV) document.documentElement.classList.add("modo-tv");
 const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "processos", "tarefas", "projetos", "implantacao", "analytics", "pesquisas", "colaboradores", "inventario", "ordens", "termos", "almoxarifado", "servicos", "lynx", "configuracoes", "conta"];
 const SO_APIS = ["inventario", "ordens", "termos", "almoxarifado", "servicos", "lynx"];
 // Etapa A3: o portal da Axia fica só com a relação Axia ↔ cliente. Chamados, comunicados e checklist da rede moram no APIS.
@@ -99,7 +102,7 @@ const MODULOS = [
     menus: [{ id: "dominios", nome: "Domínios" }, { id: "emails", nome: "E-mails" }, { id: "certificados_a1", nome: "Certificados A1" }, { id: "celulares", nome: "Celulares" },
       { id: "impressoras", nome: "Impressoras" }, { id: "coletores", nome: "Coletores" }, { id: "ar_condicionado", nome: "Ar-condicionado" }] },
   { id: "senhas", grupo: "ti", nome: "Ver senhas de serviços e ativos", pronto: true, semTela: true },
-  { id: "lynx", grupo: "ti", nome: "LYNX (monitoramento)", pronto: true, menus: [{ id: "painel", nome: "Painel" }, { id: "alvos", nome: "Alvos" }, { id: "eventos", nome: "Eventos" }] },
+  { id: "lynx", grupo: "ti", nome: "LYNX (monitoramento)", pronto: true, menus: [{ id: "painel", nome: "Painel" }, { id: "alvos", nome: "Alvos" }, { id: "eventos", nome: "Eventos" }, { id: "velocidade", nome: "Velocidade" }] },
   { id: "carcara", grupo: "ti", nome: "CARCARA (celulares e dispositivos móveis)", pronto: false },
   { id: "configuracoes", grupo: "admin", nome: "Configurações (só master)", pronto: true, gestor: true }
 ];
@@ -602,7 +605,7 @@ function mostrarPagina() {
   if (p === "analytics") analytics.entrar().then(() => aplicarMenus(p)).catch((err) => setMsg($("anMsg"), "Não foi possível abrir: " + (err.code || err.message), true));
   if (p === "implantacao") projetos.entrarProjetos(parametrosHash(), "implantacao").then(() => aplicarMenus(p)).catch((err) => setMsg($("prMsg"), "Não foi possível abrir as implantações: " + (err.code || err.message), true));
   if (p === "projetos") projetos.entrarProjetos(parametrosHash(), "projeto").then(() => aplicarMenus(p)).catch((err) => setMsg($("prMsg"), "Não foi possível abrir os projetos: " + (err.code || err.message), true));
-  if (p === "lynx") lynx.entrar().then(() => aplicarMenus(p)).catch((err) => setMsg($("lxMsg"), "Não foi possível abrir o LYNX: " + (err.code || err.message), true));
+  if (p === "lynx") lynx.entrar({ tv: TV }).then(() => aplicarMenus(p)).catch((err) => setMsg($("lxMsg"), "Não foi possível abrir o LYNX: " + (err.code || err.message), true));
   if (p === "colaboradores") colaboradores.entrar().catch((err) => setMsg($("cbMsg"), "Não foi possível abrir os colaboradores: " + (err.code || err.message), true));
   if (p === "chamados") chamados.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("chMsg"), "Não foi possível abrir os chamados: " + (err.code || err.message), true));
 }
@@ -789,6 +792,25 @@ async function carregarPermissoes(u) {
   estado.unidades = lidas.filter((d) => d && d.exists()).map((d) => Object.assign({ id: d.id }, d.data()));
 }
 
+/** Modo TV: só o painel do LYNX, tela limpa, sem os outros módulos e sem a tela apagar. */
+let travaTela = null;
+function entrarModoTv() {
+  if (!podeVer("lynx")) {
+    $("noAccessTitle").textContent = "O LYNX não está liberado para este acesso";
+    $("noAccessEmail").textContent = estado.email;
+    show("view-noaccess");
+    return;
+  }
+  if (location.hash !== "#lynx") history.replaceState(null, "", location.pathname + location.search + "#lynx");
+  show("view-app");
+  mostrarPagina();
+  document.title = "LYNX · TV";
+  const pedirTrava = () => { if ("wakeLock" in navigator && document.visibilityState === "visible") navigator.wakeLock.request("screen").then((t) => { travaTela = t; }).catch(() => {}); };
+  pedirTrava();
+  document.addEventListener("visibilitychange", pedirTrava);
+  registrarAcesso("sistema", "apis");
+}
+
 /** Histórico de acessos: entrada no portal (uma vez por sessão do navegador) e sistemas abertos. */
 function dispositivo() {
   const ua = navigator.userAgent || "";
@@ -840,6 +862,7 @@ function entrarNoPortal() {
     sep.hidden = !grupo.some((g) => { const a = document.querySelector('.p-nav[data-nav="' + g + '"]'); return a && !a.hidden; });
   });
   prepararGruposMenu();
+  if (TV) { entrarModoTv(); return; }
   prepararAlertas();
 
 

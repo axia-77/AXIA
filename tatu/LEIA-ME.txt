@@ -54,6 +54,21 @@ Problemas comuns
   igual ao nome da loja do token). A lista chega à sonda em até 5 minutos.
 - Ping falha em computadores Windows: o firewall do Windows bloqueia ping; use Porta TCP (445 ou 3389).
 
+Versão 1.1 (08/12/2026)
+-----------------------
+- Recursos do servidor: a cada rodada o Tatu também lê os discos (espaço livre), a memória RAM e o
+  processador da máquina onde está instalado. Aparece no APIS > LYNX > Painel ("Servidores das sondas")
+  e vira alerta com disco abaixo de 20% livre (crítico abaixo de 10%) ou RAM acima de 90%.
+- Teste de velocidade da internet: no APIS > LYNX > Velocidade, botão "Testar agora". Na rodada seguinte
+  o Tatu mede download, upload, ping, variação (jitter) e perda contra os servidores da Cloudflare
+  (speed.cloudflare.com, HTTPS 443) e mostra o IP público, a operadora e qual link cadastrado foi usado.
+  Só roda quando alguém pede (usa a internet por uns 30 segundos).
+  Teste manual, só na tela:  powershell -ExecutionPolicy Bypass -File "C:\ProgramData\Tatu\Tatu.ps1" -SoVelocidade -Verbose
+- Atualização automática: quando a Axia publica uma versão nova, o Tatu baixa de www.axiasuporte.com.br/tatu/,
+  confere a assinatura (SHA-256 informada pelo coletor da Axia) e se substitui; guarda a anterior como Tatu.ps1.anterior.
+  Vale para tokens lnx_ (coletor da Axia). Saídas HTTPS necessárias: script.google.com, script.googleusercontent.com,
+  www.axiasuporte.com.br e speed.cloudflare.com.
+
 Trocar token ou reinstalar: rode o Instalar-Tatu.ps1 de novo (mantém o mesmo ID da sonda).
 Remover: powershell -ExecutionPolicy Bypass -File .\Desinstalar-Tatu.ps1
 

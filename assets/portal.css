@@ -1005,3 +1005,52 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .lx-token-saida{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
 .lx-token-saida:empty{display:none}
 .lx-token-cmd{margin:0;padding:12px;border-radius:10px;background:#0A1C2E;color:#7FE3D3;font:12px Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+
+/* ===== LYNX L2 (08/12): recursos do servidor da sonda, velocidade da internet, UniFi e modo TV ===== */
+.lx-btn-tv{margin-left:4px}
+.lx-recs{display:flex;flex-direction:column;gap:14px}
+.lx-rec{display:flex;flex-direction:column;gap:10px}
+.lx-rec-cab{display:flex;flex-direction:column;gap:2px}
+.lx-rec-cab b{font:700 15px 'Space Grotesk',sans-serif;color:var(--hd)}
+.lx-rec-linha{display:flex;flex-direction:column;gap:5px}
+.lx-rec-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lx-rec-top b{font-size:13px;color:var(--hd)}
+.lx-barra{height:10px;border-radius:6px;background:var(--alt);border:1px solid var(--bd);overflow:hidden}
+.lx-barra i{display:block;height:100%;border-radius:6px}
+.lx-barra i.lx-ok{background:#2BC4A0}.lx-barra i.lx-deg{background:#E5B53A}.lx-barra i.lx-down{background:#E5484D}
+.lx-vel{display:flex;flex-direction:column;gap:10px}
+.lx-vel-nums{display:flex;flex-wrap:wrap;gap:10px}
+.lx-vel-num{flex:1 1 110px;display:flex;flex-direction:column;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--alt)}
+.lx-vel-num b{font:700 30px/1.1 'Space Grotesk',sans-serif;color:var(--hd)}
+.lx-vel-num span{font-size:12px;color:var(--mu)}
+.lx-vel-num small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin-top:4px}
+.lx-vel-down b{color:#2BC4C4}.lx-vel-up b{color:#8E7CD8}
+.lx-vel-status{color:#2BC4C4}
+.lx-vel-graf{display:flex;flex-direction:column;gap:4px;margin:6px 0 12px}
+.lx-vel-graf svg{background:var(--alt);border:1px solid var(--bd);border-radius:10px}
+.lx-vel-ld{fill:none;stroke:#2BC4C4;stroke-width:2.2}
+.lx-vel-lu{fill:none;stroke:#8E7CD8;stroke-width:2;stroke-dasharray:5 4}
+.lx-uf-sites{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:10px}
+.lx-uf-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.lx-uf-loja{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--alt)}
+.lx-uf-loja>b{font-size:13px;color:var(--hd)}
+.lx-uf-chips{display:flex;flex-wrap:wrap;gap:6px}
+.lx-uf-chip{font-size:11px;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.lx-uf-form input{flex:1 1 280px;min-width:0}
+/* Modo TV: só o painel, tela inteira, letras maiores */
+.modo-tv .p-side,.modo-tv .p-top,.modo-tv [data-page="lynx"] .ch-bar,.modo-tv #lxMsg:empty,.modo-tv .p-bottom-nav{display:none!important}
+.modo-tv .p-main{padding:14px 18px;gap:12px;max-width:none}
+.modo-tv body{overflow-x:hidden}
+.modo-tv .lx-grade12{gap:12px}
+.modo-tv .lx-item{cursor:default}
+.lx-tv-cab{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:12px;padding:10px 16px;border-radius:16px;background:var(--card);border:1px solid var(--bd)}
+.lx-tv-marca{display:flex;flex-direction:column}
+.lx-tv-marca b{font:800 26px 'Space Grotesk',sans-serif;letter-spacing:.12em;color:#2BC4C4}
+.lx-tv-marca span{font-size:13px;color:var(--mu)}
+.lx-tv-num{display:flex;align-items:baseline;gap:6px}
+.lx-tv-num b{font:700 38px 'Space Grotesk',sans-serif}
+.lx-tv-num span{font-size:14px;color:var(--mu)}
+.lx-tv-hora{display:flex;flex-direction:column;align-items:flex-end}
+.lx-tv-hora b{font:700 30px 'Space Grotesk',sans-serif;color:var(--hd)}
+.lx-tv-hora span{font-size:12px;color:var(--mu)}
+@media (min-width:1800px){.modo-tv body.portal{font-size:17px}.modo-tv .lx-tv-num b{font-size:48px}}

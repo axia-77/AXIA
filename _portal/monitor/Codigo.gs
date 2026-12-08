@@ -139,7 +139,7 @@ function doPost(e) {
     if (b.acao === 'contato') return json_(contatoAcao_(b));
     if (b.acao === 'suporte') return json_(suporteAcao_(b));
     if (b.acao === 'lynx') return json_(lynxAcao_(b));
-    if (Number(b.schema) === 1 && (b.tipo === 'sonda_config' || b.tipo === 'sonda_resultados')) return json_(tatuReceber_(b));
+    if (Number(b.schema) === 1 && (b.tipo === 'sonda_config' || b.tipo === 'sonda_resultados' || b.tipo === 'sonda_velocidade')) return json_(tatuReceber_(b));
     var chave = PropertiesService.getScriptProperties().getProperty('CHAVE_TELEMETRIA');
     if (!chave || b.k !== chave) return json_({ ok: false, erro: 'chave' });
     var sistemaId = String(b.s || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 60);
@@ -2350,12 +2350,18 @@ function lynxSincEmpresa_(empresaId, cfg) {
     return { id: String(s.SONDA_ID), loja: String(s.LOJA || ''), host: String(s.HOSTNAME || ''), ip: String(s.IP_LOCAL || ''),
       versao: String(s.VERSAO || ''), ult: ult ? ult.toISOString() : '', alvos: Number(s.ALVOS) || 0, fora: Number(s.FORA) || 0,
       ciclo: Number(s.DURACAO_SEG) || null,
-      online: min !== null && min <= LYNX.sondaOfflineMin };
+      online: min !== null && min <= LYNX.sondaOfflineMin, rec: lynxRecursos_(empresaId, String(s.SONDA_ID)) };
   });
   // Grava só se mudou algo que importa (estado, sondas on/off) ou a cada 15 min.
   var assinatura = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify({
     a: Object.keys(alvos).sort().map(function (k) { return k + alvos[k].e; }),
-    s: sondas.map(function (s) { return s.id + s.online + s.fora; })
+    s: sondas.map(function (s) { return s.id + s.online + s.fora; }),
+    // Recursos mudam aos poucos: grava quando um disco ou a RAM muda de faixa (5%) ou na batida de 15 min.
+    r: sondas.map(function (s) {
+      var x = s.rec || {};
+      return (x.discos || []).map(function (d) { return d.u + Math.floor((d.livreGB / (d.totalGB || 1)) * 20); }).join(',') +
+        '|' + (x.ramTotalMB ? Math.floor((1 - x.ramLivreMB / x.ramTotalMB) * 20) : '');
+    })
   })));
   var ultimaGrav = lynxData_(cfg.estadoEm);
   if (assinatura !== cfg.estadoAssinatura || !ultimaGrav || (agora - ultimaGrav) > LYNX.batidaMin * 60000) {
@@ -2386,9 +2392,74 @@ function lynxSincEmpresa_(empresaId, cfg) {
       mudou.ultimaLinhaEvento = ate;
     }
   }
+  // 4) UniFi pela nuvem da Ubiquiti (se a gestão ligou a chave da Site Manager API)
+  try { lynxUnifi_(empresaId, cfg, mudou, agora); }
+  catch (eU) { mudou.unifiErro = String(eU.message || eU).slice(0, 200); }
   mudou.sincEm = agora;
   mudou.erro = '';
   fsSet_(base + '/lynx/config', mudou, true);
+}
+
+/* ---------- UniFi Site Manager API (api.ui.com) ----------
+ * A chave fica só nas propriedades do robô (nunca no Firestore). Somente leitura.
+ * Grava empresas/{e}/lynx/unifi = { em, consoles, sites: [{ nome, host, contagens }], aparelhos: [{ n, ip, mac, mod, linha, st, v, upd, host }] }
+ * quando algo muda (status/firmware) ou na batida de 15 min. */
+var UNIFI = { base: 'https://api.ui.com/v1/' };
+function lynxUnifiChave_(empresaId) {
+  return PropertiesService.getScriptProperties().getProperty('lxunifi:' + empresaId) || '';
+}
+function lynxUnifiGet_(chave, caminho) {
+  var r = UrlFetchApp.fetch(UNIFI.base + caminho, { headers: { 'X-API-Key': chave, Accept: 'application/json' }, muteHttpExceptions: true });
+  var cod = r.getResponseCode();
+  if (cod === 401 || cod === 403) throw new Error('Chave da UniFi recusada (' + cod + '). Gere outra em unifi.ui.com > API.');
+  if (cod === 429) throw new Error('UniFi pediu para esperar (limite de consultas). Tenta de novo no próximo ciclo.');
+  if (cod !== 200) throw new Error('UniFi respondeu ' + cod + '.');
+  return JSON.parse(r.getContentText());
+}
+function lynxUnifiTodos_(chave, caminho) {
+  var lista = [], token = '', voltas = 0;
+  do {
+    var j = lynxUnifiGet_(chave, caminho + (caminho.indexOf('?') === -1 ? '?' : '&') + 'pageSize=200' + (token ? '&nextToken=' + encodeURIComponent(token) : ''));
+    lista = lista.concat(Array.isArray(j.data) ? j.data : []);
+    token = j.nextToken || '';
+  } while (token && ++voltas < 10);
+  return lista;
+}
+function lynxUnifi_(empresaId, cfg, mudou, agora) {
+  var chave = lynxUnifiChave_(empresaId);
+  if (!chave) return;
+  var hosts = {};
+  var aparelhos = [];
+  lynxUnifiTodos_(chave, 'devices').forEach(function (h) {
+    hosts[h.hostId] = String(h.hostName || '');
+    (h.devices || []).forEach(function (d) {
+      aparelhos.push({ n: String(d.name || d.mac || '').slice(0, 80), ip: String(d.ip || '').slice(0, 45), mac: String(d.mac || '').slice(0, 20),
+        mod: String(d.shortname || d.model || '').slice(0, 40), linha: String(d.productLine || '').slice(0, 20), st: String(d.status || '').toLowerCase().slice(0, 20),
+        v: String(d.version || '').slice(0, 30), upd: !!d.updateAvailable || String(d.firmwareStatus || '') === 'updateAvailable', console: !!d.isConsole,
+        host: String(h.hostName || '').slice(0, 60), desde: String(d.startupTime || '').slice(0, 30) });
+    });
+  });
+  var sites = [];
+  try {
+    lynxUnifiTodos_(chave, 'sites').forEach(function (s) {
+      var c = (s.statistics && s.statistics.counts) || {}, cont = {};
+      Object.keys(c).forEach(function (k) { if (typeof c[k] === 'number') cont[k] = c[k]; });
+      var meta = s.meta || {};
+      sites.push({ id: String(s.siteId || ''), nome: String(meta.desc || meta.name || s.siteId || '').slice(0, 60), host: hosts[s.hostId] || '', contagens: cont });
+    });
+  } catch (eS) { Logger.log('UniFi sites: ' + eS); }
+  aparelhos.sort(function (a, b) { return a.n.localeCompare(b.n); });
+  var assinatura = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify({
+    a: aparelhos.map(function (d) { return d.mac + d.st + d.v + d.upd; }),
+    s: sites.map(function (x) { return x.id + (x.contagens.offlineDevice || 0); })
+  })));
+  var ultima = lynxData_(cfg.unifiEstadoEm);
+  if (assinatura !== cfg.unifiAssinatura || !ultima || (agora - ultima) > LYNX.batidaMin * 60000) {
+    fsSet_('empresas/' + empresaId + '/lynx/unifi', { em: agora, aparelhos: aparelhos, sites: sites }, false);
+    mudou.unifiAssinatura = assinatura;
+    mudou.unifiEstadoEm = agora;
+  }
+  mudou.unifiErro = '';
 }
 
 /** Reescreve a aba de alvos com o cadastro do APIS (a sonda lê dali). */
@@ -2424,6 +2495,37 @@ function lynxAcao_(b) {
   if (!cfg || !cfg.planilhaId) return { ok: false, erro: 'O LYNX desta empresa ainda não foi ativado.' };
   if (b.op === 'sincronizar') {
     lynxSincEmpresa_(empresaId, cfg);
+    return { ok: true };
+  }
+  if (b.op === 'velocidade') {
+    var atual = lynxVelPedido_(empresaId);
+    if (atual && (atual.status === 'aguardando' || atual.status === 'testando') && Date.now() - new Date(atual.em).getTime() < TATU.velExpiraMin * 60000) {
+      return { ok: true, jaPedido: true, pedido: atual };
+    }
+    var ped = { id: 'v' + Date.now().toString(36), por: u.email, em: new Date().toISOString(), status: 'aguardando', loja: String(b.loja || '').slice(0, 80) };
+    lynxVelGravarPedido_(empresaId, ped);
+    return { ok: true, pedido: ped };
+  }
+  if (b.op === 'unifiChave') {
+    var chave = String(b.chave || '').trim();
+    if (!/^[A-Za-z0-9_\-]{16,200}$/.test(chave)) return { ok: false, erro: 'Chave inválida. Copie a chave inteira gerada em unifi.ui.com > API.' };
+    var teste;
+    try { teste = lynxUnifiTodos_(chave, 'devices'); } catch (eK) { return { ok: false, erro: String(eK.message || eK) }; }
+    var n = 0; teste.forEach(function (h) { n += (h.devices || []).length; });
+    PropertiesService.getScriptProperties().setProperty('lxunifi:' + empresaId, chave);
+    fsSet_(caminho, { unifiLigado: true, unifiPor: u.email, unifiLigadoEm: new Date(), unifiErro: '', unifiAssinatura: '' }, true);
+    lynxSincEmpresa_(empresaId, fsGet_(caminho));
+    return { ok: true, aparelhos: n };
+  }
+  if (b.op === 'unifiRemover') {
+    PropertiesService.getScriptProperties().deleteProperty('lxunifi:' + empresaId);
+    fsSet_(caminho, { unifiLigado: false, unifiPor: u.email, unifiLigadoEm: new Date(), unifiErro: '' }, true);
+    fsDelete_('empresas/' + empresaId + '/lynx/unifi');
+    return { ok: true };
+  }
+  if (b.op === 'velocidadeCancelar') {
+    var pc = lynxVelPedido_(empresaId);
+    if (pc && (pc.status === 'aguardando' || pc.status === 'testando')) { pc.status = 'cancelado'; pc.fimEm = new Date().toISOString(); lynxVelGravarPedido_(empresaId, pc); }
     return { ok: true };
   }
   if (b.op === 'importar') {
@@ -2488,7 +2590,10 @@ var TATU = {
   comercial: { 1: [7, 19], 2: [7, 19], 3: [7, 19], 4: [7, 19], 5: [7, 19], 6: [7, 13] },
   cabStatus: ['ID_ALVO', 'ESTADO', 'DESDE', 'ULTIMA_VERIFICACAO', 'LATENCIA_MS', 'PERDA_PCT', 'FALHAS_SEGUIDAS', 'DETALHE', 'SONDA_ID', 'DIA', 'DIA_OK', 'DIA_TOTAL', 'HIST_DIAS_JSON', 'LAT_JSON'],
   cabEventos: ['DATA_HORA', 'ID_ALVO', 'NOME', 'CATEGORIA', 'LOJA', 'CRITICIDADE', 'DE', 'PARA', 'DETALHE', 'DURACAO_MIN'],
-  cabSondas: ['SONDA_ID', 'LOJA', 'HOSTNAME', 'IP_LOCAL', 'VERSAO', 'ULTIMO_CONTATO', 'ALVOS', 'FORA', 'DURACAO_SEG', 'TOKEN_ID', 'PRIMEIRO_CONTATO']
+  cabSondas: ['SONDA_ID', 'LOJA', 'HOSTNAME', 'IP_LOCAL', 'VERSAO', 'ULTIMO_CONTATO', 'ALVOS', 'FORA', 'DURACAO_SEG', 'TOKEN_ID', 'PRIMEIRO_CONTATO'],
+  // Versão atual do Tatu publicada no site (/tatu/Tatu.ps1). A sonda 1.1+ se atualiza sozinha conferindo este SHA-256.
+  atual: { versao: 'Tatu 1.1.0', url: 'https://www.axiasuporte.com.br/tatu/Tatu.ps1', sha256: '8675dbbe0c9b53cdbddd25d7b6e30e80c96d35cb0294e7576301e751cbb6991b' },
+  velHist: 30, velExpiraMin: 12, cabVelocidade: ['DATA_HORA', 'PEDIDO', 'PEDIDO_POR', 'SONDA_ID', 'LOJA', 'HOSTNAME', 'IP_PUBLICO', 'OPERADORA', 'LINK', 'DOWNLOAD_MBPS', 'UPLOAD_MBPS', 'PING_MS', 'JITTER_MS', 'PERDA_PCT', 'DURACAO_SEG', 'ERRO']
 };
 
 function tatuHash_(texto) {
@@ -2595,12 +2700,87 @@ function tatuReceber_(b) {
         return x;
       }) };
   }
+  if (b.tipo === 'sonda_velocidade') return tatuVelocidade_(ss, sondaId, b, info);
   var cache = CacheService.getScriptCache();
   if (cache.get('sfreq:' + sondaId)) return { sucesso: true, ignorado: true, motivo: 'Envio muito frequente.', versaoAlvos: cfg.versao };
   cache.put('sfreq:' + sondaId, '1', TATU.freqMinSeg);
   var r = tatuProcessar_(ss, sondaId, b, Array.isArray(b.resultados) ? b.resultados.slice(0, 3000) : [], cfg.alvos, info);
   r.versaoAlvos = cfg.versao;
+  // Recursos do servidor da sonda (Tatu 1.1+): guardados nas propriedades do robô, sem mexer nas abas da planilha.
+  if (b.recursos && typeof b.recursos === 'object') tatuGuardarRecursos_(info.empresaId, sondaId, b.recursos);
+  // Teste de velocidade pedido no APIS para a loja desta sonda.
+  var cmd = tatuComandoPendente_(info, sondaId);
+  if (cmd) r.comando = cmd;
+  // Atualização automática (só o Tatu 1.1+ entende este campo).
+  r.tatu = TATU.atual;
   return r;
+}
+
+/* ---------- Recursos do servidor da sonda (disco, memória, CPU) ---------- */
+function tatuNum_(v, max) {
+  var n = Number(v);
+  return isFinite(n) && n >= 0 && n <= max ? Math.round(n * 10) / 10 : null;
+}
+function tatuGuardarRecursos_(empresaId, sondaId, rec) {
+  var discos = (Array.isArray(rec.discos) ? rec.discos : []).slice(0, 12).map(function (d) {
+    return { u: String(d && d.u || '').replace(/[^A-Za-z:]/g, '').slice(0, 3), rot: String(d && d.rot || '').slice(0, 40),
+      totalGB: tatuNum_(d && d.totalGB, 1e6), livreGB: tatuNum_(d && d.livreGB, 1e6) };
+  }).filter(function (d) { return d.u && d.totalGB; });
+  var x = { em: new Date().toISOString(), ramTotalMB: tatuNum_(rec.ramTotalMB, 1e7), ramLivreMB: tatuNum_(rec.ramLivreMB, 1e7),
+    cpu: tatuNum_(rec.cpu, 100), ligadoH: tatuNum_(rec.ligadoH, 1e6), so: String(rec.so || '').slice(0, 80), discos: discos };
+  try { PropertiesService.getScriptProperties().setProperty('lxrec:' + empresaId + ':' + sondaId, JSON.stringify(x)); } catch (e) { }
+}
+function lynxRecursos_(empresaId, sondaId) {
+  try { var t = PropertiesService.getScriptProperties().getProperty('lxrec:' + empresaId + ':' + sondaId); return t ? JSON.parse(t) : null; } catch (e) { return null; }
+}
+
+/* ---------- Teste de velocidade (botão no APIS > LYNX > Velocidade) ---------- */
+function lynxVelChave_(empresaId) { return 'lxvel:' + empresaId; }
+function lynxVelPedido_(empresaId) {
+  try { var t = PropertiesService.getScriptProperties().getProperty(lynxVelChave_(empresaId)); return t ? JSON.parse(t) : null; } catch (e) { return null; }
+}
+function lynxVelGravarPedido_(empresaId, p) {
+  PropertiesService.getScriptProperties().setProperty(lynxVelChave_(empresaId), JSON.stringify(p));
+  fsSet_('empresas/' + empresaId + '/lynx/velocidade', { pedido: p, atualizadoEm: new Date() }, true);
+}
+function tatuComandoPendente_(info, sondaId) {
+  var p = lynxVelPedido_(info.empresaId);
+  if (!p || p.status !== 'aguardando') return null;
+  if (p.loja && tatuNorm_(p.loja) !== tatuNorm_(info.loja)) return null;
+  if (Date.now() - new Date(p.em).getTime() > TATU.velExpiraMin * 60000) {
+    p.status = 'expirou'; p.fimEm = new Date().toISOString(); lynxVelGravarPedido_(info.empresaId, p); return null;
+  }
+  p.status = 'testando'; p.sondaId = sondaId; p.inicioEm = new Date().toISOString();
+  lynxVelGravarPedido_(info.empresaId, p);
+  return { tipo: 'velocidade', id: p.id };
+}
+function tatuVelocidade_(ss, sondaId, b, info) {
+  var v = b.velocidade || {};
+  var p = lynxVelPedido_(info.empresaId);
+  if (!p || String(v.pedidoId || '') !== p.id || p.sondaId !== sondaId) return { sucesso: false, erro: 'Pedido de teste não encontrado.' };
+  var res = {
+    id: p.id, em: new Date().toISOString(), por: p.por || '', sondaId: sondaId, loja: info.loja, host: String(b.hostname || '').slice(0, 60),
+    ip: String(v.ip || '').replace(/[^0-9a-fA-F.:]/g, '').slice(0, 45), operadora: String(v.operadora || '').slice(0, 80),
+    cidade: String(v.cidade || '').slice(0, 60), ponto: String(v.ponto || '').slice(0, 10), link: String(v.link || '').slice(0, 80),
+    down: tatuNum_(v.down, 100000), up: tatuNum_(v.up, 100000), ping: tatuNum_(v.ping, 100000), jitter: tatuNum_(v.jitter, 100000),
+    perda: tatuNum_(v.perda, 100), duracaoSeg: tatuNum_(v.duracaoSeg, 3600), erro: String(v.erro || '').slice(0, 200)
+  };
+  var props = PropertiesService.getScriptProperties();
+  var hist = [];
+  try { hist = JSON.parse(props.getProperty('lxvelh:' + info.empresaId) || '[]'); } catch (e) { hist = []; }
+  hist.unshift(res);
+  hist = hist.slice(0, TATU.velHist);
+  props.setProperty('lxvelh:' + info.empresaId, JSON.stringify(hist));
+  p.status = res.erro && !res.down && !res.up ? 'erro' : 'concluido'; p.fimEm = res.em;
+  props.setProperty(lynxVelChave_(info.empresaId), JSON.stringify(p));
+  fsSet_('empresas/' + info.empresaId + '/lynx/velocidade', { pedido: p, ultimo: res, historico: hist, atualizadoEm: new Date() }, true);
+  try {
+    var aba = tatuAba_(ss, 'DB_Monitor_Velocidade', TATU.cabVelocidade);
+    aba.appendRow([new Date(), p.id, tatuSanear_(p.por || ''), sondaId, tatuSanear_(info.loja), tatuSanear_(res.host), res.ip, tatuSanear_(res.operadora), tatuSanear_(res.link),
+      res.down === null ? '' : res.down, res.up === null ? '' : res.up, res.ping === null ? '' : res.ping, res.jitter === null ? '' : res.jitter,
+      res.perda === null ? '' : res.perda, res.duracaoSeg === null ? '' : res.duracaoSeg, tatuSanear_(res.erro)]);
+  } catch (e) { Logger.log('Velocidade (planilha): ' + e); }
+  return { sucesso: true };
 }
 
 function tatuProcessar_(ss, sondaId, dados, resultados, alvosLista, info) {
