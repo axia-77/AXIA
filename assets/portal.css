@@ -1133,3 +1133,8 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .lx-tv-marca{display:flex;align-items:center;gap:10px}
 .lx-tv-marca>div{display:flex;flex-direction:column}
 .lx-tv-logo{height:44px;width:auto}
+.prc-ico img{width:30px;height:30px;object-fit:contain}
+.nav-lynx{width:20px;height:20px;object-fit:contain}
+.p-title-logo{height:1.35em}
+.lx-tv-logo{height:52px}
+.lx-tv-marca{flex-direction:row}

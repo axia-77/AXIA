@@ -516,15 +516,23 @@ export function criarLynx(ctx) {
     });
     const empresa = (st.empresas.find((e) => e.id === st.empresaId) || estado.empresa || {}).nome || "";
     box.appendChild(el("div", { class: "lx-tv-cab" }, [
-      el("div", { class: "lx-tv-marca" }, [el("img", { src: "/assets/lynx-simbolo.svg", alt: "", class: "lx-tv-logo" }), el("div", {}, [el("b", { text: "LYNX" }), el("span", { text: empresa })])]),
+      el("div", { class: "lx-tv-marca" }, [el("img", { src: "/assets/logos/lynx.png", alt: "", class: "lx-tv-logo" }), el("div", {}, [el("b", { text: "LYNX" }), el("span", { text: empresa })])]),
       el("div", { class: "lx-tv-num lx-c-down" }, [el("b", { text: String(c.DOWN) }), el("span", { text: "fora do ar" })]),
       el("div", { class: "lx-tv-num lx-c-deg" }, [el("b", { text: String(c.DEGRADADO) }), el("span", { text: "lentos" })]),
       el("div", { class: "lx-tv-num lx-c-ok" }, [el("b", { text: String(c.OK) }), el("span", { text: "no ar" })]),
       el("span", { class: "lx-vivo" }, [el("i"), el("span", { text: atual ? "ao vivo · atualizado " + haQuanto(atual) : "aguardando leitura" })]),
       el("div", { class: "lx-tv-hora" }, [el("b", { text: agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) }),
         el("span", { text: agora.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }) })]),
+      botaoTema(),
       cheia
     ]));
+  }
+  /** Claro/escuro no modo TV (o mesmo botão de tema do APIS, que fica escondido na TV). */
+  function botaoTema() {
+    const escuro = document.documentElement.getAttribute("data-theme") !== "light";
+    const b = el("button", { type: "button", class: "pill-btn btn-ghost", text: escuro ? "Tema claro" : "Tema escuro" });
+    b.addEventListener("click", () => { const t = $("themeBtn"); if (t) t.click(); setTimeout(render, 50); });
+    return b;
   }
 
   /* ---------- Recursos do servidor da sonda ---------- */
