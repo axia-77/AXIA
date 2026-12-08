@@ -29,7 +29,7 @@ import { criarPesquisas } from "./pesquisas.js?v=20261207g";
 import { criarAnalytics } from "./analytics.js?v=20261207g";
 import { criarColaboradores } from "./colaboradores.js?v=20261207a";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
-import { criarLynx } from "./lynx.js?v=20261207c";
+import { criarLynx } from "./lynx.js?v=20261208a";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
@@ -586,6 +586,7 @@ function mostrarPagina() {
   document.title = TITULOS[p] + (MODO === "apis" ? " | APIS" : " | Axia");
   if (p === "configuracoes") carregarConfiguracoes();
   if (p === "processos") renderProcessos();
+  if (p === "painel") atualizarMetricasSePreciso();
   if (p === "sistemas" && MODO !== "apis") terceiros.entrar().catch((err) => setMsg($("acMsg"), "Não foi possível abrir os acessos de terceiros: " + (err.code || err.message), true));
   if (p === "checklist") checklist.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
   if (p === "suporte") suporte.entrar(parametrosHash()).catch((err) => setMsg($("spMsg"), "Não foi possível abrir o suporte: " + (err.code || err.message), true));
@@ -909,7 +910,8 @@ async function iniciarDados() {
       estado.sistemas.filter((s) => s.nomeAntigo).forEach((s) => { updateDoc(doc(db, "sistemas", s.id), { nome: s.nome }).catch(() => {}); delete s.nomeAntigo; });
       renderTudo();
     }, () => renderTudo()));
-    unsubs.push(onSnapshot(collection(db, "status"), (snap) => {
+    // Economia de leituras (08/12): o status dos sistemas só é escutado no Portal (o APIS não mostra o painel).
+    if (MODO !== "apis") unsubs.push(onSnapshot(collection(db, "status"), (snap) => {
       estado.status = {}; snap.docs.forEach((d) => { estado.status[d.id] = d.data(); });
       renderPainel();
     }, () => {}));
@@ -918,16 +920,26 @@ async function iniciarDados() {
     const lidos = await Promise.all(ids.map((id) => getDoc(doc(db, "sistemas", id)).then((s) => (s.exists() ? Object.assign({ id: s.id }, s.data()) : null)).catch(() => null)));
     estado.sistemas = ordenar(lidos.filter((s) => s && s.ativo !== false));
     renderTudo();
-    estado.sistemas.forEach((s) => {
+    if (MODO !== "apis") estado.sistemas.forEach((s) => {
       unsubs.push(onSnapshot(doc(db, "status", s.id), (d) => {
         if (d.exists()) estado.status[s.id] = d.data(); else delete estado.status[s.id];
         renderPainel();
       }, () => {}));
     });
   }
-  await carregarMetricas().catch(() => {});
-  timerMetricas = setInterval(() => carregarMetricas().catch(() => {}), 60000);
+  // Métricas de uso (24 h): só com o Painel de monitoramento aberto e a aba visível, e no máximo a cada 5 min
+  // (o robô atualiza a cada 5 min). Antes eram lidas a cada minuto em qualquer tela, inclusive no APIS.
+  atualizarMetricasSePreciso();
+  timerMetricas = setInterval(atualizarMetricasSePreciso, 60000);
 }
+let metricasEm = 0;
+function atualizarMetricasSePreciso(forcar) {
+  if (MODO === "apis" || document.hidden || paginaAtual() !== "painel") return;
+  if (!forcar && Date.now() - metricasEm < 5 * 60000) return;
+  metricasEm = Date.now();
+  carregarMetricas().catch(() => {});
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) atualizarMetricasSePreciso(); });
 
 async function carregarMetricas() {
   const dias = [...new Set(ultimas24h().map((x) => x.dia))];

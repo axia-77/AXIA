@@ -278,7 +278,8 @@ export function criarLynx(ctx) {
     // 02 Lojas × categorias
     const lojasDono = [...new Set(todos.map(lojaDe))].sort((a, b) => a.localeCompare(b, "pt-BR"));
     const cats = CATEGORIAS.filter((ct) => todos.some((a) => a.categoria === ct.id));
-    const sondaDaLoja = (lj) => sondas.find((s) => s.loja === lj);
+    // Mais de uma sonda na loja (ex.: a antiga parada e o Tatu): vale a online; senão, a de envio mais recente.
+    const sondaDaLoja = (lj) => sondas.filter((s) => s.loja === lj).sort((a, b) => (b.online === true) - (a.online === true) || String(b.ult).localeCompare(String(a.ult)))[0];
     const tb = el("tbody");
     lojasDono.forEach((lj) => {
       const tr = el("tr", {}, [el("th", { scope: "row", text: lj })]);
@@ -703,7 +704,7 @@ export function criarLynx(ctx) {
       const sondas = (st.estado && st.estado.sondas) || [];
       const tb = el("tbody");
       lista.forEach((t) => {
-        const s = sondas.find((x) => x.loja === t.loja);
+        const s = sondas.filter((x) => x.loja === t.loja).sort((a, b) => (b.online === true) - (a.online === true))[0];
         const rev = el("button", { type: "button", class: "lnk-btn", text: "Revogar" });
         rev.hidden = t.ativo !== true;
         rev.addEventListener("click", async () => {
