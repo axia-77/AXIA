@@ -1109,7 +1109,9 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 /* LYNX layout (08/12 e): distribuição na tela e logo */
 .p-title-logo{height:1.15em;width:auto;vertical-align:-0.18em;margin-right:10px}
 .nav-lynx{flex:none}
-[data-page="lynx"] .ch-bar{flex-wrap:nowrap;align-items:center;gap:12px}
+[data-page="lynx"] .ch-bar{display:flex;flex-wrap:nowrap;align-items:center;gap:12px}
+.p-top .p-title:has(.p-title-logo){display:flex;align-items:center}
+.p-title-logo{flex:none}
 [data-page="lynx"] #lxEmpresa{margin-left:auto;max-width:260px}
 #lxMsg:empty{display:none}
 .lx-filtros{margin-bottom:4px}
