@@ -256,7 +256,7 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - 55 alvos importados do SigaTI na Valpemec Autopeças (08/12 ~07h). Tatu ADSERVER1 (192.168.0.248, Valpemec São José) online, 36 alvos, ciclo ~4 s.
 - Pendências: cartão da loja mostra a sonda antiga (TDV92) em vez da online; 19 alvos sem sonda (Mogipemec, Jacareí, Rosa Boni/Tantto) — instalar Tatu nas lojas ou testar via VPN; leituras ainda ~1,4 mil/h em repouso (auditar listeners das telas).
 
-## LYNX L2 publicado em 08/12/2026 (aguardando validação)
+## LYNX L2 publicado e VALIDADO em 08/12/2026
 - Alvos: 94 dispositivos importados do Zabbix (ids ZBX-*, origem "zabbix"), 33 antenas/switches UniFi (ids UNIFI-*, origem "unifi"), 6 print servers do CITEL renomeados (categoria SERVIDOR, criticidade alta). Total ~183 alvos, todos testados pelo Tatu de São José via VPN (loja = "Valpemec São José"; lojaDona pela faixa de IP).
 - Tatu 1.1.0 (tatu/Tatu.ps1, SHA-256 8675dbbe…991b): envia `recursos` (discos, RAM, CPU, ligado há) em sonda_resultados; executa `comando: {tipo:'velocidade'}` (Cloudflare speed.cloudflare.com: meta, 20 pings em 1.1.1.1, 10 s download e 10 s upload com 4 conexões) e manda `sonda_velocidade`; atualização automática quando o coletor informa `tatu: {versao, url, sha256}` (só aceita www.axiasuporte.com.br/tatu/ e hash igual). `-SoVelocidade` = teste manual.
 - Só funciona com token lnx_ (coletor da Axia). A Valpemec ainda usa sgt_ (SigaTI_Coletor): gerar token lnx_ para "Valpemec São José" e reinstalar o Tatu 1.1 uma vez. As abas do SigaTI (Status/Sondas/Eventos) têm as mesmas colunas do coletor da Axia.
