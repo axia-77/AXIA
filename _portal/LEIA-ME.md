@@ -251,3 +251,7 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Robô v24 = coletor da Axia: aceita `{ schema: 1, tipo: sonda_config | sonda_resultados, token: lnx_... }` (mesmo protocolo do SigaTI_Coletor), grava na planilha da empresa (cria "LYNX - <empresa>" no Drive, pasta LYNX, se não houver). Regras de estado iguais às do SigaTI (DOWN após 2 falhas, DEGRADADO por latência/perda, FORA_HORARIO).
 - "Ativar o LYNX" (gestão, cliente novo) = robô op `preparar`. Download público do Tatu: /tatu/Tatu-sonda-Axia.zip. Instalador escolhe o endereço pelo tipo de token (lnx_ = robô da Axia; sgt_ = SigaTI_Coletor).
 - Publicação do site em 07/12 ficou presa por falha do GitHub Actions ("startup failure"); reexecutada.
+
+## LYNX + Tatu VALIDADOS em 08/12/2026
+- 55 alvos importados do SigaTI na Valpemec Autopeças (08/12 ~07h). Tatu ADSERVER1 (192.168.0.248, Valpemec São José) online, 36 alvos, ciclo ~4 s.
+- Pendências: cartão da loja mostra a sonda antiga (TDV92) em vez da online; 19 alvos sem sonda (Mogipemec, Jacareí, Rosa Boni/Tantto) — instalar Tatu nas lojas ou testar via VPN; leituras ainda ~1,4 mil/h em repouso (auditar listeners das telas).
