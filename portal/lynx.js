@@ -489,6 +489,14 @@ export function criarLynx(ctx) {
   }
 
   /* ---------- UniFi (nuvem da Ubiquiti) ---------- */
+  const ICO_AP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor"/></svg>';
+  const ICO_SW = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h.01M10 12h.01M13 12h.01M16 12h.01"/></svg>';
+  const ICO_CLI = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0111 0M16 5.5a3 3 0 010 5.6M18 19a5 5 0 00-2.6-4.4"/></svg>';
+  const ICO_CABO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="16" height="12" rx="2"/><path d="M8 19h8M12 15v4"/></svg>';
+  const ico = (svg, cls) => { const s = el("span", { class: "lx-uf-ico " + (cls || "") }); s.innerHTML = svg; return s; };
+  /** Tipo do aparelho UniFi pelo modelo: switch (USW/USL/US-), antena (U6/U7/UAP/AC) ou outro. */
+  const tipoUnifi = (d) => (/^(USW|USL|US-?\d|US\d)/i.test(d.mod || "") ? "sw" : /^(U\d|UAP|UK|UAL|UACC|AC|E7)/i.test(d.mod || "") || d.linha === "wifi" ? "ap" : "outro");
+  const normU = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   function secaoUnifi() {
     const u = st.unifi || {};
     const ap = u.aparelhos || [];
@@ -496,18 +504,55 @@ export function criarLynx(ctx) {
     st.cadastro.forEach((a) => { if (a.host) lojaPorIp[a.host] = lojaDe(a); });
     const grupos = {};
     ap.filter((d) => !d.console).forEach((d) => { const l = lojaPorIp[d.ip] || "Outros"; (grupos[l] = grupos[l] || []).push(d); });
-    const on = ap.filter((d) => d.st === "online").length;
-    const upd = ap.filter((d) => d.upd).length;
-    const cards = Object.keys(grupos).sort((a, b) => a.localeCompare(b, "pt-BR")).map((l) => {
-      const lista = grupos[l].sort((a, b) => (a.st === "online") - (b.st === "online") || a.n.localeCompare(b.n, "pt-BR"));
-      return el("div", { class: "lx-uf-loja" }, [el("b", { text: l + " · " + lista.filter((d) => d.st === "online").length + "/" + lista.length }),
-        el("div", { class: "lx-uf-chips" }, lista.map((d) => el("span", { class: "lx-uf-chip " + (d.st === "online" ? "lx-ok" : "lx-down"), title: [d.n, d.mod, d.ip, "firmware " + d.v + (d.upd ? " (atualização disponível)" : ""), d.st].join(" · ") }, [d.n])))]);
+    const lojasU = Object.keys(grupos).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    // Site da UniFi de cada loja: pelo nome (Mogipemec, Jacareí, Rosa Boni); o "Default" fica com a loja da controladora.
+    const sites = (u.sites || []).slice();
+    const siteDe = {};
+    lojasU.forEach((l) => {
+      const nl = normU(l);
+      const s = sites.find((x) => { const nx = normU(x.nome); return nx && nx !== "default" && (nl.includes(nx) || nx.includes(nl)); });
+      if (s) siteDe[l] = s;
     });
-    const sites = (u.sites || []).filter((x) => x.contagens && (x.contagens.wifiClient !== undefined || x.contagens.wiredClient !== undefined));
+    const consoleU = ap.find((d) => d.console);
+    const lojaConsole = consoleU ? lojaPorIp[consoleU.ip] : "";
+    const def = sites.find((x) => normU(x.nome) === "default");
+    if (def) { const l = (lojaConsole && !siteDe[lojaConsole] && lojaConsole) || lojasU.find((x) => !siteDe[x]); if (l) siteDe[l] = def; }
+    const somaC = (k) => sites.reduce((t, x) => t + ((x.contagens && x.contagens[k]) || 0), 0);
+    const aps = ap.filter((d) => tipoUnifi(d) === "ap"), sws = ap.filter((d) => tipoUnifi(d) === "sw");
+    const on = (l) => l.filter((d) => d.st === "online").length;
+    const upd = ap.filter((d) => d.upd).length;
     const em = u.em && u.em.toDate ? u.em.toDate().toISOString() : "";
-    return el("section", { class: "p-card lx-s12" }, [titulo("07", "Wi-Fi e switches UniFi", on + " de " + ap.length + " online pela nuvem da Ubiquiti" + (upd ? " · " + upd + " com firmware novo disponível" : "") + (em ? " · " + haQuanto(em) : "")),
-      sites.length ? el("div", { class: "lx-uf-sites small muted" }, sites.map((x) => el("span", { text: x.nome + ": " + (x.contagens.wifiClient || 0) + " no Wi-Fi, " + (x.contagens.wiredClient || 0) + " no cabo" }))) : null,
-      el("div", { class: "lx-uf-grade" }, cards)]);
+    const kpi = (svg, n, t, cls) => el("div", { class: "lx-uf-kpi " + (cls || "") }, [ico(svg), el("b", { text: n }), el("span", { text: t })]);
+    const kpis = el("div", { class: "lx-uf-kpis" }, [
+      kpi(ICO_AP, on(aps) + "/" + aps.length, "antenas online", on(aps) < aps.length ? "lx-c-down" : "lx-c-ok"),
+      kpi(ICO_SW, on(sws) + "/" + sws.length, "switches online", on(sws) < sws.length ? "lx-c-down" : "lx-c-ok"),
+      kpi(ICO_CLI, String(somaC("wifiClient")), "clientes no Wi-Fi"),
+      kpi(ICO_CABO, String(somaC("wiredClient")), "clientes no cabo"),
+      upd ? kpi(ICO_SW, String(upd), "com firmware novo", "lx-c-deg") : null]);
+    const cards = lojasU.map((l) => {
+      const lista = grupos[l].slice().sort((a, b) => (a.st === "online") - (b.st === "online") || tipoUnifi(a).localeCompare(tipoUnifi(b)) || a.n.localeCompare(b.n, "pt-BR"));
+      const fora = lista.length - on(lista);
+      const s = siteDe[l], c = (s && s.contagens) || {};
+      const pct = lista.length ? Math.round(on(lista) / lista.length * 1000) / 10 : null;
+      const la = lista.filter((d) => tipoUnifi(d) === "ap"), ls = lista.filter((d) => tipoUnifi(d) === "sw");
+      const tiles = el("div", { class: "lx-uf-tiles" }, lista.map((d) => {
+        const t = tipoUnifi(d), ok = d.st === "online";
+        return el("div", { class: "lx-uf-tile " + (ok ? "ok" : "fora"), title: [d.n, d.mod, d.ip, "firmware " + (d.v || "?") + (d.upd ? " (atualização disponível)" : ""), ok ? "online" : d.st].join(" · ") }, [
+          ico(t === "sw" ? ICO_SW : ICO_AP, ok ? "lx-c-ok" : "lx-c-down"),
+          el("span", { class: "lx-uf-tile-t" }, [el("b", { text: d.n }), el("small", { text: [d.mod, d.ip].filter(Boolean).join(" · ") })]),
+          d.upd ? el("i", { class: "lx-uf-upd", title: "Firmware novo disponível" }) : null]);
+      }));
+      return el("div", { class: "lx-uf-card" + (fora ? " alerta" : "") }, [
+        el("div", { class: "lx-loja-cab" }, [el("b", { text: l }), el("span", { class: "badge " + (fora ? "lx-down" : "lx-ok"), text: fora ? fora + " offline" : "Tudo online" })]),
+        el("div", { class: "lx-uf-topo" }, [anel(pct, 78), el("div", { class: "lx-uf-nums" }, [
+          el("div", {}, [ico(ICO_AP), el("b", { text: on(la) + "/" + la.length }), el("span", { text: "antenas" })]),
+          ls.length ? el("div", {}, [ico(ICO_SW), el("b", { text: on(ls) + "/" + ls.length }), el("span", { text: "switches" })]) : null,
+          s ? el("div", {}, [ico(ICO_CLI), el("b", { text: String(c.wifiClient || 0) }), el("span", { text: "no Wi-Fi" })]) : null,
+          s ? el("div", {}, [ico(ICO_CABO), el("b", { text: String(c.wiredClient || 0) }), el("span", { text: "no cabo" })]) : null])]),
+        tiles]);
+    });
+    return el("section", { class: "p-card lx-s12" }, [titulo("07", "Wi-Fi e switches UniFi", "Pela nuvem da Ubiquiti" + (consoleU ? " · controladora " + consoleU.n : "") + (em ? " · atualizado " + haQuanto(em) : "")),
+      kpis, el("div", { class: "lx-uf-grade" }, cards)]);
   }
 
   /* ---------- Velocidade da internet (botão: a sonda mede na próxima rodada) ---------- */
