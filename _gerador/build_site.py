@@ -117,7 +117,7 @@ def cta_block(title, text, msg):
 
 
 SERVICES = [
-    dict(slug='software', name='Desenvolvimento de software', nav='/software/',
+    dict(slug='software', name='Desenvolvimento de software', ref='desenvolvimento de software', nav='/software/',
          title='Desenvolvimento de sistemas sob medida em São José dos Campos | Axia',
          desc='Sistemas web, apps, painéis e integrações com Mercado Livre, Shopee, ERPs e SEFAZ, feitos para o processo da sua empresa. Atendimento em São José dos Campos, Vale do Paraíba e SP.',
          eyebrow='DESENVOLVIMENTO DE SOFTWARE',
@@ -135,7 +135,7 @@ SERVICES = [
          faq=[('Quanto custa desenvolver um sistema sob medida?', 'Depende do escopo. Começamos com um diagnóstico e entregamos uma proposta com etapas, prazo e valor fechados antes de qualquer desenvolvimento.'),
               ('Quanto tempo leva para o sistema ficar pronto?', 'Sistemas menores ficam prontos em poucas semanas. Projetos maiores são entregues por etapas, para a equipe já usar as primeiras partes enquanto o restante é desenvolvido.'),
               ('Vocês integram com Mercado Livre, Shopee e ERP?', 'Sim. Fazemos integrações com marketplaces, ERPs, SEFAZ e outras APIs, para os dados circularem sem redigitação.')]),
-    dict(slug='suporte-de-ti', name='Suporte de TI', nav='/suporte-de-ti/',
+    dict(slug='suporte-de-ti', name='Suporte de TI', ref='suporte de TI', nav='/suporte-de-ti/',
          title='Suporte de TI para empresas em São José dos Campos e região | Axia',
          desc='Suporte de TI mensal para pequenas e médias empresas: remoto e presencial, portal de chamados, inventário, backup, Microsoft 365 e segurança. São José dos Campos, Vale do Paraíba e SP.',
          eyebrow='SUPORTE DE TI',
@@ -153,7 +153,7 @@ SERVICES = [
          faq=[('Como funciona o suporte mensal?', 'Você abre chamados pela Área do cliente ou pelo WhatsApp, acompanha cada atendimento e recebe suporte remoto ou presencial conforme o plano.'),
               ('Vocês atendem presencialmente?', 'Sim, em São José dos Campos e no Vale do Paraíba, no Litoral Norte e em São Paulo e Região Metropolitana. Para o resto do Brasil, o atendimento é remoto.'),
               ('Preciso de contrato longo?', 'Os planos são mensais. Na conversa inicial mostramos as opções e o que cada uma inclui.')]),
-    dict(slug='redes-e-cabeamento', name='Redes e cabeamento estruturado', nav=None,
+    dict(slug='redes-e-cabeamento', name='Redes e cabeamento estruturado', ref='redes e cabeamento estruturado', nav=None,
          title='Redes e cabeamento estruturado em São José dos Campos | Axia',
          desc='Projeto e instalação de redes: cabeamento estruturado certificado, racks, organização e Wi-Fi corporativo para empresas em São José dos Campos, Vale do Paraíba, Litoral Norte e SP.',
          eyebrow='INFRAESTRUTURA · REDES',
@@ -168,7 +168,7 @@ SERVICES = [
          cases=[],
          faq=[('Vocês reorganizam uma rede que já existe?', 'Sim. Fazemos o levantamento, identificamos os pontos, organizamos o rack e corrigimos o que estiver fora do padrão.'),
               ('Atendem condomínios e prédios comerciais?', 'Sim, além de empresas. Avaliamos cada caso na visita técnica.')]),
-    dict(slug='fibra-optica', name='Fibra óptica', nav=None,
+    dict(slug='fibra-optica', name='Fibra óptica', ref='fibra óptica', nav=None,
          title='Fibra óptica para empresas e condomínios em São José dos Campos | Axia',
          desc='Lançamento, fusão e certificação de fibra óptica para empresas e condomínios em São José dos Campos, Vale do Paraíba, Litoral Norte e São Paulo.',
          eyebrow='INFRAESTRUTURA · FIBRA ÓPTICA',
@@ -183,7 +183,7 @@ SERVICES = [
          cases=[],
          faq=[('Qual a diferença entre fibra e cabo de rede comum?', 'A fibra alcança distâncias muito maiores e não sofre interferência elétrica. É a escolha para ligar prédios e ambientes distantes.'),
               ('Vocês fazem fusão de fibra?', 'Sim. Fazemos lançamento, fusão, conectorização e certificação.')]),
-    dict(slug='telefonia-voip', name='Telefonia VoIP', nav=None,
+    dict(slug='telefonia-voip', name='Telefonia VoIP', ref='telefonia VoIP', nav=None,
          title='Telefonia VoIP e PABX IP para empresas em São José dos Campos | Axia',
          desc='PABX IP, ramais e telefonia em nuvem instalados e mantidos para empresas em São José dos Campos, Vale do Paraíba, Litoral Norte e São Paulo.',
          eyebrow='INFRAESTRUTURA · TELEFONIA',
@@ -198,7 +198,7 @@ SERVICES = [
          cases=[],
          faq=[('Dá para manter o número atual?', 'Na maioria dos casos, sim, com a portabilidade junto à operadora. Avaliamos isso na conversa inicial.'),
               ('O ramal funciona no celular?', 'Sim. Com telefonia IP, o celular ou o computador podem funcionar como ramal da empresa.')]),
-    dict(slug='cftv', name='CFTV', nav=None,
+    dict(slug='cftv', name='CFTV', ref='CFTV', nav=None,
          title='CFTV e câmeras IP para empresas em São José dos Campos | Axia',
          desc='Projeto e instalação de CFTV com câmeras IP, gravação e acesso pelo celular para empresas em São José dos Campos, Vale do Paraíba, Litoral Norte e São Paulo.',
          eyebrow='INFRAESTRUTURA · CFTV',
@@ -216,7 +216,7 @@ SERVICES = [
 ]
 
 REGIONS = [
-    dict(slug='sao-jose-dos-campos', name='São José dos Campos',
+    dict(slug='sao-jose-dos-campos', name='São José dos Campos', em='em São José dos Campos', de='de São José dos Campos',
          title='Software, suporte de TI e infraestrutura em São José dos Campos | Axia',
          desc='Desenvolvimento de sistemas, suporte de TI, redes, fibra, telefonia e CFTV com atendimento presencial em São José dos Campos.',
          h1='Tecnologia para empresas de São José dos Campos',
@@ -224,15 +224,15 @@ REGIONS = [
          cities=['São José dos Campos', 'Jacareí', 'Caçapava'],
          faq=[('Vocês atendem presencialmente em São José dos Campos?', 'Sim. Vamos até a sua empresa para diagnóstico, instalação e suporte. Não temos escritório fixo de atendimento ao público: o atendimento é no local do cliente.'),
               ('Qual o horário de atendimento?', 'De segunda a sexta, das 9h às 17h, pelo WhatsApp, pela Área do cliente ou presencialmente.')]),
-    dict(slug='vale-do-paraiba', name='Vale do Paraíba',
-         title='Software e suporte de TI no Vale do Paraíba: Taubaté, Jacareí e região | Axia',
+    dict(slug='vale-do-paraiba', name='Vale do Paraíba', em='no Vale do Paraíba', de='do Vale do Paraíba',
+         title='Suporte de TI e software no Vale do Paraíba | Axia',
          desc='Sistemas sob medida, suporte de TI e infraestrutura com atendimento presencial em Taubaté, Jacareí, Caçapava, Pindamonhangaba e demais cidades do Vale do Paraíba.',
          h1='Tecnologia para empresas do Vale do Paraíba',
          lead='Atendemos presencialmente empresas de Taubaté, Jacareí, Caçapava, Pindamonhangaba e região com desenvolvimento de software, suporte de TI e infraestrutura.',
          cities=['Taubaté', 'Jacareí', 'Caçapava', 'Pindamonhangaba'],
          faq=[('Quais cidades do Vale vocês atendem presencialmente?', 'Taubaté, Jacareí, Caçapava, Pindamonhangaba e região. Consulte pelo WhatsApp se a sua cidade não estiver na lista.'),
               ('E se a minha empresa estiver mais longe?', 'Desenvolvimento e suporte funcionam também a distância, para todo o Brasil.')]),
-    dict(slug='litoral-norte', name='Litoral Norte',
+    dict(slug='litoral-norte', name='Litoral Norte', em='no Litoral Norte', de='do Litoral Norte',
          title='Software, suporte de TI e infraestrutura no Litoral Norte de SP | Axia',
          desc='Atendimento presencial em Caraguatatuba, São Sebastião, Ubatuba e Ilhabela: sistemas sob medida, suporte de TI, redes, fibra, telefonia e CFTV.',
          h1='Tecnologia para empresas do Litoral Norte',
@@ -240,7 +240,7 @@ REGIONS = [
          cities=['Caraguatatuba', 'São Sebastião', 'Ubatuba', 'Ilhabela'],
          faq=[('Vocês atendem pousadas, hotéis e comércio do litoral?', 'Sim. Redes, Wi-Fi, CFTV, telefonia e sistemas para empresas de todos os portes do Litoral Norte.'),
               ('O atendimento é presencial?', 'Sim, no local do cliente, com agendamento. O suporte do dia a dia também pode ser remoto.')]),
-    dict(slug='sao-paulo', name='São Paulo',
+    dict(slug='sao-paulo', name='São Paulo', em='em São Paulo', de='de São Paulo',
          title='Desenvolvimento de software e suporte de TI em São Paulo | Axia',
          desc='Sistemas sob medida, integrações e suporte de TI para empresas da capital e da Região Metropolitana de São Paulo.',
          h1='Software e suporte de TI em São Paulo',
@@ -306,8 +306,8 @@ for s in SERVICES:
     <div style="display:flex;flex-direction:column;gap:14px"><span class="eyebrow">ONDE ATENDEMOS</span><div class="links">%s</div></div>
   </div>
 </section>
-''' % (s['name'], feats, incl, cases_html, s['name'].lower(), faq_html(s['faq']), others, regs) + cta_block(
-        'Vamos conversar sobre %s?' % s['name'].lower(), 'Conte o que a sua empresa precisa. Respondemos pelo WhatsApp em horário comercial.', s['msg'])
+''' % (s['name'], feats, incl, cases_html, s['ref'], faq_html(s['faq']), others, regs) + cta_block(
+        'Vamos conversar sobre %s?' % s['ref'], 'Conte o que a sua empresa precisa. Respondemos pelo WhatsApp em horário comercial.', s['msg'])
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "Service", "name": s['name'], "description": s['desc'], "provider": PROVIDER, "url": SITE + path,
          "areaServed": ["São José dos Campos", "Vale do Paraíba", "Litoral Norte", "São Paulo"]},
@@ -321,7 +321,7 @@ for r in REGIONS:
     cities = ' · '.join(r['cities'])
     svc = '\n'.join('<a href="/%s/" class="icard"><h3>%s</h3><p>%s</p></a>' % (s['slug'], s['name'], s['feats'][0][1]) for s in SERVICES)
     others = '\n'.join('<a href="/%s/">%s</a>' % (o['slug'], o['name']) for o in REGIONS if o['slug'] != r['slug'])
-    msg = 'Olá, sou de %s e quero falar com a Axia.' % r['name']
+    msg = 'Olá, sou %s e quero falar com a Axia.' % r['de']
     body = hero('ONDE ATENDEMOS · ' + r['name'].upper(), r['h1'], r['lead'], 'Falar com a Axia', msg, items) + '''
 <section class="section" style="background:var(--alt)">
   <div class="wrap" style="display:flex;flex-direction:column;gap:40px">
@@ -331,15 +331,15 @@ for r in REGIONS:
 </section>
 <section class="section" style="background:var(--bg)">
   <div class="wrap split">
-    <div class="faq-l"><span class="eyebrow">PERGUNTAS FREQUENTES</span><h2 class="h2">Atendimento em %s</h2></div>
+    <div class="faq-l"><span class="eyebrow">PERGUNTAS FREQUENTES</span><h2 class="h2">Atendimento %s</h2></div>
     <div class="faq-r">%s</div>
   </div>
 </section>
 <section class="section" style="background:var(--alt);padding-top:64px;padding-bottom:64px">
   <div class="wrap" style="display:flex;flex-direction:column;gap:14px"><span class="eyebrow">OUTRAS REGIÕES</span><div class="links">%s</div></div>
 </section>
-''' % (r['name'].upper(), cities, svc, r['name'], faq_html(r['faq']), others) + cta_block(
-        'Sua empresa fica em %s?' % r['name'], 'Fale com a gente pelo WhatsApp e agende uma conversa ou visita.', msg)
+''' % (r['name'].upper(), cities, svc, r['em'], faq_html(r['faq']), others) + cta_block(
+        'Sua empresa fica %s?' % r['em'], 'Fale com a gente pelo WhatsApp e agende uma conversa ou visita.', msg)
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "ProfessionalService", "@id": SITE + "/#empresa", "name": "Axia Suporte PME", "url": SITE + "/",
          "areaServed": [{"@type": "City", "name": c} for c in r['cities']]},
