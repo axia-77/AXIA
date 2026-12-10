@@ -146,11 +146,11 @@ export function validarAlvo(d) {
  * ============================================================ */
 export function criarLynx(ctx) {
   const { db, fs, estado, el, $, setMsg, baixarCsv, roboUrl } = ctx;
-  const { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch } = fs;
+  const { doc, getDocs, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch } = fs;
   const st = {
     iniciado: false, empresaId: "", empresas: [], aba: "painel", unsubs: [], cadastro: [], estado: null, config: null, eventos: [],
     filtro: { loja: "", cat: "", busca: "", estado: "" }, ed: null, det: null, relogio: null,
-    vel: null, unifi: null, tv: false, pedindo: false
+    vel: null, unifi: null, tv: false, pedindo: false, somAberto: false
   };
   const gestor = () => estado.admin || estado.master;
   const col = (n) => collection(db, "empresas", st.empresaId, n);
@@ -172,8 +172,14 @@ export function criarLynx(ctx) {
       if (estado.admin) {
         const es = await getDocs(collection(db, "empresas")).catch(() => null);
         st.empresas = es ? es.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(a.nome).localeCompare(String(b.nome))) : [];
+        // L4 (10/12): a empresa escolhida segue a pessoa em qualquer aparelho. Antes ficava só no navegador
+        // (localStorage): em casa, na TV ou no celular o LYNX abria na empresa da própria Axia, sem dados.
+        // Ordem: ?empresa= no endereço (TV) > a última escolhida (perfil no Firestore) > este navegador > a própria.
+        const existe = (id) => !!id && st.empresas.some((e) => e.id === id);
+        const daUrl = new URLSearchParams(location.search).get("empresa") || "";
+        const doPerfil = (estado.perfil && estado.perfil.lynxEmpresa) || "";
         let salvo = ""; try { salvo = localStorage.getItem("axia-lx-empresa") || ""; } catch (e) {}
-        st.empresaId = st.empresas.some((e) => e.id === salvo) ? salvo : estado.empresa.id;
+        st.empresaId = existe(daUrl) ? daUrl : existe(doPerfil) ? doPerfil : existe(salvo) ? salvo : estado.empresa.id;
       } else st.empresaId = estado.empresa.id;
       escutar();
     }
@@ -187,16 +193,18 @@ export function criarLynx(ctx) {
     st.relogio = setInterval(() => { if (!$("lxConteudo").closest(".p-page").hidden) render(); else clearInterval(st.relogio); }, 60000);
   }
   function sair() {
+    zerarAlarme();
     st.unsubs.forEach((u) => u()); st.unsubs = []; st.iniciado = false; st.tokenGerado = null;
     st.cadastro = []; st.estado = null; st.config = null; st.eventos = []; st.vel = null; st.unifi = null;
     clearInterval(st.relogio);
   }
   function escutar() {
+    zerarAlarme();
     st.unsubs.forEach((u) => u()); st.unsubs = [];
     st.cadastro = []; st.estado = null; st.config = null; st.eventos = []; st.vel = null; st.unifi = null;
     const erro = (err) => setMsg($("lxMsg"), "Não foi possível carregar: " + (err.code || err.message), true);
-    st.unsubs.push(onSnapshot(col("lynxAlvos"), (s) => { st.cadastro = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); render(); }, erro));
-    st.unsubs.push(onSnapshot(doc(db, "empresas", st.empresaId, "lynx", "estado"), (s) => { st.estado = s.exists() ? s.data() : null; render(); }, () => {}));
+    st.unsubs.push(onSnapshot(col("lynxAlvos"), (s) => { st.cadastro = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); verificarAlarme(); render(); }, erro));
+    st.unsubs.push(onSnapshot(doc(db, "empresas", st.empresaId, "lynx", "estado"), (s) => { st.estado = s.exists() ? s.data() : null; verificarAlarme(); render(); }, () => {}));
     st.unsubs.push(onSnapshot(doc(db, "empresas", st.empresaId, "lynx", "config"), (s) => { st.config = s.exists() ? s.data() : null; render(); }, () => {}));
     st.unsubs.push(onSnapshot(doc(db, "empresas", st.empresaId, "lynx", "velocidade"), (s) => { st.vel = s.exists() ? s.data() : null; if (st.aba !== "alvos") render(); }, () => {}));
     st.unsubs.push(onSnapshot(doc(db, "empresas", st.empresaId, "lynx", "unifi"), (s) => { st.unifi = s.exists() ? s.data() : null; if (st.aba === "painel") render(); }, () => {}));
@@ -232,6 +240,15 @@ export function criarLynx(ctx) {
         });
         cardA.appendChild(el("div", { class: "row-btns" }, [at]));
         if (estado.admin) cardA.appendChild(el("p", { class: "muted small", text: "Axia: se o cliente já usa o SigaTI, ligue a planilha dele na aba Configuração em vez de ativar." }));
+      }
+      if (estado.admin && st.empresas.length > 1) {
+        // Axia vendo uma empresa sem LYNX (normalmente a própria): troca aqui mesmo, também no modo TV (que esconde o seletor do topo).
+        const nomeAtual = (st.empresas.find((e) => e.id === st.empresaId) || {}).nome || st.empresaId;
+        const sel = el("select", { "aria-label": "Empresa do LYNX" }, st.empresas.map((e) => el("option", { value: e.id, text: e.nome || e.id })));
+        sel.value = st.empresaId;
+        sel.addEventListener("change", () => trocarEmpresa(sel.value));
+        cardA.insertBefore(el("div", { class: "lx-emp-troca" }, [
+          el("p", { text: "Você está vendo a empresa " + nomeAtual + ". Escolha a empresa do cliente:" }), sel]), cardA.children[1] || null);
       }
       box.appendChild(cardA);
       return;
@@ -317,8 +334,8 @@ export function criarLynx(ctx) {
     limpar.hidden = !(st.filtro.loja || st.filtro.cat || st.filtro.estado || st.filtro.busca);
     limpar.addEventListener("click", () => { st.filtro = { loja: "", cat: "", estado: "", busca: "" }; render(); });
     const tv = el("button", { type: "button", class: "pill-btn btn-ghost lx-btn-tv", title: "Abre só o painel numa janela separada, para deixar numa TV" }, ["Modo TV"]);
-    tv.addEventListener("click", () => { window.open("/apis/?tv=lynx#lynx", "lynxTV", "popup,width=1600,height=900"); });
-    box.appendChild(el("div", { class: "cfg-filtros ch-filtros lx-filtros" }, [selL, selC, selE, busca, limpar, tv,
+    tv.addEventListener("click", () => { window.open("/apis/?tv=lynx" + (estado.admin ? "&empresa=" + encodeURIComponent(st.empresaId) : "") + "#lynx", "lynxTV", "popup,width=1600,height=900"); });
+    box.appendChild(el("div", { class: "cfg-filtros ch-filtros lx-filtros" }, [selL, selC, selE, busca, limpar, tv, botaoSom(),
       el("span", { class: "lx-vivo" }, [el("i"), el("span", { text: atual ? "ao vivo · atualizado " + haQuanto(atual) : "aguardando a primeira leitura" })])]));
   }
   function titulo(n, t, sub) {
@@ -329,6 +346,9 @@ export function criarLynx(ctx) {
     const sondas = sondasAtivas((st.estado && st.estado.sondas) || []);
     if (st.tv) cabecalhoTv(box, todos);
     else filtrosPainel(box, todos);
+    if (st.somAberto) box.appendChild(cartaoSom());
+    const aviso = avisoAlarme();
+    if (aviso) box.appendChild(aviso);
     const grade = el("div", { class: "lx-grade12" });
     box.appendChild(grade);
 
@@ -527,9 +547,136 @@ export function criarLynx(ctx) {
       el("span", { class: "lx-vivo" }, [el("i"), el("span", { text: atual ? "ao vivo · atualizado " + haQuanto(atual) : "aguardando leitura" })]),
       el("div", { class: "lx-tv-hora" }, [el("b", { text: agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) }),
         el("span", { text: agora.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }) })]),
+      botaoSom(),
       botaoTema(),
       cheia
     ]));
+  }
+  /* ---------- Alarme sonoro por prioridade (L4, 10/12/2026) ----------
+   * Toca quando um alvo CAI (passa a "Fora do ar") enquanto o painel está aberto, com um som por criticidade.
+   * Alta: sirene que repete a cada 30 s até alguém tocar em "Silenciar" ou o alvo voltar. Média e baixa: uma vez.
+   * O som é gerado pelo próprio navegador (Web Audio), sem arquivo e sem leitura a mais no Firestore.
+   * A escolha fica em cada aparelho (localStorage "axia-lx-som"): a TV da sala pode ter sirene e o PC só bipe.
+   * Navegadores só liberam som depois de um toque/clique na página: por isso o botão "Ativar som". */
+  const SONS = {
+    sirene: { nome: "Sirene (3 s)", tom: "sawtooth", vol: 0.22, seq: [[650, 1250, 0, 0.5], [1250, 650, 0.5, 0.5], [650, 1250, 1, 0.5], [1250, 650, 1.5, 0.5], [650, 1250, 2, 0.5], [1250, 650, 2.5, 0.5]] },
+    bip3: { nome: "Três bipes", tom: "square", vol: 0.16, seq: [[1050, 1050, 0, 0.18], [1050, 1050, 0.3, 0.18], [1050, 1050, 0.6, 0.18]] },
+    bip2: { nome: "Dois bipes", tom: "sine", vol: 0.3, seq: [[880, 880, 0, 0.2], [660, 660, 0.3, 0.32]] },
+    bip1: { nome: "Um bipe", tom: "sine", vol: 0.3, seq: [[660, 660, 0, 0.35]] },
+    nada: { nome: "Sem som", seq: [] }
+  };
+  const SOM_PADRAO = { ligado: true, ALTA: "sirene", MEDIA: "bip2", BAIXA: "nada", repetirAlta: true };
+  const alarme = { base: null, pend: {}, timer: null };
+  let audio = null;
+  function somCfg() {
+    let c = {};
+    try { c = JSON.parse(localStorage.getItem("axia-lx-som") || "{}") || {}; } catch (e) {}
+    return Object.assign({}, SOM_PADRAO, c);
+  }
+  function salvarSom(c) { try { localStorage.setItem("axia-lx-som", JSON.stringify(c)); } catch (e) {} }
+  const somPronto = () => !!(audio && audio.state === "running");
+  /** Cria/retoma o áudio. Tem de ser chamado dentro de um clique (regra dos navegadores). */
+  function liberarSom() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { setMsg($("lxMsg"), "Este navegador não toca som gerado pela página.", true); return Promise.resolve(false); }
+    if (!audio) audio = new AC();
+    return (audio.state === "running" ? Promise.resolve() : audio.resume()).then(() => somPronto()).catch(() => false);
+  }
+  function tocar(tipo) {
+    const som = SONS[tipo];
+    if (!som || !som.seq.length || !somPronto()) return;
+    const t0 = audio.currentTime + 0.05;
+    som.seq.forEach(([f1, f2, ini, dur]) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = som.tom;
+      o.frequency.setValueAtTime(f1, t0 + ini);
+      if (f2 !== f1) o.frequency.linearRampToValueAtTime(f2, t0 + ini + dur);
+      g.gain.setValueAtTime(0.0001, t0 + ini);
+      g.gain.exponentialRampToValueAtTime(som.vol, t0 + ini + 0.02);
+      g.gain.setValueAtTime(som.vol, t0 + ini + Math.max(0.03, dur - 0.04));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + ini + dur);
+      o.connect(g); g.connect(audio.destination);
+      o.start(t0 + ini); o.stop(t0 + ini + dur + 0.02);
+    });
+  }
+  const critDe = (a) => (CRIT[a.criticidade] ? a.criticidade : "MEDIA");
+  function zerarAlarme() { clearInterval(alarme.timer); alarme.timer = null; alarme.base = null; alarme.pend = {}; }
+  /** Compara os alvos fora do ar agora com os de antes. O que já estava caído quando o painel abriu não toca. */
+  function verificarAlarme() {
+    if (!st.estado || !st.cadastro.length) return;
+    const caidos = {};
+    montarAlvos(st.cadastro, st.estado).forEach((a) => { if (a.st.e === "DOWN") caidos[a.id] = a; });
+    if (alarme.base === null) { alarme.base = new Set(Object.keys(caidos)); return; }
+    [...alarme.base].forEach((id) => { if (!caidos[id]) alarme.base.delete(id); });
+    Object.keys(alarme.pend).forEach((id) => { if (!caidos[id]) delete alarme.pend[id]; });
+    const novos = Object.values(caidos).filter((a) => !alarme.base.has(a.id));
+    novos.forEach((a) => alarme.base.add(a.id));
+    const cfg = somCfg();
+    let pior = null;
+    novos.forEach((a) => {
+      const c = critDe(a);
+      alarme.pend[a.id] = { c, nome: a.nome, loja: lojaDe(a), quando: new Date() };
+      if (cfg[c] !== "nada" && (!pior || CRIT[c].peso > CRIT[pior].peso)) pior = c;
+    });
+    if (pior && cfg.ligado) tocar(cfg[pior]);
+    repetirAlarme();
+  }
+  function repetirAlarme() {
+    clearInterval(alarme.timer); alarme.timer = null;
+    const cfg = somCfg();
+    const temAlta = () => Object.values(alarme.pend).some((p) => p.c === "ALTA");
+    if (!cfg.ligado || !cfg.repetirAlta || cfg.ALTA === "nada" || !temAlta()) return;
+    alarme.timer = setInterval(() => { if (temAlta() && somCfg().ligado) tocar(somCfg().ALTA); else repetirAlarme(); }, 30000);
+  }
+  function silenciar() { alarme.pend = {}; repetirAlarme(); render(); }
+  /** Botão do som na barra do painel e no cabeçalho da TV. */
+  function botaoSom() {
+    const cfg = somCfg();
+    if (!somPronto()) {
+      const b = el("button", { type: "button", class: "pill-btn btn-primary lx-btn-som", title: "O navegador só deixa a página tocar som depois de um toque. Toque uma vez ao abrir o painel." }, ["Ativar som"]);
+      b.addEventListener("click", () => liberarSom().then((ok) => { if (ok) { tocar("bip1"); if (!cfg.ligado) salvarSom(Object.assign(cfg, { ligado: true })); repetirAlarme(); } render(); }));
+      return b;
+    }
+    const b = el("button", { type: "button", class: "pill-btn btn-ghost lx-btn-som" + (cfg.ligado ? "" : " lx-som-off"), title: "Configurar o alarme sonoro deste aparelho" }, [cfg.ligado ? "Som ativo" : "Som desligado"]);
+    b.addEventListener("click", () => { st.somAberto = !st.somAberto; render(); });
+    return b;
+  }
+  /** Faixa vermelha das quedas novas (até silenciar ou o alvo voltar). */
+  function avisoAlarme() {
+    const lista = Object.values(alarme.pend).sort((a, b) => CRIT[b.c].peso - CRIT[a.c].peso);
+    if (!lista.length) return null;
+    const alta = lista.filter((p) => p.c === "ALTA").length;
+    const nomes = lista.slice(0, 4).map((p) => p.nome + " (" + p.loja + ", " + CRIT[p.c].nome.toLowerCase() + ")").join(" · ") + (lista.length > 4 ? " · e mais " + (lista.length - 4) : "");
+    const b = el("button", { type: "button", class: "pill-btn btn-primary", text: "Silenciar" });
+    b.addEventListener("click", silenciar);
+    return el("div", { class: "lx-alarme" + (alta ? " lx-alarme-alta" : ""), role: "alert" }, [
+      el("div", {}, [el("b", { text: lista.length === 1 ? "1 queda nova" : lista.length + " quedas novas" + (alta ? " (" + alta + " de prioridade alta)" : "") }), el("span", { text: nomes })]),
+      b
+    ]);
+  }
+  /** Configuração do alarme neste aparelho. */
+  function cartaoSom() {
+    const cfg = somCfg();
+    const card = el("section", { class: "p-card lx-som-card" }, [el("h2", { text: "Alarme sonoro neste aparelho" }),
+      el("p", { class: "muted small", text: "Toca quando um alvo cai enquanto o painel está aberto. Cada aparelho guarda a sua escolha. O aviso chega junto com a atualização do painel (até 5 minutos depois da queda)." })]);
+    const liga = el("input", { type: "checkbox" }); liga.checked = cfg.ligado;
+    liga.addEventListener("change", () => { salvarSom(Object.assign(somCfg(), { ligado: liga.checked })); repetirAlarme(); render(); });
+    card.appendChild(el("label", { class: "lx-som-linha" }, [liga, el("span", { text: "Alarme ligado" })]));
+    ["ALTA", "MEDIA", "BAIXA"].forEach((c) => {
+      const sel = el("select", { "aria-label": "Som da prioridade " + CRIT[c].nome }, Object.keys(SONS).map((k) => el("option", { value: k, text: SONS[k].nome })));
+      sel.value = cfg[c];
+      sel.addEventListener("change", () => { salvarSom(Object.assign(somCfg(), { [c]: sel.value })); tocar(sel.value); repetirAlarme(); });
+      const teste = el("button", { type: "button", class: "lnk-btn", text: "Testar" });
+      teste.addEventListener("click", () => liberarSom().then(() => tocar(somCfg()[c])));
+      card.appendChild(el("div", { class: "lx-som-linha" }, [el("span", { class: "lx-som-rot", text: "Prioridade " + CRIT[c].nome.toLowerCase() }), sel, teste]));
+    });
+    const rep = el("input", { type: "checkbox" }); rep.checked = cfg.repetirAlta;
+    rep.addEventListener("change", () => { salvarSom(Object.assign(somCfg(), { repetirAlta: rep.checked })); repetirAlarme(); });
+    card.appendChild(el("label", { class: "lx-som-linha" }, [rep, el("span", { text: "Prioridade alta repete a cada 30 segundos até silenciar" })]));
+    const fechar = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Fechar" });
+    fechar.addEventListener("click", () => { st.somAberto = false; render(); });
+    card.appendChild(el("div", { class: "row-btns" }, [fechar]));
+    return card;
   }
   /** Claro/escuro no modo TV (o mesmo botão de tema do APIS, que fica escondido na TV). */
   function botaoTema() {
@@ -1171,11 +1318,17 @@ export function criarLynx(ctx) {
     $("btnLxExcluir").addEventListener("click", excluir);
     $("btnLxDetEditar").addEventListener("click", () => { const id = st.det && st.det.id; $("dlgLynxDet").close(); if (id) abrir(id); });
     $("btnLxInvConfirmar").addEventListener("click", confirmarInventario);
-    $("lxEmpresa").addEventListener("change", (e) => {
-      st.empresaId = e.target.value;
-      try { localStorage.setItem("axia-lx-empresa", st.empresaId); } catch (er) {}
-      escutar(); render();
-    });
+    $("lxEmpresa").addEventListener("change", (e) => trocarEmpresa(e.target.value));
+  }
+  /** Troca a empresa (só a Axia) e guarda a escolha neste navegador e no perfil (vale para casa, TV e celular). */
+  function trocarEmpresa(id) {
+    if (!id || id === st.empresaId) return;
+    st.empresaId = id;
+    try { localStorage.setItem("axia-lx-empresa", id); } catch (er) {}
+    if (estado.perfil) estado.perfil.lynxEmpresa = id;
+    if (estado.email) updateDoc(doc(db, "usuarios", estado.email), { lynxEmpresa: id }).catch(() => {});
+    const selE = $("lxEmpresa"); if (selE) selE.value = id;
+    escutar(); render();
   }
   return { entrar, sair };
 }

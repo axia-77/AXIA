@@ -1143,3 +1143,31 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .lx-ch-link{margin-left:6px;text-decoration:none}
 .lx-chk{display:flex;align-items:center;gap:8px;margin:6px 0 10px;font-weight:600;color:var(--hd)}
 .lx-ch-link{cursor:pointer}
+
+/* LYNX L4 (10/12/2026): alarme sonoro, troca de empresa, celular e TV */
+.lx-btn-som{white-space:nowrap}
+.lx-som-off{opacity:.7;text-decoration:line-through}
+.lx-alarme{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 12px;padding:12px 16px;border-radius:14px;background:#3D1416;color:#FFD3D5;border:1px solid #E5484D}
+.lx-alarme>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lx-alarme b{font:700 17px 'Space Grotesk',sans-serif;color:#FF9C9F}
+.lx-alarme span{font-size:13px;overflow-wrap:anywhere}
+.lx-alarme-alta{animation:lxPisca 1.2s ease-in-out infinite}
+@keyframes lxPisca{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.0)}50%{box-shadow:0 0 0 6px rgba(229,72,77,.45)}}
+[data-theme="light"] .lx-alarme{background:#FDE7E8;color:#5C0B0F}
+[data-theme="light"] .lx-alarme b{color:#A1161C}
+@media (prefers-reduced-motion:reduce){.lx-alarme-alta{animation:none}}
+.lx-som-card{margin-bottom:12px}
+.lx-som-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.lx-som-rot{min-width:150px;font-weight:600;color:var(--hd)}
+.lx-emp-troca{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.lx-emp-troca select{max-width:360px}
+.modo-tv .lx-alarme b{font-size:24px}.modo-tv .lx-alarme span{font-size:16px}
+@media (max-width:760px){
+  .lx-filtros{gap:8px}
+  .lx-filtros select,.lx-filtros input[type=search]{flex:1 1 46%;min-width:0}
+  .lx-btn-tv{display:none}
+  .lx-tv-cab{gap:10px;padding:8px 12px}
+  .lx-tv-num b{font-size:26px}.lx-tv-hora b{font-size:22px}
+  .lx-alarme{flex-direction:column;align-items:stretch}
+  .lx-som-rot{min-width:0;width:100%}
+}

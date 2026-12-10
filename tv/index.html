@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>LYNX · TV</title>
+<!-- LYNX L4 (10/12/2026): endereço curto para digitar no controle da TV (www.axiasuporte.com.br/tv).
+     Leva ao painel do LYNX em modo TV. Aceita ?empresa=<id> (só para acesso da Axia). -->
+<script>
+  (function () {
+    var q = location.search ? "&" + location.search.slice(1) : "";
+    location.replace("/apis/?tv=lynx" + q + "#lynx");
+  })();
+</script>
+</head>
+<body style="background:#0A1C2E;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+<p>Abrindo o LYNX... <a href="/apis/?tv=lynx#lynx" style="color:#2BC4C4">toque aqui</a> se não abrir.</p>
+</body>
+</html>

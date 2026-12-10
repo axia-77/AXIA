@@ -29,7 +29,7 @@ import { criarPesquisas } from "./pesquisas.js?v=20261207g";
 import { criarAnalytics } from "./analytics.js?v=20261207g";
 import { criarColaboradores } from "./colaboradores.js?v=20261207a";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
-import { criarLynx } from "./lynx.js?v=20261208h";
+import { criarLynx } from "./lynx.js?v=20261210a";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
@@ -345,7 +345,10 @@ $("acctAvisos").addEventListener("change", async () => {
 /* ---------- aplicativo no celular (Etapa 4) ---------- */
 const pwa = { prompt: null, instalando: false };
 const ehIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const ehCelular = ehIOS || /Android|Mobile/i.test(navigator.userAgent);
+// LYNX L4 (10/12): TV com Android (Android TV, Google TV, Fire TV) e TVs Samsung/LG não são celular.
+// Antes o "Android" do navegador da TV fazia o APIS esconder o LYNX ("não está liberado").
+const ehTV = /SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|BRAVIA|HbbTV|GoogleTV|Android TV|AFT[A-Z]|CrKey|\bTV\b/i.test(navigator.userAgent);
+const ehCelular = !ehTV && (ehIOS || /Android|Mobile/i.test(navigator.userAgent));
 const appInstalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register(RAIZ + "sw.js", { scope: RAIZ }).catch(() => {});
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pwa.prompt = e; atualizarApp(); });
@@ -489,11 +492,12 @@ $("formNovaSenha").addEventListener("submit", async (e) => {
  * Navegação
  * ============================================================ */
 // APIS no celular (ajustes de 07/12): qualquer acesso pelo celular fica só com Chamados, Checklist e Tarefas (e Minha conta).
-const NO_CELULAR = ["chamados", "checklist", "tarefas", "conta"];
+// LYNX L4 (10/12): o LYNX também abre no celular (painel, eventos e alarme), para quem tem o módulo liberado.
+const NO_CELULAR = ["chamados", "checklist", "tarefas", "lynx", "conta"];
 const noCelular = () => ehCelular || window.matchMedia("(max-width: 760px)").matches; // aparelho de celular ou tela estreita
 function podeVer(p) {
   if (MODO === "apis" && !PAGINAS_APIS.includes(p)) return false;
-  if (MODO === "apis" && noCelular() && !NO_CELULAR.includes(p)) return false;
+  if (MODO === "apis" && noCelular() && !TV && !NO_CELULAR.includes(p)) return false;
   if (MODO !== "apis" && !PAGINAS_PORTAL.includes(p)) return false;
   if (p === "suporte" || p === "avisos") return true; // todo usuário ativo fala com a Axia
   if (p === "conta") return true;
@@ -661,7 +665,7 @@ const analytics = criarAnalytics({
 });
 const lynx = criarLynx({
   db, estado, el, $, setMsg, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
-  fs: { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch }
+  fs: { doc, getDocs, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch }
 });
 const terceiros = criarTerceiros({
   db, estado, el, $, setMsg,
