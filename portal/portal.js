@@ -29,7 +29,7 @@ import { criarPesquisas } from "./pesquisas.js?v=20261207g";
 import { criarAnalytics } from "./analytics.js?v=20261207g";
 import { criarColaboradores } from "./colaboradores.js?v=20261207a";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
-import { criarLynx } from "./lynx.js?v=20261214a";
+import { criarLynx } from "./lynx.js?v=20261214b";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
@@ -1721,13 +1721,27 @@ function preencherModulos(marcados, papel) {
 }
 $("uModulosInd").addEventListener("change", () => { $("uModulos").hidden = !$("uModulosInd").checked; mostrarLynxDisp(); });
 
-/** Caixa "LYNX: onde pode abrir": aparece quando a empresa tem o LYNX e a pessoa pode ter o módulo. */
+/** Caixa "LYNX: onde pode abrir": sempre visível no editar usuário.
+ *  Administrador da Axia abre em todos os aparelhos (caixas marcadas e travadas).
+ *  Para os demais, vale quando a pessoa tem o módulo LYNX; o aviso abaixo diz quando ela ainda não tem. */
 function mostrarLynxDisp() {
   const papel = $("uPapel").value;
+  const admin = papel === "admin";
   const daEmpresa = modulosDaEmpresa($("uEmpresa").value || (estado.empresa && estado.empresa.id));
-  const temNaEmpresa = daEmpresa.includes("lynx") && (estado.admin || estado.modulos.has("lynx"));
+  const temNaEmpresa = daEmpresa.includes("lynx");
   const individualSemLynx = $("uModulosInd").checked && !lerMarcados($("uModulos")).includes("lynx");
-  $("boxLynxDisp").hidden = papel === "admin" || !temNaEmpresa || individualSemLynx;
+  $("boxLynxDisp").hidden = false;
+  ["uLynxPc", "uLynxMovel"].forEach((id) => {
+    $(id).disabled = admin;
+    if (admin) $(id).checked = true;
+  });
+  $("uLynxAviso").textContent = admin
+    ? "Administrador da Axia abre o LYNX em todos os aparelhos."
+    : !temNaEmpresa
+      ? "A empresa deste usuário ainda não tem o módulo LYNX contratado. A escolha fica guardada para quando tiver."
+      : individualSemLynx
+        ? "O módulo LYNX não está marcado em Módulos do portal deste usuário. A escolha fica guardada para quando estiver."
+        : "Desmarcado, o LYNX não aparece naquele tipo de aparelho.";
 }
 $("uModulos").addEventListener("change", mostrarLynxDisp);
 
