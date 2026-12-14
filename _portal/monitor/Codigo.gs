@@ -2405,6 +2405,10 @@ function lynxSincEmpresa_(empresaId, cfg) {
   // 4) UniFi pela nuvem da Ubiquiti (se a gestão ligou a chave da Site Manager API)
   try { lynxUnifi_(empresaId, cfg, mudou, agora); }
   catch (eU) { mudou.unifiErro = String(eU.message || eU).slice(0, 200); }
+
+  // 5) Teste de velocidade automático (Ajustes S2)
+  try { lynxVelAuto_(empresaId, cfg, sondas, agora, mudou); }
+  catch (eV) { Logger.log('LYNX velocidade automática ' + empresaId + ': ' + eV); }
   mudou.sincEm = agora;
   mudou.erro = '';
   fsSet_(base + '/lynx/config', mudou, true);
@@ -2698,6 +2702,16 @@ function lynxAcao_(b) {
     fsDelete_('empresas/' + empresaId + '/lynx/unifi');
     return { ok: true };
   }
+  if (b.op === 'velocidadeAuto') {
+    var va = b.velAuto || {};
+    var hs = (Array.isArray(va.horarios) ? va.horarios : []).map(function (h) { return String(h || '').trim(); })
+      .filter(function (h) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(h); });
+    hs = hs.filter(function (h, i) { return hs.indexOf(h) === i; }).sort();
+    if (va.ativo && hs.length < 4) return { ok: false, erro: 'Informe pelo menos 4 horários (formato 07:00).' };
+    if (hs.length > 12) return { ok: false, erro: 'No máximo 12 horários por dia.' };
+    fsSet_(caminho, { velAuto: { ativo: !!va.ativo, horarios: hs.length ? hs : TATU.velAutoPadrao.slice(), por: u.email, em: new Date().toISOString() } }, true);
+    return { ok: true };
+  }
   if (b.op === 'velocidadeCancelar') {
     var pc = lynxVelPedido_(empresaId);
     if (pc && (pc.status === 'aguardando' || pc.status === 'testando')) { pc.status = 'cancelado'; pc.fimEm = new Date().toISOString(); lynxVelGravarPedido_(empresaId, pc); }
@@ -2768,6 +2782,8 @@ var TATU = {
   cabSondas: ['SONDA_ID', 'LOJA', 'HOSTNAME', 'IP_LOCAL', 'VERSAO', 'ULTIMO_CONTATO', 'ALVOS', 'FORA', 'DURACAO_SEG', 'TOKEN_ID', 'PRIMEIRO_CONTATO'],
   // Versão atual do Tatu publicada no site (/tatu/Tatu.ps1). A sonda 1.1+ se atualiza sozinha conferindo este SHA-256.
   atual: { versao: 'Tatu 1.1.2', url: 'https://www.axiasuporte.com.br/tatu/Tatu.ps1', sha256: '6a4cdeb5e50a1eccd6e04f6597edb240b66865d5fcd93648ecd4ac688590a713' },
+  // Ajustes S2 (14/12): teste de velocidade automático. Padrão: 4 vezes ao dia, em todas as lojas com Tatu 1.1+ online.
+  velAutoPadrao: ['07:00', '11:00', '15:00', '19:00'], velAutoJanelaMin: 60,
   velHist: 30, velExpiraMin: 12, cabVelocidade: ['DATA_HORA', 'PEDIDO', 'PEDIDO_POR', 'SONDA_ID', 'LOJA', 'HOSTNAME', 'IP_PUBLICO', 'OPERADORA', 'LINK', 'DOWNLOAD_MBPS', 'UPLOAD_MBPS', 'PING_MS', 'JITTER_MS', 'PERDA_PCT', 'DURACAO_SEG', 'ERRO']
 };
 
@@ -2923,7 +2939,9 @@ function tatuComandoPendente_(info, sondaId) {
   if (!p || p.status !== 'aguardando') return null;
   if (p.loja && tatuNorm_(p.loja) !== tatuNorm_(info.loja)) return null;
   if (Date.now() - new Date(p.em).getTime() > TATU.velExpiraMin * 60000) {
-    p.status = 'expirou'; p.fimEm = new Date().toISOString(); lynxVelGravarPedido_(info.empresaId, p); return null;
+    p.status = 'expirou'; p.fimEm = new Date().toISOString(); lynxVelGravarPedido_(info.empresaId, p);
+    lynxVelProximoDaFila_(info.empresaId, p);
+    return null;
   }
   p.status = 'testando'; p.sondaId = sondaId; p.inicioEm = new Date().toISOString();
   lynxVelGravarPedido_(info.empresaId, p);
@@ -2949,6 +2967,7 @@ function tatuVelocidade_(ss, sondaId, b, info) {
   p.status = res.erro && !res.down && !res.up ? 'erro' : 'concluido'; p.fimEm = res.em;
   props.setProperty(lynxVelChave_(info.empresaId), JSON.stringify(p));
   fsSet_('empresas/' + info.empresaId + '/lynx/velocidade', { pedido: p, ultimo: res, historico: hist, atualizadoEm: new Date() }, true);
+  lynxVelProximoDaFila_(info.empresaId, p); // teste automático: passa para a próxima loja da fila
   try {
     var aba = tatuAba_(ss, 'DB_Monitor_Velocidade', TATU.cabVelocidade);
     aba.appendRow([new Date(), p.id, tatuSanear_(p.por || ''), sondaId, tatuSanear_(info.loja), tatuSanear_(res.host), res.ip, tatuSanear_(res.operadora), tatuSanear_(res.link),
@@ -2956,6 +2975,56 @@ function tatuVelocidade_(ss, sondaId, b, info) {
       res.perda === null ? '' : res.perda, res.duracaoSeg === null ? '' : res.duracaoSeg, tatuSanear_(res.erro)]);
   } catch (e) { Logger.log('Velocidade (planilha): ' + e); }
   return { sucesso: true };
+}
+
+/* ---------- Teste de velocidade automático (Ajustes S2, 14/12) ----------
+ * lynx/config.velAuto = { ativo, horarios: ['HH:mm', ...], por, em }. Sem o campo: ligado, TATU.velAutoPadrao.
+ * A cada sincronização (5 min), se passou um horário de hoje que ainda não rodou (até TATU.velAutoJanelaMin depois),
+ * pede o teste para cada loja com Tatu 1.1+ online, uma de cada vez (fila no próprio pedido). Pedido parado há mais
+ * de TATU.velExpiraMin expira e a fila segue. Pedido manual em andamento: espera e tenta na próxima rodada. */
+function tatuNovo_(v) {
+  var m = String(v || '').match(/(\d+)\.(\d+)/);
+  return !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 1));
+}
+function lynxVelAutoCfg_(cfg) {
+  var va = cfg && cfg.velAuto;
+  var hs = va && Array.isArray(va.horarios) && va.horarios.length ? va.horarios : TATU.velAutoPadrao;
+  return { ativo: !va || va.ativo !== false, horarios: hs.slice().sort() };
+}
+function lynxVelProximoDaFila_(empresaId, p) {
+  var fila = p && Array.isArray(p.fila) ? p.fila.slice() : [];
+  if (!fila.length) return false;
+  lynxVelGravarPedido_(empresaId, { id: 'v' + Date.now().toString(36), por: p.por || 'automático', auto: !!p.auto, em: new Date().toISOString(),
+    status: 'aguardando', loja: String(fila[0]).slice(0, 80), fila: fila.slice(1, 20) });
+  return true;
+}
+function lynxVelAuto_(empresaId, cfg, sondas, agora, mudou) {
+  var p = lynxVelPedido_(empresaId);
+  var andando = p && (p.status === 'aguardando' || p.status === 'testando');
+  if (andando && Date.now() - new Date(p.em).getTime() > TATU.velExpiraMin * 60000) {
+    p.status = 'expirou'; p.fimEm = new Date().toISOString(); lynxVelGravarPedido_(empresaId, p);
+    andando = lynxVelProximoDaFila_(empresaId, p);
+  }
+  if (andando) return;
+  var va = lynxVelAutoCfg_(cfg);
+  if (!va.ativo) return;
+  var hhmm = Utilities.formatDate(agora, MON.fuso, 'HH:mm');
+  var devidos = va.horarios.filter(function (h) { return h <= hhmm; });
+  if (!devidos.length) return;
+  var h = devidos[devidos.length - 1];
+  var slot = Utilities.formatDate(agora, MON.fuso, 'yyyy-MM-dd') + ' ' + h;
+  var props = PropertiesService.getScriptProperties();
+  var chave = 'lxvelauto:' + empresaId;
+  if (props.getProperty(chave) === slot) return;
+  props.setProperty(chave, slot);
+  var min = function (x) { return Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5)); };
+  if (min(hhmm) - min(h) > TATU.velAutoJanelaMin) return; // robô ficou parado: não roda teste velho
+  var lojas = [];
+  (sondas || []).forEach(function (s) { if (s.online && tatuNovo_(s.versao) && s.loja && lojas.indexOf(s.loja) === -1) lojas.push(s.loja); });
+  if (!lojas.length) { mudou.velAutoUltimo = { horario: slot, lojas: 0, erro: 'Nenhuma sonda Tatu 1.1 ou mais nova online.' }; return; }
+  lynxVelGravarPedido_(empresaId, { id: 'v' + Date.now().toString(36), por: 'automático', auto: true, em: new Date().toISOString(),
+    status: 'aguardando', loja: lojas[0].slice(0, 80), fila: lojas.slice(1, 20) });
+  mudou.velAutoUltimo = { horario: slot, lojas: lojas.length, erro: '' };
 }
 
 function tatuProcessar_(ss, sondaId, dados, resultados, alvosLista, info) {

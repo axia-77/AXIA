@@ -1019,6 +1019,7 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .lx-barra i{display:block;height:100%;border-radius:6px}
 .lx-barra i.lx-ok{background:#2BC4A0}.lx-barra i.lx-deg{background:#E5B53A}.lx-barra i.lx-down{background:#E5484D}
 .lx-vel{display:flex;flex-direction:column;gap:10px}
+.lx-vel-acoes{margin:4px 0 10px;align-items:center}
 .lx-vel-nums{display:flex;flex-wrap:wrap;gap:10px}
 .lx-vel-num{flex:1 1 110px;display:flex;flex-direction:column;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--alt)}
 .lx-vel-num b{font:700 30px/1.1 'Space Grotesk',sans-serif;color:var(--hd)}

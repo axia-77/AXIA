@@ -29,7 +29,7 @@ import { criarPesquisas } from "./pesquisas.js?v=20261207g";
 import { criarAnalytics } from "./analytics.js?v=20261207g";
 import { criarColaboradores } from "./colaboradores.js?v=20261207a";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
-import { criarLynx } from "./lynx.js?v=20261210a";
+import { criarLynx } from "./lynx.js?v=20261214a";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
@@ -503,7 +503,18 @@ function podeVer(p) {
   if (p === "conta") return true;
   if (p === "processos") return MOD_PROCESSOS.some((m) => podeVer(m.id)); // painel de atalhos: aparece se houver algum módulo de processos
   if (p === "configuracoes") return estado.gestor && (estado.admin || estado.modulos.has("configuracoes"));
+  if (p === "lynx" && !lynxNesteAparelho()) return false;
   return estado.modulos.has(p);
+}
+/**
+ * Ajustes S2 (14/12): o master escolhe, por usuário, se o LYNX abre no computador (PC, notebook, TV) e/ou no
+ * celular e tablet (usuarios/{email}.lynxAcesso = { pc, movel }). Sem o campo, abre nos dois (como antes).
+ * O aparelho é pelo navegador (ehCelular), não pela largura da janela. Administrador da Axia abre em todos.
+ */
+function lynxNesteAparelho() {
+  const la = estado.perfil && estado.perfil.lynxAcesso;
+  if (estado.admin || !la) return true;
+  return ehCelular ? la.movel !== false : la.pc !== false;
 }
 /** Menu (aba) de um módulo liberado para esta pessoa? */
 function menuVisivel(modulo, menu) {
@@ -801,7 +812,7 @@ async function carregarPermissoes(u) {
 let travaTela = null;
 function entrarModoTv() {
   if (!podeVer("lynx")) {
-    $("noAccessTitle").textContent = "O LYNX não está liberado para este acesso";
+    $("noAccessTitle").textContent = lynxNesteAparelho() ? "O LYNX não está liberado para este acesso" : "O LYNX não está liberado neste tipo de aparelho";
     $("noAccessEmail").textContent = estado.email;
     show("view-noaccess");
     return;
@@ -1708,7 +1719,17 @@ function preencherModulos(marcados, papel) {
   box.hidden = !individual;
   $("boxModulos").hidden = papel === "admin";
 }
-$("uModulosInd").addEventListener("change", () => { $("uModulos").hidden = !$("uModulosInd").checked; });
+$("uModulosInd").addEventListener("change", () => { $("uModulos").hidden = !$("uModulosInd").checked; mostrarLynxDisp(); });
+
+/** Caixa "LYNX: onde pode abrir": aparece quando a empresa tem o LYNX e a pessoa pode ter o módulo. */
+function mostrarLynxDisp() {
+  const papel = $("uPapel").value;
+  const daEmpresa = modulosDaEmpresa($("uEmpresa").value || (estado.empresa && estado.empresa.id));
+  const temNaEmpresa = daEmpresa.includes("lynx") && (estado.admin || estado.modulos.has("lynx"));
+  const individualSemLynx = $("uModulosInd").checked && !lerMarcados($("uModulos")).includes("lynx");
+  $("boxLynxDisp").hidden = papel === "admin" || !temNaEmpresa || individualSemLynx;
+}
+$("uModulos").addEventListener("change", mostrarLynxDisp);
 
 function lerMarcados(box) { return [...box.querySelectorAll("input[value]:checked")].map((i) => i.value); }
 
@@ -1717,11 +1738,13 @@ $("uPapel").addEventListener("change", () => {
   preencherAcessosTerc($("uEmpresa").value || (estado.empresa && estado.empresa.id), lerMarcados($("uAcessosTerc")), $("uPapel").value);
   preencherModulos($("uModulosInd").checked ? lerMarcados($("uModulos")) : [], $("uPapel").value);
   preencherUnidadesEPerfis($("uEmpresa").value, lerMarcados($("uUnidades")), $("uPerfil").value, $("uPapel").value);
+  mostrarLynxDisp();
 });
 $("uEmpresa").addEventListener("change", () => {
   preencherUnidadesEPerfis($("uEmpresa").value, [], "", $("uPapel").value);
   preencherAcessosTerc($("uEmpresa").value, [], $("uPapel").value);
   preencherModulos($("uModulosInd").checked ? lerMarcados($("uModulos")) : [], $("uPapel").value);
+  mostrarLynxDisp();
 });
 $("btnGerar").addEventListener("click", () => { $("uSenha").value = gerarSenha(); });
 $("btnGerar2").addEventListener("click", () => { $("sNova").value = gerarSenha(); });
@@ -1745,6 +1768,10 @@ function abrirUsuario(u) {
   preencherModulos(u ? u.modulos : (estado.admin ? [] : [...estado.modulos].filter((m) => m !== "configuracoes")), $("uPapel").value);
   preencherUnidadesEPerfis(empresaPadrao, u ? u.unidades : [], u ? u.perfilId : "", $("uPapel").value);
   preencherAcessosTerc(empresaPadrao, u ? u.terceiros : [], $("uPapel").value);
+  const la = (u && u.lynxAcesso) || {};
+  $("uLynxPc").checked = la.pc !== false;
+  $("uLynxMovel").checked = la.movel !== false;
+  mostrarLynxDisp();
   setMsg($("dlgUsuarioMsg"), "");
   $("dlgUsuario").showModal();
 }
@@ -1789,6 +1816,8 @@ $("formUsuario").addEventListener("submit", async (e) => {
       await chamarRobo({ op: "ativo", email, ativo });
     }
     const dados = { nome, empresaId, papel, sistemas, unidades, terceiros: terceirosLib, perfilId, modulos, ativo, trocarSenha: $("uTrocar").checked, atualizadoEm: serverTimestamp() };
+    // LYNX por tipo de aparelho (Ajustes S2). Administrador da Axia abre em todos.
+    dados.lynxAcesso = papel === "admin" ? { pc: true, movel: true } : { pc: $("uLynxPc").checked, movel: $("uLynxMovel").checked };
     if (!editando) dados.criadoEm = serverTimestamp();
     await setDoc(doc(db, "usuarios", email), dados, { merge: true });
     $("dlgUsuario").close();

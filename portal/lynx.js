@@ -457,7 +457,8 @@ export function criarLynx(ctx) {
     grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("06", "Servidores das sondas", "Disco, memória e processador da máquina do Tatu"),
       comRec.length ? el("div", { class: "lx-recs" }, comRec.map(cartaoRecursos))
         : el("p", { class: "muted small", text: sondas.some((s) => s.online) ? "Aparece quando a sonda estiver no Tatu 1.1 ou mais novo (ele se atualiza sozinho depois da primeira instalação da 1.1)." : "Nenhuma sonda online." })]));
-    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("07", "Velocidade da internet", "Último teste pedido no APIS"), resumoVelocidade(true), graficoVel((st.vel && st.vel.historico) || [])]));
+    grade.appendChild(el("section", { class: "p-card lx-s6" }, [titulo("07", "Velocidade da internet", textoVelAuto()),
+      st.tv ? null : botaoTestarAgora(true), resumoVelocidade(true), graficoVel((st.vel && st.vel.historico) || [])]));
     if (st.unifi && (st.unifi.aparelhos || []).length) grade.appendChild(secaoUnifi());
     if (st.tv) return;
 
@@ -791,9 +792,9 @@ export function criarLynx(ctx) {
     const u = v.ultimo;
     const p = v.pedido;
     const box = el("div", { class: "lx-vel" });
-    if (p && (p.status === "aguardando" || p.status === "testando")) box.appendChild(el("p", { class: "msg lx-vel-status", text: STATUS_VEL[p.status] }));
+    if (p && (p.status === "aguardando" || p.status === "testando")) box.appendChild(el("p", { class: "msg lx-vel-status", text: (p.auto ? "Teste automático" + (p.loja ? " em " + p.loja : "") + ". " : "") + STATUS_VEL[p.status] + (p.fila && p.fila.length ? " Depois: " + p.fila.join(", ") + "." : "") }));
     else if (p && STATUS_VEL[p.status]) box.appendChild(el("p", { class: "msg erro", text: STATUS_VEL[p.status] }));
-    if (!u) { box.appendChild(el("p", { class: "muted small", text: "Nenhum teste ainda." + (compacto && !st.tv ? " Peça na aba Velocidade." : "") })); return box; }
+    if (!u) { box.appendChild(el("p", { class: "muted small", text: "Nenhum teste ainda." + (compacto && !st.tv && !gestor() ? " O primeiro sai no próximo horário automático." : "") })); return box; }
     const num = (n, unid, rot, cls) => el("div", { class: "lx-vel-num " + (cls || "") }, [el("b", { text: n }), el("span", { text: unid }), el("small", { text: rot })]);
     box.appendChild(el("div", { class: "lx-vel-nums" }, [
       num(fmtMbps(u.down), "Mbps", "download", "lx-vel-down"), num(fmtMbps(u.up), "Mbps", "upload", "lx-vel-up"),
@@ -816,34 +817,74 @@ export function criarLynx(ctx) {
     g.appendChild(el("span", { class: "muted small", text: "Últimos " + h.length + " testes · máx. " + Math.round(max) + " Mbps · linha cheia = download, tracejada = upload" }));
     return g;
   }
-  function renderVelocidade(box) {
+  /* Ajustes S2 (14/12): teste automático (padrão 4 vezes ao dia) e botão "Testar agora" também no quadro 07 do Painel. */
+  const VEL_AUTO_PADRAO = ["07:00", "11:00", "15:00", "19:00"];
+  function velAuto() {
+    const va = (st.config && st.config.velAuto) || null;
+    return { ativo: !va || va.ativo !== false, horarios: (va && Array.isArray(va.horarios) && va.horarios.length ? va.horarios : VEL_AUTO_PADRAO).slice().sort() };
+  }
+  function listaHoras(hs) { return hs.length > 1 ? hs.slice(0, -1).join(", ") + " e " + hs[hs.length - 1] : hs.join(""); }
+  function textoVelAuto() {
+    const va = velAuto();
+    return va.ativo ? "Automático às " + listaHoras(va.horarios) : "Teste automático desligado";
+  }
+  /** Linha com a sonda (se houver mais de uma) e o botão "Testar agora". Só a gestão do LYNX pede teste. */
+  function botaoTestarAgora(compacto) {
+    if (!gestor()) return null;
     const sondas = sondasAtivas((st.estado && st.estado.sondas) || []).filter((s) => s.online);
     const novas = sondas.filter((s) => tatuNovo(s.versao));
-    const card = el("section", { class: "p-card" }, [el("h2", { text: "Velocidade da internet" }),
-      el("p", { class: "muted small", text: "O teste roda no servidor onde está o Tatu: mede o download, o upload, o ping, a variação e a perda até os servidores da Cloudflare (com ponto de presença no Brasil). Ele usa a internet por uns 30 segundos, por isso só roda quando alguém pede. O resultado mostra o IP público e a operadora, e qual link cadastrado (categoria Links de internet) foi usado." })]);
-    if (gestor()) {
-      const sel = el("select", { "aria-label": "Sonda que vai medir" }, novas.map((s) => el("option", { value: s.loja, text: s.loja + " · " + (s.host || "") })));
-      const btn = el("button", { type: "button", class: "pill-btn btn-primary", text: "Testar agora" });
-      const p = st.vel && st.vel.pedido;
-      const andando = p && (p.status === "aguardando" || p.status === "testando");
-      btn.disabled = !novas.length || andando || st.pedindo;
-      btn.addEventListener("click", async () => {
-        st.pedindo = true; btn.disabled = true; setMsg($("lxMsg"), "Enviando o pedido...");
-        try { const j = await robo({ op: "velocidade", loja: sel.value || "" }); setMsg($("lxMsg"), j.jaPedido ? "Já tem um teste em andamento." : "Pedido enviado. O resultado aparece aqui sozinho."); }
-        catch (err) { setMsg($("lxMsg"), "Não foi possível pedir: " + err.message, true); }
-        finally { st.pedindo = false; render(); }
-      });
-      const linha = [sel, btn];
-      if (andando) {
-        const canc = el("button", { type: "button", class: "lnk-btn", text: "Cancelar pedido" });
-        canc.addEventListener("click", async () => { try { await robo({ op: "velocidadeCancelar" }); } catch (err) { setMsg($("lxMsg"), err.message, true); } });
-        linha.push(canc);
-      }
-      card.appendChild(el("div", { class: "row-btns" }, linha));
-      if (!novas.length) card.appendChild(el("p", { class: "msg erro", text: sondas.length ? "A sonda online ainda não é o Tatu 1.1. Instale a versão nova (LYNX > Configuração > Sondas Tatu) uma vez; depois ele se atualiza sozinho." : "Nenhuma sonda online agora." }));
+    const sel = el("select", { "aria-label": "Sonda que vai medir" }, novas.map((s) => el("option", { value: s.loja, text: s.loja + " · " + (s.host || "") })));
+    const btn = el("button", { type: "button", class: "pill-btn btn-primary", text: "Testar agora" });
+    const p = st.vel && st.vel.pedido;
+    const andando = p && (p.status === "aguardando" || p.status === "testando");
+    btn.disabled = !novas.length || andando || st.pedindo;
+    btn.addEventListener("click", async () => {
+      st.pedindo = true; btn.disabled = true; setMsg($("lxMsg"), "Enviando o pedido...");
+      try { const j = await robo({ op: "velocidade", loja: sel.value || "" }); setMsg($("lxMsg"), j.jaPedido ? "Já tem um teste em andamento." : "Pedido enviado. O resultado aparece aqui sozinho."); }
+      catch (err) { setMsg($("lxMsg"), "Não foi possível pedir: " + err.message, true); }
+      finally { st.pedindo = false; render(); }
+    });
+    const linha = [compacto && novas.length < 2 ? null : sel, btn];
+    if (andando) {
+      const canc = el("button", { type: "button", class: "lnk-btn", text: "Cancelar pedido" });
+      canc.addEventListener("click", async () => { try { await robo({ op: "velocidadeCancelar" }); } catch (err) { setMsg($("lxMsg"), err.message, true); } });
+      linha.push(canc);
     }
+    const box = el("div", {}, [el("div", { class: "row-btns lx-vel-acoes" }, linha.filter(Boolean))]);
+    if (!novas.length) box.appendChild(el("p", { class: compacto ? "muted small" : "msg erro", text: sondas.length ? "A sonda online ainda não é o Tatu 1.1. Instale a versão nova (LYNX > Configuração > Sondas Tatu) uma vez; depois ele se atualiza sozinho." : "Nenhuma sonda online agora." }));
+    return box;
+  }
+  function cardVelAuto(box) {
+    const va = velAuto();
+    const ult = st.config && st.config.velAutoUltimo;
+    const card = el("section", { class: "p-card" }, [el("h2", { text: "Teste automático" }),
+      el("p", { class: "muted small", text: "O robô pede o teste sozinho nos horários abaixo, em cada loja com o Tatu 1.1 ou mais novo online, uma loja de cada vez. Cada teste usa a internet da loja por uns 30 segundos. Mínimo de 4 horários por dia." })]);
+    if (ult && ult.horario) card.appendChild(el("p", { class: ult.erro ? "msg erro" : "muted small", text: "Última rodada: " + ult.horario.split(" ").reverse().join(" de ").replace(/(\d{4})-(\d{2})-(\d{2})/, "$3/$2") + (ult.erro ? " · " + ult.erro : " · " + ult.lojas + " loja(s)") }));
+    if (!gestor()) { card.appendChild(el("p", { class: "small", text: textoVelAuto() + "." })); box.appendChild(card); return; }
+    const ativo = el("input", { type: "checkbox" }); ativo.checked = va.ativo;
+    const horas = el("input", { type: "text", value: va.horarios.join(", "), "aria-label": "Horários do teste automático", placeholder: "07:00, 11:00, 15:00, 19:00" });
+    const salvar = el("button", { type: "button", class: "pill-btn btn-primary", text: "Salvar horários" });
+    salvar.addEventListener("click", async () => {
+      const lista = horas.value.split(/[,;\s]+/).map((h) => h.trim()).filter(Boolean).map((h) => (/^\d:\d\d$/.test(h) ? "0" + h : h));
+      if (lista.some((h) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(h))) return setMsg($("lxMsg"), "Use horários no formato 07:00, separados por vírgula.", true);
+      if (ativo.checked && new Set(lista).size < 4) return setMsg($("lxMsg"), "Informe pelo menos 4 horários diferentes.", true);
+      salvar.disabled = true; setMsg($("lxMsg"), "Salvando...");
+      try { await robo({ op: "velocidadeAuto", velAuto: { ativo: ativo.checked, horarios: lista } }); setMsg($("lxMsg"), ativo.checked ? "Teste automático salvo." : "Teste automático desligado."); }
+      catch (err) { setMsg($("lxMsg"), "Não foi possível salvar: " + err.message, true); }
+      finally { salvar.disabled = false; }
+    });
+    card.append(el("label", { class: "lx-chk" }, [ativo, el("span", { text: "Testar automaticamente" })]),
+      el("label", { class: "f-field" }, [el("span", { text: "Horários (separados por vírgula)" }), horas]),
+      el("div", { class: "row-btns" }, [salvar]));
+    box.appendChild(card);
+  }
+  function renderVelocidade(box) {
+    const card = el("section", { class: "p-card" }, [el("h2", { text: "Velocidade da internet" }),
+      el("p", { class: "muted small", text: "O teste roda no servidor onde está o Tatu: mede o download, o upload, o ping, a variação e a perda até os servidores da Cloudflare (com ponto de presença no Brasil). Ele usa a internet por uns 30 segundos. Roda sozinho nos horários do teste automático e quando alguém clica em Testar agora. O resultado mostra o IP público e a operadora, e qual link cadastrado (categoria Links de internet) foi usado." })]);
+    card.appendChild(botaoTestarAgora(false));
     card.appendChild(resumoVelocidade(false));
     box.appendChild(card);
+    cardVelAuto(box);
     const hist = (st.vel && st.vel.historico) || [];
     if (hist.length) {
       const tb = el("tbody");

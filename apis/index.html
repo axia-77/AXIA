@@ -28,7 +28,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261210a">
+<link rel="stylesheet" href="/assets/portal.css?v=20261214a">
 </head>
 <body class="portal">
 
@@ -776,6 +776,12 @@
       <label class="f-check"><input type="checkbox" id="uModulosInd"> Liberar só os módulos marcados abaixo (vale no computador e no app)</label>
       <p class="muted small" style="margin:4px 0 8px">Desmarcado: segue o papel (master vê tudo) ou o perfil de acesso.</p>
       <div id="uModulos" hidden></div>
+    </fieldset>
+    <fieldset class="f-sist" id="boxLynxDisp" hidden>
+      <legend>LYNX: onde pode abrir</legend>
+      <label class="f-check"><input type="checkbox" id="uLynxPc" checked> Computador (PC, notebook e TV)</label>
+      <label class="f-check"><input type="checkbox" id="uLynxMovel" checked> Celular e tablet (app do APIS)</label>
+      <p class="muted small" style="margin:4px 0 0">Vale para quem tem o módulo LYNX. Desmarcado, o LYNX não aparece naquele tipo de aparelho.</p>
     </fieldset>
     <fieldset class="f-sist">
       <legend>Sistemas liberados</legend>
@@ -1710,6 +1716,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261210a"></script>
+<script type="module" src="/portal/portal.js?v=20261214a"></script>
 </body>
 </html>
