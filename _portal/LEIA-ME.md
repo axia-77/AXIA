@@ -277,7 +277,7 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Celular: `lynx` entrou em NO_CELULAR (portal.js). TV: `ehTV` (Tizen, webOS, Android TV, Fire TV etc.) não conta como celular; modo TV ignora a regra do celular. Endereço curto: /tv/ -> /apis/?tv=lynx (aceita ?empresa=).
 - Versões: portal.js/portal.css 20261210a, lynx.js 20261210a.
 
-## Ajustes S2 (14/12/2026, em revisão, ainda não publicados)
+## Ajustes S2 publicados em 14/12/2026 (aguardando validação)
 - Backup do site antes dos ajustes: ramo `backup-portal-ajustes-pre` (d5b80dd). Trabalho no ramo `portal-ajustes-s2`.
 - "Área do cliente" (topo e rodapé de todas as páginas) abre em nova guia: `target="_blank" rel="noopener"` no index.html; páginas internas geradas de novo com `_gerador/build_site.py`.
 - Editar usuário: quadro "LYNX: onde pode abrir" com "Computador (PC, notebook e TV)" e "Celular e tablet (app do APIS)". Grava `usuarios/{email}.lynxAcesso = { pc, movel }` (padrão: os dois ligados; admin sempre os dois). Aparece quando o papel não é admin, a empresa tem LYNX e o usuário tem o módulo. `lynxNesteAparelho()` em portal.js esconde o LYNX no aparelho não liberado; TV conta como computador; modo TV mostra "O LYNX não está liberado neste tipo de aparelho".
