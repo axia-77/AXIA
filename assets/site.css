@@ -200,6 +200,9 @@ footer .wrap{padding-top:64px;padding-bottom:28px;display:flex;flex-direction:co
 .fcol b{color:#FFFFFF;font-weight:700}
 .fcol a{color:#A9BCCD;text-decoration:none}
 .fcol a:hover{color:#FFFFFF}
+.fsocial{display:flex;gap:10px;margin-top:4px}
+.fsocial a{width:40px;height:40px;border-radius:50%;border:1px solid #1D3A54;display:flex;align-items:center;justify-content:center;color:#A9BCCD;transition:color .2s,border-color .2s}
+.fsocial a:hover{color:#FFFFFF;border-color:#2BC4C4}
 .fbottom{border-top:1px solid #1D3A54;padding-top:20px;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;font-size:12px}
 .fbottom a{color:#A9BCCD}
 
