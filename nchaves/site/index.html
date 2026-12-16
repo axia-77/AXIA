@@ -14,7 +14,7 @@
 <style>
 /* Identidade NChaves — verde do logotipo #04A752, verde profundo #0E3B2A, cinza do descritivo #6D6E70 */
 :root{--verde:#04A752;--profundo:#0E3B2A;--cinza:#6D6E70;--menta:#D9F5E4;
- --bg:#fff;--ink:#12201A;--soft:#F2F7F4;--line:#DCE6E0;--muted:#4E5A54;--card:#fff;--hero:#fff;--heroInk:#12201A;--acc:var(--verde);--accInk:#fff;--band:var(--profundo);--bandInk:#fff;--logo:url(../img/logo.png)}
+ --bg:#fff;--ink:#12201A;--soft:#F2F7F4;--line:#DCE6E0;--muted:#4E5A54;--card:#fff;--hero:#fff;--heroInk:#12201A;--acc:var(--verde);--accInk:#fff;--band:var(--profundo);--bandInk:#fff;--logo:url(../img/logo-verde.png)}
 html[data-modelo=b]{--bg:#0E3B2A;--ink:#F2FBF5;--soft:#13493456;--line:#2A5C47;--muted:#B8D2C4;--card:#134934;--hero:#0E3B2A;--heroInk:#fff;--acc:#3BD47F;--accInk:#062417;--band:#04A752;--bandInk:#04210F}
 html[data-modelo=c]{--bg:#F3F5F4;--ink:#15201B;--soft:#fff;--line:#D5DDD8;--muted:#4E5A54;--card:#fff;--hero:#04A752;--heroInk:#fff;--acc:#0E3B2A;--accInk:#fff;--band:#15201B;--bandInk:#fff}
 html[data-theme=dark]:not([data-modelo=b]){--bg:#0D1512;--ink:#EAF3EE;--soft:#14201B;--line:#24342C;--muted:#A9BBB1;--card:#14201B}
@@ -36,15 +36,21 @@ section{padding:84px 0}html{scroll-padding-top:80px;scroll-behavior:smooth}
 
 <style>
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-header .w{display:flex;align-items:center;gap:22px;height:72px}
-.logo{width:150px;height:64px;background:var(--logo) left center/contain no-repeat;flex:none}
+header .w{display:flex;align-items:center;gap:22px;height:92px}
+.tb{background:#0E3B2A;color:#fff;font-size:14px}html[data-modelo=b] .tb{background:#082A1D}
+.tb .w{display:flex;justify-content:space-between;align-items:center;gap:16px;height:auto;min-height:48px;padding-block:4px}
+.tb a{color:#fff;text-decoration:none;opacity:.9}.tb .ct2{display:flex;gap:18px;flex-wrap:wrap}
+.tb [data-social] a{width:34px;height:34px}.tb [data-social] svg{width:17px;height:17px}
+@media(max-width:700px){.tb .ct2 a+a{display:none}}
+.logo{width:220px;height:84px;background:var(--logo) left center/contain no-repeat;flex:none}
 html[data-modelo=b] .logo{--logo:url(../img/logo-branco.png)}
 nav{display:flex;gap:20px;margin-left:auto;font-weight:500;font-size:15px}
 nav a{text-decoration:none;opacity:.85}nav a:hover{opacity:1;color:var(--acc)}
 header .btn{min-height:42px;padding:0 18px;font-size:15px}
 #menu{display:none;margin-left:auto;background:none;border:0;color:inherit;width:44px;height:44px;font-size:26px}
-@media(max-width:980px){nav{display:none;position:absolute;top:72px;left:0;right:0;flex-direction:column;background:var(--bg);padding:16px 20px;border-bottom:1px solid var(--line)}nav.on{display:flex}#menu{display:block}header .btn{display:none}}
+@media(max-width:980px){nav{display:none;position:absolute;top:92px;left:0;right:0;flex-direction:column;background:var(--bg);padding:16px 20px;border-bottom:1px solid var(--line)}nav.on{display:flex}#menu{display:block}header .btn{display:none}}
 </style>
+<div class="tb"><div class="w"><div class="ct2"><a href="tel:+551132533522">(11) 3253-3522</a><a href="mailto:info@nchaves.com.br">info@nchaves.com.br</a></div><div data-social></div></div></div>
 <header>
  <div class="w">
   <a class="logo" href="#topo" aria-label="NChaves – início"></a>
@@ -58,7 +64,7 @@ header .btn{min-height:42px;padding:0 18px;font-size:15px}
 
 <style>
 .hero{background:var(--hero);color:var(--heroInk);padding:0;overflow:hidden}
-.hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;min-height:calc(100vh - 72px);max-height:820px;padding-block:48px}
+.hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;min-height:calc(100vh - 140px);max-height:820px;padding-block:48px}
 .hero h1{font-size:clamp(36px,5.2vw,58px);font-weight:800;letter-spacing:-.01em}
 .hero h1 b{color:var(--verde)}
 html[data-modelo=b] .hero h1 b{color:#3BD47F}html[data-modelo=c] .hero h1 b{color:#fff;text-decoration:underline 4px #0E3B2A;text-underline-offset:8px}
@@ -280,6 +286,9 @@ form.f label{display:grid;gap:6px;font-weight:600;font-size:14px}
 form.f .full{grid-column:1/-1}
 form.f input,form.f select,form.f textarea{font:16px Inter;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 form.f textarea{min-height:110px;resize:vertical}
+form.f label.lgpd{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;color:var(--muted)}
+form.f label.lgpd input{min-height:0;width:20px;height:20px;accent-color:#04A752;flex:none;margin-top:2px}
+form.f label.lgpd a{color:var(--acc)}
 #ok{grid-column:1/-1;margin:0;font-weight:600;color:var(--verde)}
 @media(max-width:860px){#orcamento .w{grid-template-columns:1fr}form.f{grid-template-columns:1fr}}
 </style>
@@ -298,6 +307,7 @@ form.f textarea{min-height:110px;resize:vertical}
   <label>Telefone<input id="tel" type="tel" autocomplete="tel"></label>
   <label class="full">Serviço<select id="servico"><option>Assistência técnica em perícia</option><option>NTEP e FAP</option><option>Auditoria e gestão ocupacional</option><option>Outro</option></select></label>
   <label class="full">Mensagem<textarea id="msg" placeholder="Nº de processos, prazos, cidade da perícia…"></textarea></label>
+  <label class="full lgpd"><input type="checkbox" id="aceite" required><span>Li e concordo com a <a href="../privacidade/index.html" target="_blank">Política de Privacidade</a>. Meus dados serão usados só para responder a este pedido. Não incluí dados de saúde.</span></label>
   <div class="full"><button class="btn" type="submit">Enviar pedido de orçamento</button></div>
   <p id="ok" hidden></p>
  </form>
@@ -307,7 +317,7 @@ form.f textarea{min-height:110px;resize:vertical}
 footer{background:var(--profundo);color:#E5F2EA;padding:56px 0 28px}
 html[data-modelo=c] footer{background:#15201B}
 footer .w{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:32px}
-footer .lg{width:190px;height:60px;background:url(../img/logo-branco.png) left/contain no-repeat;margin-bottom:12px}
+footer .lg{width:240px;height:96px;background:url(../img/logo-branco.png) left/contain no-repeat;margin-bottom:12px}
 footer p,footer a{font-size:14px;opacity:.85;margin:0 0 8px;display:block;text-decoration:none}
 footer h3{font-size:15px}
 .soc{display:flex;gap:10px}.soc a{width:44px;height:44px;border-radius:50%;background:#ffffff1a;display:grid;place-items:center;font-weight:700}
@@ -318,8 +328,8 @@ footer h3{font-size:15px}
  <div><div class="lg" role="img" aria-label="NChaves"></div>
   <p>NChaves Peritos Médicos Associados Medicina Ocupacional S/S Ltda. EPP<br>CNPJ 08.236.973/0001-36</p>
   <p>Diretora Técnica: Dra. Daniella Regina Freitas – CRM-SP ______ · RQE ______</p></div>
- <div><h3>Navegação</h3><a href="#servicos">Serviços</a><a href="#metodo">Metodologia</a><a href="#fap">NTEP e FAP</a><a href="../area/index.html">Área do cliente</a></div>
- <div><h3>Redes</h3><div class="soc"><a href="https://www.instagram.com/" aria-label="Instagram">IG</a><a href="https://www.facebook.com/" aria-label="Facebook">f</a><a href="https://www.linkedin.com/" aria-label="LinkedIn">in</a></div><p style="margin-top:12px">Perfis em adequação – ver plano</p></div>
+ <div><h3>Navegação</h3><a href="#servicos">Serviços</a><a href="#metodo">Metodologia</a><a href="#fap">NTEP e FAP</a><a href="../area/index.html">Área do cliente</a><a href="../privacidade/index.html">Privacidade e LGPD</a><a href="#" data-cookies>Preferências de cookies</a></div>
+ <div><h3>Siga a NChaves</h3><div data-social></div><p style="margin-top:14px">(11) 3253-3522 · info@nchaves.com.br</p></div>
  <div class="leg"><p>© 2026 NChaves. Todos os direitos reservados.</p><p>Desenvolvido por Axia Tecnologia e Gestão</p></div>
 </div></footer>
 
@@ -361,6 +371,7 @@ function sim(){const folha=+$('folha').value||0,rat=+$('rat').value/100,a=+$('fa
 /* No site publicado: defina ORCAMENTO_URL com a URL /exec do Portal (doPost grava o pedido). */
 const ORCAMENTO_URL='';
 $('form').addEventListener('submit',async e=>{e.preventDefault();const ok=$('ok');ok.hidden=false;
+ if(!$('aceite').checked){ok.textContent='Marque a concordância com a Política de Privacidade para enviar.';return}
  const dados={nome:$('nome').value,empresa:$('empresa_f').value,email:$('email').value,telefone:$('tel').value,servico:$('servico').value,mensagem:$('msg').value,origem:'site'};
  if(!ORCAMENTO_URL){ok.textContent='Modelo: o envio ainda não está ligado. No site publicado, o pedido cai direto no Portal NChaves.';return}
  try{await fetch(ORCAMENTO_URL,{method:'POST',mode:'no-cors',body:JSON.stringify(dados)});ok.textContent='Pedido recebido. Retornaremos em até 1 dia útil.';e.target.reset()}
@@ -368,5 +379,6 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();const ok=$('ok'
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script src="../assets/nch.js" data-raiz="../"></script>
 </body>
 </html>

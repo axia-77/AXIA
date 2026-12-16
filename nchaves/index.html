@@ -30,7 +30,7 @@ a{color:inherit}.w{max-width:1240px;margin:0 auto;padding:0 20px}section{padding
 .hd{background:var(--prof);color:#fff;overflow:hidden}
 .hd .w{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;padding-block:48px 64px}
 .hd .top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:22px}
-.top .lg{width:190px;height:60px;background:url(img/logo-branco.png) left/contain no-repeat}
+.top .lg{width:240px;height:96px;background:url(img/logo-branco.png) left/contain no-repeat}
 .top span{font-size:14px;opacity:.75}
 .hd h1{font-size:clamp(36px,5vw,56px)}
 .hd p{opacity:.88;font-size:19px;max-width:54ch}
@@ -276,11 +276,12 @@ $('pacote').textContent=brl(PACOTE);$('soma').textContent=brl(soma);$('verba').t
 $('pl').innerHTML=PLANOS.map(([n,v,d,l,r])=>`<article class="${r?'rec':''}"><h3>${n}</h3><b>${brl(v)}<small>/mês</small></b><p>${d}</p><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></article>`).join('');
 $('sem').innerHTML=SEM.map(([s,t])=>`<div><b>${s}</b><p>${t}</p></div>`).join('');
 $('kpi').innerHTML=[[brl(PACOTE),'implantação completa'],['6 semanas','prazo médio'],['a partir de '+brl(PLANOS[0][1]),'assinatura mensal']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
-const ES=[['Site novo',['Modelo escolhido entre A, B e C','Páginas por serviço e metodologia','Simulador de FAP','Formulário de orçamento','Rodapé com dados exigidos pelo CFM','Celular, tablet e computador']],
+const ES=[['Site novo',['Modelo escolhido entre A, B e C','Páginas por serviço e metodologia','Simulador de FAP','Formulário de orçamento','Rodapé com dados exigidos pelo CFM','Ícones de Facebook, Instagram, LinkedIn e WhatsApp','Aviso de cookies e Política de Privacidade (LGPD)','Celular, tablet e computador']],
  ['Área do cliente e gestão',['Tela de entrada com conta Google','Acesso ao Portal pela versão /exec','Pedidos do site direto no Portal','Atalhos do administrador','Portal aberto em nova guia ou dentro do site']],
  ['Presença digital',['Redes padronizadas (Facebook, Instagram, LinkedIn)','Plano de 90 dias e modelos de post','SEO técnico e Perfil da Empresa no Google','Google Ads configurado e medido','Treinamento da equipe']]];
 $('es').innerHTML=ES.map(([t,l])=>`<article><h3>${t}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></article>`).join('');
 }
 </script>
+<script src="assets/nch.js" data-raiz="./" data-wa="nao"></script>
 </body>
 </html>

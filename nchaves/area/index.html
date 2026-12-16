@@ -27,7 +27,7 @@ pre{overflow-x:auto}code{overflow-wrap:anywhere}
 <style>
 .top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100vh}
 .marca{background:linear-gradient(#0E3B2Ae6,#0E3B2Af2),url(../img/fundo.jpg) center/cover;color:#fff;padding:40px clamp(20px,5vw,64px);display:flex;flex-direction:column;gap:28px}
-.marca .lg{width:200px;height:64px;background:url(../img/logo-branco.png) left/contain no-repeat}
+.marca .lg{width:250px;height:100px;background:url(../img/logo-branco.png) left/contain no-repeat}
 .marca h1{font-size:clamp(34px,4.6vw,52px);margin-top:auto}
 .marca p{opacity:.85;max-width:48ch;font-size:18px;margin:0}
 .marca ul{list-style:none;padding:0;margin:0 0 auto;display:grid;gap:10px;font-size:15px}
@@ -124,7 +124,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 20px 40p
 <section class="sec" style="padding-top:0">
  <details>
   <summary>Configuração do endereço /exec (Axia)</summary>
-  <p>No site publicado, o endereço fica fixo na constante <code>EXEC_URL</code> deste arquivo. Para testar aqui, cole o endereço da implantação (termina em <code>/exec</code>).</p>
+  <p>O endereço oficial já está fixo na constante <code>EXEC_URL</code> deste arquivo. Para testar outra implantação, cole aqui o endereço (termina em <code>/exec</code>).</p>
   <label>URL /exec do Apps Script<input id="url" placeholder="https://script.google.com/a/macros/axiasuporte.com.br/s/…/exec" inputmode="url"></label>
   <p>Para abrir o portal dentro do site, o <code>doGet</code> precisa liberar a exibição embutida:</p>
   <pre>return HtmlService.createTemplateFromFile('Index').evaluate()
@@ -132,12 +132,12 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 20px 40p
   .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);</pre>
  </details>
 </section>
-<footer>© 2026 NChaves · Desenvolvido por Axia Tecnologia e Gestão</footer>
+<footer><div data-social style="justify-content:center;margin-bottom:14px"></div>© 2026 NChaves · <a href="../privacidade/index.html">Privacidade e LGPD</a> · <a href="#" data-cookies>Preferências de cookies</a> · Desenvolvido por Axia Tecnologia e Gestão</footer>
 
 <script>
 {
 /* Defina aqui a URL da implantação /exec antes de publicar. */
-const EXEC_URL='';
+const EXEC_URL='https://script.google.com/a/macros/nchaves.com.br/s/AKfycbyBbP4Skbhr2oxw9xO9yH-X4XMmUK394WbFu7422hXB5s6eFuscYrnn5hj9lYVdiX1mwQ/exec';
 const $=i=>document.getElementById(i);
 const mods=[
  ['Clientes','Cadastro de empresas atendidas, com gestor responsável.'],
@@ -149,7 +149,7 @@ const mods=[
  ['Auditoria','Quem incluiu, editou ou excluiu, e quando.',1],
  ['Backup e restauração','Cópias de arquivos e pastas com retorno rápido.',1]];
 $('mods').innerHTML=mods.map(([t,d,e])=>`<article><b class="${e?'e':''}">${e?'Próximo':'No ar'}</b><h3>${t}</h3><p>${d}</p></article>`).join('');
-let url=EXEC_URL;try{url=url||localStorage.getItem('nch_exec')||''}catch(_){}
+let url=EXEC_URL;try{if(!url)url=localStorage.getItem('nch_exec')||''}catch(_){}
 function aplicar(){const ok=/^https:\/\/script\.google\.com\/.+\/exec\/?$/.test(url);
  $('entrar').href=ok?url:'#';$('st').classList.toggle('on',ok);
  $('st').querySelector('span').textContent=ok?'Portal configurado':'Endereço /exec do portal ainda não configurado';
@@ -162,5 +162,6 @@ $('aqui').addEventListener('click',()=>{if(!aplicar()){$('url').closest('details
 aplicar();
 }
 </script>
+<script src="../assets/nch.js" data-raiz="../"></script>
 </body>
 </html>

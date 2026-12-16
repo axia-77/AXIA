@@ -25,7 +25,7 @@ a{color:inherit}.w{max-width:1240px;margin:0 auto;padding:0 20px}section{padding
 <style>
 .hd{background:var(--prof);color:#fff}
 .hd .w{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:center;padding-block:56px}
-.hd .lg{width:180px;height:56px;background:url(../img/logo-branco.png) left/contain no-repeat;margin-bottom:28px}
+.hd .lg{width:240px;height:96px;background:url(../img/logo-branco.png) left/contain no-repeat;margin-bottom:28px}
 .hd h1{font-size:clamp(34px,4.8vw,52px)}
 .hd p{opacity:.85;font-size:18px;max-width:56ch}
 .chk{background:#fff;color:#12201A;border-radius:22px;padding:24px;display:grid;gap:4px}
@@ -211,7 +211,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:20px 20px 48p
   <div><b>1º</b><span>pedido de orçamento vindo das redes pelo formulário do site</span></div>
  </div>
 </div></section>
-<footer>Plano preparado pela Axia Tecnologia e Gestão para a NChaves · dezembro de 2026</footer>
+<footer><div data-social style="justify-content:center;margin-bottom:14px"></div>Plano preparado pela Axia Tecnologia e Gestão para a NChaves · dezembro de 2026</footer>
 
 <script>
 {
@@ -238,5 +238,6 @@ const tar=[['Fundação','Perfis, nomes, @ e acessos',1,2],['Identidade','Fotos,
 $('gantt').innerHTML=tar.map(([t,s,a,b])=>`<div class="gr"><div class="t">${t}<small>${s}</small></div><div class="tr"><i style="left:${(a-1)/13*100}%;width:${(b-a+1)/13*100}%">Sem ${a}${b>a?'–'+b:''}</i></div></div>`).join('');
 }
 </script>
+<script src="../assets/nch.js" data-raiz="../"></script>
 </body>
 </html>
