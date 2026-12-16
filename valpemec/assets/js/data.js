@@ -5,14 +5,14 @@ window.VP_PADRAO = {
     whatsappSJC: '551238767474',
     whatsappJAC: '551220180201',
     heroTitulo: 'Peça que\nnós temos.',
-    heroTexto: 'Digite a placa e veja as peças que servem no seu carro. Compre online e retire na Valpemec, em São José dos Campos, ou na Pemec, em Jacareí.',
-    faixaTopo: 'Valpemec São José dos Campos (12) 3876-7474 · Pemec Jacareí (12) 2018-0201',
-    quemSomos: 'A Valpemec Autopeças atende motoristas, oficinas e frotas do Vale do Paraíba com duas lojas: a Valpemec, em São José dos Campos, e a Pemec, em Jacareí.\n\n[HISTÓRIA DA EMPRESA: ano de fundação, fundadores, como a empresa cresceu.]\n\n[MISSÃO E DIFERENCIAIS: atendimento técnico no balcão, estoque, marcas parceiras, entrega rápida.]\n\nEste texto é editável pelo painel administrativo.',
+    heroTexto: 'Digite a placa e veja as peças que servem no seu carro. Compre online e retire na Valpemec São José dos Campos ou na Valpemec Jacareí.',
+    faixaTopo: 'Valpemec São José dos Campos (12) 3876-7474 · Valpemec Jacareí (12) 2018-0201',
+    quemSomos: 'A Valpemec Autopeças atende motoristas, oficinas e frotas do Vale do Paraíba com duas lojas: a Valpemec São José dos Campos e a Valpemec Jacareí. A Valpemec faz parte do Grupo Pemec.\n\n[HISTÓRIA DA EMPRESA: ano de fundação, fundadores, como a empresa cresceu.]\n\n[MISSÃO E DIFERENCIAIS: atendimento técnico no balcão, estoque, marcas parceiras, entrega rápida.]\n\nEste texto é editável pelo painel administrativo.',
     destaques: ['p01', 'p05', 'p09', 'p13']
   },
   lojas: [
-    { id: 'sjc', nome: 'São José dos Campos', marca: 'valpemec', endereco: 'R. Paraibuna, 678 · Jardim São Dimas', cep: '12245-021', cidade: 'São José dos Campos - SP', telefone: '(12) 3876-7474', email: 'contato@valpemec.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'R. Paraibuna, 678, São José dos Campos, SP' },
-    { id: 'jac', nome: 'Jacareí', marca: 'pemec', endereco: 'Av. Siqueira Campos, 774 · Jardim Esper', cep: '12307-000', cidade: 'Jacareí - SP', telefone: '(12) 2018-0201', email: 'contato@pemecautopecas.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'Av. Siqueira Campos, 774, Jacareí, SP' }
+    { id: 'sjc', nome: 'Valpemec São José dos Campos', marca: 'valpemec', endereco: 'R. Paraibuna, 678 · Jardim São Dimas', cep: '12245-021', cidade: 'São José dos Campos - SP', telefone: '(12) 3876-7474', email: 'contato@valpemec.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'R. Paraibuna, 678, São José dos Campos, SP' },
+    { id: 'jac', nome: 'Valpemec Jacareí', marca: 'valpemec', endereco: 'Av. Siqueira Campos, 774 · Jardim Esper', cep: '12307-000', cidade: 'Jacareí - SP', telefone: '(12) 2018-0201', email: 'contato@pemecautopecas.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'Av. Siqueira Campos, 774, Jacareí, SP' }
   ],
   categorias: [
     { id: 'freios', nome: 'Freios' },

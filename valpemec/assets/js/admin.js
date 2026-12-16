@@ -50,7 +50,7 @@
     lojas: function () {
       var l = atual().lojas;
       return cab('Lojas') + l.map(function (x, i) {
-        return '<div class="painel-card"><h2>' + (x.marca === 'pemec' ? 'Pemec · ' : 'Valpemec · ') + esc(x.nome) + '</h2><div class="campos">' +
+        return '<div class="painel-card"><h2>' + esc(x.nome) + '</h2><div class="campos">' +
           '<label>Endereço<input data-l="' + i + '" data-c="endereco" value="' + esc(x.endereco) + '"></label>' +
           '<label>CEP<input data-l="' + i + '" data-c="cep" value="' + esc(x.cep) + '"></label>' +
           '<label>Telefone<input data-l="' + i + '" data-c="telefone" value="' + esc(x.telefone) + '"></label>' +
