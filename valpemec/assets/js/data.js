@@ -5,6 +5,7 @@ window.VP_PADRAO = {
     whatsappSJC: '551238767474',
     whatsappJAC: '551220180201',
     heroTitulo: 'Peça que\nnós temos.',
+    heroImg: 'assets/img/banner-pecas.jpg',
     heroTexto: 'Digite a placa e veja as peças que servem no seu carro. Compre online e retire na Valpemec São José dos Campos ou na Valpemec Jacareí.',
     faixaTopo: 'Valpemec São José dos Campos (12) 3876-7474 · Valpemec Jacareí (12) 2018-0201',
     quemSomos: 'A Valpemec Autopeças atende motoristas, oficinas e frotas do Vale do Paraíba com duas lojas: a Valpemec São José dos Campos e a Valpemec Jacareí. A Valpemec faz parte do Grupo Pemec.\n\n[HISTÓRIA DA EMPRESA: ano de fundação, fundadores, como a empresa cresceu.]\n\n[MISSÃO E DIFERENCIAIS: atendimento técnico no balcão, estoque, marcas parceiras, entrega rápida.]\n\nEste texto é editável pelo painel administrativo.',

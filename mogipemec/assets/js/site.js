@@ -261,6 +261,7 @@
   if (PAG === 'home') {
     $('#heroTitulo').textContent = D.config.heroTitulo;
     $('#heroTexto').textContent = D.config.heroTexto;
+    if (D.config.heroImg) { var sa = $('.slide-amarelo'); sa.classList.add('com-img'); sa.style.backgroundImage = 'url("' + urlImg(D.config.heroImg) + '")'; }
     ligaPlaca($('#formPlaca'));
     linhas($('#linhas'));
     montaSlider();

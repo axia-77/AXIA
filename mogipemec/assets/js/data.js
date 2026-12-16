@@ -16,6 +16,7 @@ window.VP_PADRAO = {
     whatsappSJC: '551147956060',
     whatsappJAC: '551147956060',
     heroTitulo: 'Peça que\nnós temos.',
+    heroImg: 'assets/img/banner-pecas.jpg',
     heroTexto: 'Digite a placa e veja as peças que servem no seu carro. Compre online e retire na Mogipemec, em Mogi das Cruzes, com estacionamento exclusivo.',
     faixaTopo: 'Mogipemec Mogi das Cruzes (11) 4795-6060 · Segunda a sexta, 8h às 18h · Sábado, 8h às 13h',
     quemSomos: 'A Mogipemec nasceu em Mogi das Cruzes em 1994 e cresceu com um compromisso simples: preço, qualidade e transparência.\n\nDepois de Mogi, o grupo levou o mesmo conceito para o Vale do Paraíba, com a Valpemec em São José dos Campos e em Jacareí. Hoje as lojas fazem parte do Grupo Pemec.\n\nSão mais de 20 mil itens em estoque, de marcas nacionais e internacionais aprovadas pelo mercado, e uma equipe preparada para orientar cada cliente sobre a peça certa. A loja tem estacionamento exclusivo e aceita Visa, Mastercard, Amex, Hipercard, Aura e Elo.\n\nMais do que autopeças, mais você!\n\nEste texto é editável pelo painel administrativo.',

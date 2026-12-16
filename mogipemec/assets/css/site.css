@@ -245,6 +245,10 @@ section.bloco{padding:56px 0}
 .slide-amarelo .hero-texto{padding:72px 0 96px}
 .slide-amarelo h1{font-size:clamp(52px,8vw,104px);text-transform:uppercase;line-height:.92;letter-spacing:-.04em}
 .slide-amarelo p{margin:0;max-width:560px;font-size:20px}
+.slide-amarelo.com-img{background-color:#FAC102;background-size:cover;background-position:left 35%;background-repeat:no-repeat}
+.slide-amarelo.com-img .hero-texto{margin-left:auto;max-width:640px;text-align:right;align-items:flex-end}
+.slide-amarelo.com-img h1{font-size:clamp(48px,6.2vw,86px)}
+.slide-amarelo.com-img p{max-width:520px}
 .slide-foto{background-color:#000;background-size:cover;background-repeat:no-repeat}
 .slide-foto::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.72) 38%,rgba(0,0,0,0) 70%)}
 .slide .wrap{position:relative;z-index:1;width:100%}
@@ -308,6 +312,10 @@ section.bloco{padding:56px 0}
   .slide-foto{align-items:flex-end}
   .slide-foto::before{background:linear-gradient(0deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.6) 55%,rgba(0,0,0,.2) 100%)}
   .slide-foto .hero-texto,.slide-amarelo .hero-texto{padding:48px 0 110px}
+  .slide-amarelo.com-img{background-size:auto 44%;background-position:-30px 0}
+  .slide-amarelo.com-img .hero-texto{padding-top:236px}
+  .slide-amarelo.com-img h1{font-size:48px}
+  .slide-amarelo.com-img p{font-size:17px}
   .placa-barra .barra-acoes{margin-left:0;width:100%}
   .placa-barra .barra-acoes .btn{width:100%}
   .placa-barra .placa{max-width:none;flex:1 1 100%}
