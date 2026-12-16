@@ -43,10 +43,11 @@
   var rodape = '' +
     '<footer class="rodape"><div class="wrap">' +
     '<div class="colunas">' +
-    '<div class="marcas"><img class="valp" src="' + R + 'assets/img/valpemec-logo.png" alt="Valpemec Autopeças"><div class="pemec"><img src="' + R + 'assets/img/pemec-logo.png" alt="Grupo Pemec"></div></div>' +
+    '<div class="marca-valp"><img src="' + R + 'assets/img/valpemec-logo.png" alt="Valpemec Autopeças"></div>' +
     '<div><b>Institucional</b><br><a href="' + R + 'quem-somos/">Quem somos</a><br><a href="' + R + 'lojas/">Nossas lojas</a><br><a href="' + R + 'oficinas/">Para oficinas</a></div>' +
     '<div><b>Ajuda</b><br><a href="' + R + 'contato/">Contato</a><br><a href="' + R + 'privacidade/">Privacidade e cookies (LGPD)</a><br><a href="' + R + 'pecas/">Catálogo de peças</a></div>' +
     '<div><b>WhatsApp</b><br>' + lojasRod + '</div>' +
+    '<div class="marca-pemec"><div class="pemec"><img src="' + R + 'assets/img/pemec-logo.png" alt="Grupo Pemec"></div></div>' +
     '</div>' +
     '<div class="base"><span>© 2026 Valpemec Autopeças · Desenvolvido por Axia Suporte PME · <a href="https://www.axiasuporte.com.br">axiasuporte.com.br</a></span><span>Protótipo de apresentação</span></div>' +
     '</div></footer>' +
@@ -138,12 +139,83 @@
     el.innerHTML = D.categorias.map(function (c) { return '<a href="' + R + 'pecas/?cat=' + c.id + '"><span>' + c.nome + '</span><span aria-hidden="true">→</span></a>'; }).join('');
   }
 
+
+  /* ---------- carrossel com transição em fumaça ---------- */
+  function montaSlider() {
+    var box = $('#slides'), nav = $('#sliderNav'), sec = $('#slider');
+    (D.config.banners || []).filter(function (b) { return b.ativo; }).forEach(function (b, i) {
+      var link = b.link || '', href, alvo = '';
+      if (link.indexOf('whatsapp:') === 0) { href = 'https://wa.me/' + D.config.whatsappSJC + '?text=' + encodeURIComponent(link.slice(9)); alvo = ' target="_blank" rel="noopener"'; }
+      else href = R + link;
+      var img = /^(https?:|data:|\/)/.test(b.img) ? b.img : R + b.img;
+      box.insertAdjacentHTML('beforeend', '<div class="slide slide-foto" role="group" aria-roledescription="slide" aria-label="' + (i + 2) + '" style="background-image:url(\'' + esc(img) + '\');background-position:' + esc(b.pos || 'center') + '"><div class="wrap"><div class="hero-texto"><span class="tag-banner">' + esc(b.tag) + '</span><h2>' + esc(b.titulo) + '</h2><p>' + esc(b.texto) + '</p><a class="btn btn-amarelo btn-grande" href="' + esc(href) + '"' + alvo + '>' + esc(b.botao) + '</a></div></div></div>');
+    });
+    var slides = $$('.slide', box), atual = 0, ocupado = false, timer = null;
+    if (slides.length < 2) return;
+    nav.innerHTML = slides.map(function (_, i) { return '<button type="button" aria-label="Ver destaque ' + (i + 1) + '"' + (i === 0 ? ' aria-current="true"' : '') + '><span></span></button>'; }).join('');
+    $$('button', nav).forEach(function (b, i) { b.addEventListener('click', function () { ir(i); reinicia(); }); });
+
+    var calmo = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var cv = $('#fumaca'), cx = cv.getContext('2d'), desloc = document.getElementById('fumacaDesloc'), ruido = document.getElementById('fumacaRuido');
+    function ajusta() { var r = sec.getBoundingClientRect(); cv.width = Math.round(r.width / 2); cv.height = Math.round(r.height / 2); }
+    ajusta(); window.addEventListener('resize', ajusta);
+
+    function limpa(el) { ['opacity', 'transform', 'filter', 'visibility', 'zIndex'].forEach(function (k) { el.style[k] = ''; }); }
+    function ir(n) {
+      if (ocupado || n === atual) return;
+      var de = slides[atual], para = slides[n]; ocupado = true;
+      $$('button', nav).forEach(function (b, i) { b.setAttribute('aria-current', i === n ? 'true' : 'false'); });
+      sec.classList.toggle('foto-ativa', para.classList.contains('slide-foto'));
+      para.style.visibility = 'visible'; para.style.opacity = '0'; para.style.zIndex = '1'; de.style.zIndex = '2';
+      if (calmo) { de.classList.remove('ativo'); limpa(de); limpa(para); para.classList.add('ativo'); atual = n; ocupado = false; return; }
+      ruido.setAttribute('seed', String(Math.floor(Math.random() * 99)));
+      de.style.filter = 'url(#fumacaFiltro)';
+      var W = cv.width, H = cv.height, puffs = [];
+      for (var k = 0; k < 46; k++) puffs.push({ x: Math.random() * W, y: H * (0.35 + Math.random() * 0.75), r: 30 + Math.random() * 90, vx: (Math.random() - 0.3) * 0.5, vy: -(0.3 + Math.random() * 0.9), g: 0.6 + Math.random() * 0.8, a: 0.14 + Math.random() * 0.22, tom: 105 + Math.floor(Math.random() * 80) });
+      var ini = null, dur = 2200;
+      function passo(t) {
+        if (!ini) ini = t;
+        var p = Math.min(1, (t - ini) / dur), e = p * p * (3 - 2 * p);
+        var sai = Math.min(1, p / 0.7), entra = Math.max(0, (p - 0.35) / 0.65);
+        desloc.setAttribute('scale', String(Math.round(160 * sai)));
+        de.style.opacity = String(1 - sai);
+        de.style.transform = 'scale(' + (1 + 0.05 * sai) + ') translateY(' + (-12 * sai) + 'px)';
+        para.style.opacity = String(entra);
+        para.style.transform = 'scale(' + (1.04 - 0.04 * entra) + ')';
+        cx.clearRect(0, 0, W, H);
+        var nevoa = Math.sin(Math.PI * Math.min(1, p * 1.05));
+        puffs.forEach(function (f) {
+          f.x += f.vx * 2; f.y += f.vy * 2; var r = f.r * (1 + f.g * e);
+          var gr = cx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+          gr.addColorStop(0, 'rgba(' + f.tom + ',' + f.tom + ',' + f.tom + ',' + (f.a * nevoa) + ')');
+          gr.addColorStop(1, 'rgba(' + f.tom + ',' + f.tom + ',' + f.tom + ',0)');
+          cx.fillStyle = gr; cx.beginPath(); cx.arc(f.x, f.y, r, 0, Math.PI * 2); cx.fill();
+        });
+        if (p < 1) requestAnimationFrame(passo);
+        else {
+          cx.clearRect(0, 0, W, H); desloc.setAttribute('scale', '0');
+          de.classList.remove('ativo'); limpa(de); limpa(para); para.classList.add('ativo');
+          atual = n; ocupado = false;
+        }
+      }
+      requestAnimationFrame(passo);
+    }
+    function proximo() { ir((atual + 1) % slides.length); }
+    function reinicia() { clearInterval(timer); timer = setInterval(proximo, 7000); }
+    sec.addEventListener('mouseenter', function () { clearInterval(timer); });
+    sec.addEventListener('mouseleave', reinicia);
+    sec.addEventListener('focusin', function () { clearInterval(timer); });
+    reinicia();
+    window.VP.irSlide = ir;
+  }
+
   /* ---------- páginas ---------- */
   if (PAG === 'home') {
     $('#heroTitulo').textContent = D.config.heroTitulo;
     $('#heroTexto').textContent = D.config.heroTexto;
     ligaPlaca($('#formPlaca'));
     linhas($('#linhas'));
+    montaSlider();
     var vid = ler('vp_garagem', '');
     $('#vitrine').innerHTML = D.config.destaques.map(prod).filter(function (p) { return p && p.ativo; }).map(function (p) { return card(p, vid); }).join('');
     lojasCards($('#lojasHome'), false);

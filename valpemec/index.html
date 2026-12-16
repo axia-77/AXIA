@@ -16,18 +16,25 @@
 <body data-page="home" data-root="./">
 <main id="conteudo">
 
-<section class="hero"><div class="wrap">
-  <div class="hero-texto"><h1 id="heroTitulo" style="white-space:pre-line">Peça que
-nós temos.</h1><p id="heroTexto"></p></div>
-  <form class="placa-box" id="formPlaca" novalidate>
-  <h2>Qual é o seu carro?</h2>
-  <div class="placa"><div class="faixa">BRASIL</div><label class="sr" for="placa">Placa do veículo</label><input id="placa" name="placa" placeholder="ABC1D23" autocomplete="off" maxlength="7"></div>
-  <div class="selects"><label class="sr" for="montadora">Montadora</label><select id="montadora" name="montadora"></select><label class="sr" for="modelo">Modelo e ano</label><select id="modelo" name="modelo"></select></div>
-  <button class="btn btn-amarelo btn-grande" type="submit">Ver peças compatíveis</button>
-  <button class="link" type="button" data-alterna>Não sabe a placa? Escolha montadora e modelo</button>
-  <span class="aviso-demo">Demonstração: a placa escolhe um carro de exemplo. Na versão final ela consulta a base veicular.</span>
-</form>
-</div></section>
+<section class="slider" id="slider" aria-roledescription="carrossel" aria-label="Destaques">
+  <div class="slides" id="slides">
+    <div class="slide slide-amarelo ativo" role="group" aria-roledescription="slide" aria-label="1">
+      <div class="wrap"><div class="hero-texto"><h1 id="heroTitulo" style="white-space:pre-line">Peça que
+nós temos.</h1><p id="heroTexto"></p></div></div>
+    </div>
+  </div>
+  <canvas class="fumaca" id="fumaca" aria-hidden="true"></canvas>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fumacaFiltro" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence id="fumacaRuido" type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="3" seed="3"/><feDisplacementMap id="fumacaDesloc" in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+  <div class="slider-nav" id="sliderNav"></div>
+</section>
+<div class="wrap barra-placa-wrap">
+  <form class="placa-barra" id="formPlaca" novalidate>
+    <h2>Qual é o seu carro?</h2>
+    <div class="placa"><div class="faixa">BRASIL</div><label class="sr" for="placa">Placa do veículo</label><input id="placa" name="placa" placeholder="ABC1D23" autocomplete="off" maxlength="7"></div>
+    <div class="selects"><label class="sr" for="montadora">Montadora</label><select id="montadora" name="montadora"></select><label class="sr" for="modelo">Modelo e ano</label><select id="modelo" name="modelo"></select></div>
+    <div class="barra-acoes"><button class="btn btn-amarelo btn-grande" type="submit">Ver peças compatíveis</button><button class="link" type="button" data-alterna>Não sabe a placa? Escolha montadora e modelo</button></div>
+  </form>
+</div>
 <div class="wrap">
   <div class="passos">
     <div class="passo"><span class="n">1</span><div><b>Informe o carro</b><small>Pela placa ou pelo modelo.</small></div></div>

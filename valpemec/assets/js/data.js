@@ -8,7 +8,11 @@ window.VP_PADRAO = {
     heroTexto: 'Digite a placa e veja as peças que servem no seu carro. Compre online e retire na Valpemec São José dos Campos ou na Valpemec Jacareí.',
     faixaTopo: 'Valpemec São José dos Campos (12) 3876-7474 · Valpemec Jacareí (12) 2018-0201',
     quemSomos: 'A Valpemec Autopeças atende motoristas, oficinas e frotas do Vale do Paraíba com duas lojas: a Valpemec São José dos Campos e a Valpemec Jacareí. A Valpemec faz parte do Grupo Pemec.\n\n[HISTÓRIA DA EMPRESA: ano de fundação, fundadores, como a empresa cresceu.]\n\n[MISSÃO E DIFERENCIAIS: atendimento técnico no balcão, estoque, marcas parceiras, entrega rápida.]\n\nEste texto é editável pelo painel administrativo.',
-    destaques: ['p01', 'p05', 'p09', 'p13']
+    destaques: ['p01', 'p05', 'p09', 'p13'],
+    banners: [
+      { id: 'lampadas', ativo: true, tag: 'Iluminação', titulo: 'Lâmpadas\nespeciais', texto: 'Mais luz e mais estilo para o seu carro: lâmpadas super brancas, LED e de reposição para farol, milha e lanterna. Confira a compatibilidade pela placa.', botao: 'Ver lâmpadas', link: 'pecas/?q=l%C3%A2mpada', img: 'assets/img/banner-lampadas.jpg', pos: '70% 50%' },
+      { id: 'carburador', ativo: true, tag: 'Clássicos', titulo: 'Carburador\né com a gente', texto: 'Carburadores, kits de reparo, boias, agulhas e juntas para motores clássicos, do Opala 6 cilindros aos carros de coleção.', botao: 'Falar com o balcão', link: 'whatsapp:Olá! Procuro peças de carburador.', img: 'assets/img/banner-carburador.jpg', pos: '70% 50%' }
+    ]
   },
   lojas: [
     { id: 'sjc', nome: 'Valpemec São José dos Campos', marca: 'valpemec', endereco: 'R. Paraibuna, 678 · Jardim São Dimas', cep: '12245-021', cidade: 'São José dos Campos - SP', telefone: '(12) 3876-7474', email: 'contato@valpemec.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'R. Paraibuna, 678, São José dos Campos, SP' },
