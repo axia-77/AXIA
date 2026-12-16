@@ -28,7 +28,7 @@ h2{font-size:clamp(28px,4vw,40px);text-transform:uppercase}
 .topbar a{text-decoration:none}.topbar a:hover{text-decoration:underline}
 .header{background:var(--preto);color:#fff;position:sticky;top:0;z-index:40}
 .header .wrap{display:flex;align-items:center;gap:24px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
-.header .logo{position:relative;z-index:2;align-self:flex-start;margin:-6px 0 -58px}
+.header .logo{position:relative;z-index:2;align-self:center;margin:-36px 0}
 .header .logo img{height:118px;width:auto;filter:drop-shadow(0 12px 14px rgba(0,0,0,.45)) drop-shadow(0 3px 4px rgba(0,0,0,.35));transition:transform .2s}
 .header .logo:hover img{transform:translateY(-2px)}
 .menu{flex:1 1 380px;display:flex;flex-wrap:wrap;gap:6px 24px;font-family:var(--titulo);font-weight:800;font-size:14px;letter-spacing:.03em;text-transform:uppercase}
@@ -47,7 +47,7 @@ h2{font-size:clamp(28px,4vw,40px);text-transform:uppercase}
 
 /* hero */
 .hero{background:var(--amarelo)}
-.hero .wrap{display:flex;flex-wrap:wrap;gap:48px;align-items:center;padding-top:88px;padding-bottom:64px}
+.hero .wrap{display:flex;flex-wrap:wrap;gap:48px;align-items:center;padding-top:72px;padding-bottom:64px}
 .hero-texto{flex:1 1 480px;display:flex;flex-direction:column;gap:18px}
 .hero h1{font-size:clamp(48px,7vw,84px);text-transform:uppercase;line-height:.95;letter-spacing:-.04em}
 .hero p{margin:0;max-width:520px;font-size:19px}
@@ -118,7 +118,7 @@ section.bloco{padding:56px 0}
 .tabela{width:100%;border-collapse:collapse;background:#fff;border-radius:6px;overflow:hidden;font-size:14px}
 .tabela th,.tabela td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--linha)}
 .tabela th{background:var(--preto);color:var(--amarelo);font-weight:600}
-.trilha{font-size:13px;padding-top:72px;color:var(--cinza)}
+.trilha{font-size:13px;padding-top:56px;color:var(--cinza)}
 .trilha a{color:var(--preto)}
 
 /* lojas */
@@ -140,7 +140,7 @@ section.bloco{padding:56px 0}
 .oficina p{margin:0;font-size:17px}
 
 /* conteúdo */
-.pagina-topo{background:var(--amarelo);padding:84px 0 48px}
+.pagina-topo{background:var(--amarelo);padding:68px 0 48px}
 .pagina-topo h1{font-size:clamp(36px,6vw,64px);text-transform:uppercase}
 .pagina-topo p{margin:12px 0 0;max-width:640px;font-size:18px}
 .texto{background:#fff;border-radius:6px;padding:32px;max-width:860px;white-space:pre-line}
