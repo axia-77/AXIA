@@ -381,3 +381,13 @@ section.bloco{padding:56px 0}
   .mp-rodape{margin-top:10px}
   .mp-btn,.mp-flutua{display:none}
 }
+
+/* temas por marketplace */
+.mp-shopee .mp-topo small{color:#EE4D2D}
+.mp-shopee .mp-rodape{background:#EE4D2D}
+.mp-shopee .mp-rodape span,.mp-shopee .mp-rodape b{color:#fff}
+.mp-shopee .mp-txt h2 em{color:#FF6A3D}
+.mp-shopee.slide-mp::before{background:#EE4D2D;box-shadow:0 0 0 38px rgba(238,77,45,.14),0 0 0 80px rgba(238,77,45,.06)}
+.mp-shopee .mp-logo{box-shadow:0 0 0 3px #EE4D2D}
+.mp-shopee .mp-flutua{border-color:rgba(238,77,45,.7)}
+.mp-shopee .mp-flutua svg{color:#FF6A3D}

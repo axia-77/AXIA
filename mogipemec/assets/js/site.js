@@ -154,12 +154,12 @@
       if (b.tipo === 'marketplace') {
         var ico = window.VP_ICONES || {};
         var vit = (b.vitrine || []).map(function (v) { return '<div class="mp-item"><span class="mp-ico">' + (ico[v.icone] || '') + '</span><b>' + esc(v.nome) + '</b></div>'; }).join('');
-        box.insertAdjacentHTML('beforeend', '<div class="slide slide-mp" role="group" aria-roledescription="slide" aria-label="' + (i + 2) + '"><div class="wrap mp-grade">' +
+        box.insertAdjacentHTML('beforeend', '<div class="slide slide-mp' + (b.tema ? ' mp-' + esc(b.tema) : '') + '" role="group" aria-roledescription="slide" aria-label="' + (i + 2) + '"><div class="wrap mp-grade">' +
           '<div class="mp-txt"><span class="tag-banner">' + esc(b.tag) + '</span><h2>' + esc(b.titulo) + '<em>' + esc(b.destaque) + '</em></h2><p>' + esc(b.texto) + '</p>' +
           '<ul class="mp-selos">' + (b.selos || []).map(function (t) { return '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>' + esc(t) + '</li>'; }).join('') + '</ul>' +
           '<a class="btn btn-amarelo btn-grande mp-btn" href="' + esc(href) + '"' + alvo + '>' + esc(b.botao) + ' <span aria-hidden="true">↗</span></a></div>' +
-          '<a class="mp-card" href="' + esc(href) + '"' + alvo + ' aria-label="' + esc(b.botao) + '"><div class="mp-topo"><span class="mp-logo"><img src="' + R + 'assets/img/' + LOGO + '" alt=""></span><span><b>' + esc(NOME) + '</b><small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#3483FA"/><path d="m7 12 3.5 3.5L17 9" fill="none" stroke="#fff" stroke-width="2.6"/></svg>Loja oficial</small></span></div>' +
-          '<div class="mp-vitrine">' + vit + '</div><div class="mp-rodape"><span>Mercado Livre</span><b>Ver produtos →</b></div></a>' +
+          '<a class="mp-card" href="' + esc(href) + '"' + alvo + ' aria-label="' + esc(b.botao) + '"><div class="mp-topo"><span class="mp-logo"><img src="' + R + 'assets/img/' + LOGO + '" alt=""></span><span><b>' + esc(NOME) + '</b><small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7 12 3.5 3.5L17 9" fill="none" stroke="#fff" stroke-width="2.6"/></svg>Loja oficial</small></span></div>' +
+          '<div class="mp-vitrine">' + vit + '</div><div class="mp-rodape"><span>' + esc(b.plataforma || b.destaque) + '</span><b>Ver produtos →</b></div></a>' +
           '<span class="mp-flutua mp-f1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>' + esc(b.flutua1) + '</span>' +
           '<span class="mp-flutua mp-f2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>' + esc(b.flutua2) + '</span>' +
           '</div></div>');
