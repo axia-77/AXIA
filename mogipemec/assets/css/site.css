@@ -331,3 +331,53 @@ section.bloco{padding:56px 0}
   .aviso-linha.fechado b{font-size:17px}
   .placa input{font-size:32px}
 }
+
+/* slide: loja oficial no marketplace */
+.slide-mp{background:radial-gradient(circle at 78% 50%,#2a2a2a 0,#141414 46%,#0b0b0b 100%);color:#fff;overflow:hidden}
+.slide-mp::before{content:'';position:absolute;width:620px;height:620px;right:-60px;top:50%;transform:translateY(-50%);border-radius:50%;background:var(--amarelo);box-shadow:0 0 0 38px rgba(255,203,5,.12),0 0 0 80px rgba(255,203,5,.05)}
+.slide-mp::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 2px,transparent 2px 16px);pointer-events:none}
+.mp-grade{display:flex;align-items:center;justify-content:space-between;gap:40px;padding:60px 24px 116px;position:relative}
+.mp-txt{flex:1 1 520px;max-width:640px;display:flex;flex-direction:column;gap:14px}
+.mp-txt h2{font-size:clamp(30px,3.3vw,48px);line-height:.98;letter-spacing:-.03em;text-transform:uppercase}
+.mp-txt h2 em{display:block;font-style:normal;color:var(--amarelo);font-size:1.32em;letter-spacing:-.04em}
+.mp-txt p{margin:0;font-size:17px;line-height:1.5;color:#D6D6D6;max-width:540px}
+.mp-selos{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.mp-selos li{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:7px 12px;border:1px solid rgba(255,203,5,.5);border-radius:999px;background:rgba(255,203,5,.08)}
+.mp-selos svg{width:15px;height:15px;color:var(--amarelo)}
+.mp-btn{align-self:flex-start;margin-top:4px}
+.mp-card{position:relative;z-index:2;flex:0 0 360px;background:#fff;color:#111;border-radius:18px;padding:18px;box-shadow:0 30px 60px rgba(0,0,0,.45);transform:rotate(-3deg);transition:transform .35s ease;text-decoration:none;margin-right:40px}
+.mp-card:hover,.mp-card:focus-visible{transform:rotate(0) translateY(-6px)}
+.mp-topo{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #EEE}
+.mp-logo{width:64px;height:64px;border-radius:50%;background:#111;display:grid;place-items:center;flex:none;box-shadow:0 0 0 3px var(--amarelo)}
+.mp-logo img{width:54px;height:auto}
+.mp-topo b{display:block;font-family:var(--titulo);font-size:20px}
+.mp-topo small{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#3483FA;font-weight:600}
+.mp-topo small svg{width:15px;height:15px}
+.mp-vitrine{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 0}
+.mp-item{background:#F5F5F5;border-radius:10px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.mp-ico{width:44px;height:44px;border-radius:50%;background:var(--amarelo);display:grid;place-items:center}
+.mp-ico svg{width:26px;height:26px}
+.mp-item b{font-size:12px;font-weight:600}
+.mp-rodape{display:flex;justify-content:space-between;align-items:center;background:#FFE600;border-radius:10px;padding:10px 14px;font-size:14px}
+.mp-rodape span{font-weight:800;color:#2D3277}
+.mp-rodape b{color:#2D3277}
+.mp-flutua{position:absolute;z-index:3;display:inline-flex;align-items:center;gap:8px;background:#111;color:#fff;font-weight:700;font-size:14px;padding:10px 14px;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.35);border:1px solid rgba(255,203,5,.6);animation:mpFlutua 4s ease-in-out infinite}
+.mp-flutua svg{width:20px;height:20px;color:var(--amarelo)}
+.mp-f1{right:300px;top:22px}
+.mp-f2{right:-12px;top:70px;animation-delay:-2s}
+@keyframes mpFlutua{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.mp-flutua{animation:none}}
+@media (max-width:960px){.mp-card{flex-basis:320px;margin-right:10px}.mp-f1{right:240px}.mp-f2{right:-6px;top:70px}.slide-mp::before{width:480px;height:480px;right:-120px}}
+@media (max-width:720px){
+  .slide-mp::before{width:340px;height:340px;right:-150px;top:auto;bottom:-140px;transform:none}
+  .mp-grade{flex-direction:column;align-items:stretch;gap:16px;padding:24px 16px 96px}
+  .mp-txt{gap:10px;flex:none}
+  .mp-txt h2{font-size:26px}
+  .mp-txt p{font-size:15px}
+  .mp-selos{display:none}
+  .mp-card{flex:none;margin:0 auto;width:100%;max-width:330px;padding:12px;transform:none}
+  .mp-vitrine{display:none}
+  .mp-topo{border:0;padding:0}
+  .mp-rodape{margin-top:10px}
+  .mp-btn,.mp-flutua{display:none}
+}
