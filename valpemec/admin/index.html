@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel · Valpemec Autopeças</title>
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/site.css">
+<style>
+body{background:#F3EFE4}
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#111}
+.login .caixa{background:#fff;border-radius:8px;padding:36px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:16px;text-align:center}
+.login img{width:220px;margin:0 auto}
+.adm{display:flex;flex-wrap:wrap;min-height:100vh}
+.lateral{flex:1 1 240px;max-width:260px;background:#111;color:#fff;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.lateral img{width:170px;margin:0 auto 12px}
+.lateral .grupo{font-size:11px;letter-spacing:.12em;color:#FFCB05;margin:14px 8px 4px}
+.lateral button{background:none;border:0;color:#fff;text-align:left;padding:10px 12px;border-radius:4px;cursor:pointer;font-size:14px;min-height:40px}
+.lateral button:hover{background:#222}
+.lateral button.on{background:#FFCB05;color:#111;font-weight:600}
+.area{flex:999 1 560px;min-width:0;padding:28px}
+.area-topo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.area-topo h1{font-size:28px;text-transform:uppercase}
+.painel-card{background:#fff;border-radius:8px;padding:24px;margin-bottom:16px}
+.painel-card h2{font-size:18px;text-transform:none;margin-bottom:12px}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.campos label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+.campos .full{grid-column:1/-1}
+.campos input,.campos textarea,.campos select{padding:10px 12px;border:1px solid #D6D0BF;border-radius:4px;font-weight:400;min-height:42px;background:#fff}
+.campos textarea{min-height:140px}
+.tbl-wrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{padding:10px;border-bottom:1px solid #E2DCCB;text-align:left;vertical-align:middle}
+.tbl th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#4A4A4A}
+.tbl input{padding:8px;border:1px solid #D6D0BF;border-radius:4px;width:100%;min-width:90px}
+.chave{position:relative;width:44px;height:24px;flex-shrink:0}
+.chave input{opacity:0;width:44px;height:24px;margin:0;position:absolute;cursor:pointer}
+.chave span{position:absolute;inset:0;background:#C9CDD2;border-radius:999px;pointer-events:none;transition:.2s}
+.chave span:after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.chave input:checked+span{background:#1E6B34}
+.chave input:checked+span:after{left:23px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:16px}
+.kpis div{background:#111;color:#fff;border-radius:8px;padding:18px}
+.kpis b{display:block;font-family:'Montserrat',sans-serif;font-weight:900;font-size:30px;color:#FFCB05}
+.prev{background:#FFCB05;border-radius:6px;padding:28px}
+.prev h3{font-family:'Montserrat',sans-serif;font-weight:900;font-size:44px;line-height:.95;text-transform:uppercase;white-space:pre-line}
+.hist li{padding:8px 0;border-bottom:1px solid #E2DCCB;font-size:14px}
+.nota{font-size:13px;color:#4A4A4A}
+</style>
+</head>
+<body>
+<div class="login" id="telaLogin">
+  <div class="caixa">
+    <img src="../assets/img/valpemec-logo.png" alt="Valpemec Autopeças">
+    <h1 style="font-size:22px;text-transform:uppercase">Painel do site</h1>
+    <p class="nota" style="margin:0">Demonstração: as alterações ficam salvas só neste navegador. Na versão final o acesso é por e-mail, senha e verificação em duas etapas (2FA), e as alterações valem para todos os visitantes.</p>
+    <button class="btn btn-preto btn-grande" id="entrar" type="button">Entrar na demonstração</button>
+    <a href="../" class="nota">Voltar ao site</a>
+  </div>
+</div>
+
+<div class="adm" id="telaPainel" hidden>
+  <nav class="lateral" aria-label="Menu do painel">
+    <img src="../assets/img/valpemec-logo.png" alt="Valpemec Autopeças">
+    <span class="grupo">SITE</span>
+    <button type="button" data-aba="inicio" class="on">Visão geral</button>
+    <button type="button" data-aba="banner">Banner da home</button>
+    <button type="button" data-aba="textos">Textos</button>
+    <button type="button" data-aba="lojas">Lojas</button>
+    <span class="grupo">CATÁLOGO</span>
+    <button type="button" data-aba="produtos">Produtos</button>
+    <button type="button" data-aba="vitrine">Vitrine da home</button>
+    <span class="grupo">ATENDIMENTO</span>
+    <button type="button" data-aba="contatos">Contatos e cadastros</button>
+    <span class="grupo">SISTEMA</span>
+    <button type="button" data-aba="config">Configurações</button>
+    <button type="button" data-aba="historico">Histórico</button>
+    <button type="button" id="sair" style="margin-top:auto;color:#FFCB05">Sair</button>
+  </nav>
+  <main class="area" id="area"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/admin.js"></script>
+</body>
+</html>

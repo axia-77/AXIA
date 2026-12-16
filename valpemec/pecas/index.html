@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Peças · Valpemec Autopeças</title>
+<meta name="description" content="Valpemec Autopeças: peças para o seu carro em São José dos Campos e Jacareí.">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="pecas" data-root="../">
+<main id="conteudo">
+
+<section class="pagina-topo"><div class="wrap"><h1>Peças</h1><p>Informe seu carro, filtre por linha e veja o que serve. Dúvida? Fale com o balcão pelo WhatsApp.</p></div></section>
+<div class="wrap" style="padding-top:32px">
+  <div class="catalogo">
+    <aside class="filtros" aria-label="Filtros">
+      <form class="placa-box" style="padding:20px" id="formPlaca" novalidate>
+  <h2 style="font-size:18px">Qual é o seu carro?</h2>
+  <div class="placa"><div class="faixa">BRASIL</div><label class="sr" for="placa">Placa do veículo</label><input id="placa" name="placa" placeholder="ABC1D23" autocomplete="off" maxlength="7"></div>
+  <div class="selects"><label class="sr" for="montadora">Montadora</label><select id="montadora" name="montadora"></select><label class="sr" for="modelo">Modelo e ano</label><select id="modelo" name="modelo"></select></div>
+  <button class="btn btn-amarelo btn-grande" type="submit">Ver peças compatíveis</button>
+  <button class="link" type="button" data-alterna>Não sabe a placa? Escolha montadora e modelo</button>
+  <span class="aviso-demo">Demonstração: a placa escolhe um carro de exemplo. Na versão final ela consulta a base veicular.</span>
+</form>
+      <label for="fBusca">Buscar</label><input id="fBusca" type="search" placeholder="Peça, código ou marca">
+      <label for="fCat">Linha</label><select id="fCat"></select>
+      <label class="chk"><input type="checkbox" id="fServe"> Só o que serve no meu carro</label>
+    </aside>
+    <div class="resultado">
+      <div class="garagem" id="garagem" aria-live="polite"></div>
+      <div class="cab" style="margin:0"><b id="contagem"></b><span style="font-size:13px;color:#4A4A4A">Catálogo de demonstração</span></div>
+      <div class="grade" id="lista"></div>
+    </div>
+  </div>
+</div>
+
+</main>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/site.js"></script>
+</body>
+</html>

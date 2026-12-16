@@ -1,0 +1,136 @@
+/* Painel de demonstração do site Valpemec. Grava em localStorage (vp_demo). */
+(function () {
+  'use strict';
+  function ler(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(s, el) { return (el || document).querySelector(s); }
+  function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+  function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 2400); }
+
+  var P = window.VP_PADRAO;
+  function atual() {
+    var o = ler('vp_demo', {});
+    var c = JSON.parse(JSON.stringify(P.config)); if (o.config) for (var k in o.config) c[k] = o.config[k];
+    return { config: c, lojas: o.lojas || JSON.parse(JSON.stringify(P.lojas)), produtos: o.produtos || JSON.parse(JSON.stringify(P.produtos)) };
+  }
+  function salvar(parte, valor, descricao) {
+    var o = ler('vp_demo', {});
+    if (parte === 'config') { o.config = o.config || {}; for (var k in valor) o.config[k] = valor[k]; } else o[parte] = valor;
+    gravar('vp_demo', o);
+    var h = ler('vp_hist', []); h.unshift({ quando: new Date().toLocaleString('pt-BR'), oque: descricao }); gravar('vp_hist', h.slice(0, 100));
+    toast('Salvo. Abra o site para ver a mudança.');
+  }
+  var verSite = '<a class="btn btn-amarelo" href="../" target="_blank" rel="noopener">Ver o site</a>';
+  function cab(t) { return '<div class="area-topo"><h1>' + t + '</h1>' + verSite + '</div>'; }
+
+  var abas = {
+    inicio: function () {
+      var d = atual(), ativos = d.produtos.filter(function (p) { return p.ativo; }).length;
+      var cont = ler('vp_contatos', []);
+      return cab('Visão geral') +
+        '<div class="kpis"><div><b>' + ativos + '</b>produtos ativos</div><div><b>' + d.lojas.length + '</b>lojas</div><div><b>' + cont.length + '</b>contatos e cadastros</div><div><b>' + ler('vp_hist', []).length + '</b>alterações registradas</div></div>' +
+        '<div class="painel-card"><h2>O que dá para fazer aqui</h2><p class="nota" style="margin:0">Trocar o título e o texto do banner, editar o Quem somos, horários e telefones das lojas, ativar ou ocultar produtos, ajustar preços, escolher a vitrine da home e ver os cadastros de oficinas e mensagens de contato. Cada alteração fica registrada no histórico.</p></div>' +
+        '<div class="painel-card"><h2>Na versão final</h2><p class="nota" style="margin:0">O painel roda no servidor com banco de dados: login com 2FA, perfis de usuário, imagens de banner por dispositivo (computador, tablet e celular), importação de produtos do ERP, pedidos da loja virtual e auditoria completa, como no painel da Tantto.</p></div>';
+    },
+    banner: function () {
+      var c = atual().config;
+      return cab('Banner da home') +
+        '<div class="painel-card"><div class="campos">' +
+        '<label class="full">Título (use Enter para quebrar a linha)<textarea id="bTitulo" style="min-height:90px">' + esc(c.heroTitulo) + '</textarea></label>' +
+        '<label class="full">Texto de apoio<textarea id="bTexto" style="min-height:90px">' + esc(c.heroTexto) + '</textarea></label>' +
+        '<label class="full">Faixa amarela do topo<input id="bFaixa" value="' + esc(c.faixaTopo) + '"></label>' +
+        '</div><p style="margin-top:16px"><button class="btn btn-preto" type="button" id="bSalvar">Salvar banner</button></p></div>' +
+        '<div class="painel-card"><h2>Prévia</h2><div class="prev"><h3 id="bPrev">' + esc(c.heroTitulo) + '</h3><p id="bPrevT">' + esc(c.heroTexto) + '</p></div></div>';
+    },
+    textos: function () {
+      var c = atual().config;
+      return cab('Textos') + '<div class="painel-card"><div class="campos"><label class="full">Quem somos<textarea id="tQuem" style="min-height:260px">' + esc(c.quemSomos) + '</textarea></label></div><p style="margin-top:16px"><button class="btn btn-preto" type="button" id="tSalvar">Salvar texto</button></p></div>';
+    },
+    lojas: function () {
+      var l = atual().lojas;
+      return cab('Lojas') + l.map(function (x, i) {
+        return '<div class="painel-card"><h2>' + (x.marca === 'pemec' ? 'Pemec · ' : 'Valpemec · ') + esc(x.nome) + '</h2><div class="campos">' +
+          '<label>Endereço<input data-l="' + i + '" data-c="endereco" value="' + esc(x.endereco) + '"></label>' +
+          '<label>CEP<input data-l="' + i + '" data-c="cep" value="' + esc(x.cep) + '"></label>' +
+          '<label>Telefone<input data-l="' + i + '" data-c="telefone" value="' + esc(x.telefone) + '"></label>' +
+          '<label>E-mail<input data-l="' + i + '" data-c="email" value="' + esc(x.email) + '"></label>' +
+          '<label class="full">Horário de atendimento<input data-l="' + i + '" data-c="horario" value="' + esc(x.horario) + '"></label>' +
+          '</div></div>';
+      }).join('') + '<button class="btn btn-preto" type="button" id="lSalvar">Salvar lojas</button>';
+    },
+    produtos: function () {
+      var d = atual(), cats = {}; P.categorias.forEach(function (c) { cats[c.id] = c.nome; });
+      return cab('Produtos') +
+        '<div class="painel-card"><p class="nota" style="margin-top:0">Ative ou oculte produtos e ajuste nome e preço. Preço vazio mostra "Consulte" no site. Na versão final os produtos chegam do ERP e aqui se completa foto, categoria e aplicação.</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ativo</th><th>Código</th><th>Produto</th><th>Linha</th><th>Preço (R$)</th></tr></thead><tbody>' +
+        d.produtos.map(function (p, i) {
+          return '<tr><td><label class="chave"><input type="checkbox" data-p="' + i + '" data-c="ativo"' + (p.ativo ? ' checked' : '') + ' aria-label="Ativo: ' + esc(p.nome) + '"><span></span></label></td><td>' + esc(p.codigo) + '</td><td><input data-p="' + i + '" data-c="nome" value="' + esc(p.nome) + '" aria-label="Nome do produto"></td><td>' + esc(cats[p.cat]) + '</td><td><input data-p="' + i + '" data-c="preco" inputmode="decimal" value="' + (p.preco == null ? '' : String(p.preco).replace('.', ',')) + '" placeholder="Consulte" aria-label="Preço"></td></tr>';
+        }).join('') + '</tbody></table></div><p style="margin-top:16px"><button class="btn btn-preto" type="button" id="pSalvar">Salvar produtos</button></p></div>';
+    },
+    vitrine: function () {
+      var d = atual(), sel = d.config.destaques;
+      return cab('Vitrine da home') + '<div class="painel-card"><p class="nota" style="margin-top:0">Escolha até 4 produtos para a seção "Na vitrine" da página inicial.</p><div class="campos">' +
+        d.produtos.filter(function (p) { return p.ativo; }).map(function (p) { return '<label style="flex-direction:row;align-items:center;gap:10px;font-weight:500"><input type="checkbox" data-v="' + p.id + '"' + (sel.indexOf(p.id) > -1 ? ' checked' : '') + ' style="min-height:0;width:18px;height:18px">' + esc(p.nome) + '</label>'; }).join('') +
+        '</div><p style="margin-top:16px"><button class="btn btn-preto" type="button" id="vSalvar">Salvar vitrine</button></p></div>';
+    },
+    contatos: function () {
+      var c = ler('vp_contatos', []);
+      return cab('Contatos e cadastros') + '<div class="painel-card">' + (c.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Quando</th><th>Tipo</th><th>Dados</th></tr></thead><tbody>' +
+        c.map(function (x) { return '<tr><td>' + esc(x.quando) + '</td><td>' + (x.tipo === 'oficina' ? 'Cadastro de oficina' : 'Contato') + '</td><td>' + Object.keys(x.dados).map(function (k) { return '<b>' + esc(k) + ':</b> ' + esc(x.dados[k]); }).join('<br>') + '</td></tr>'; }).join('') +
+        '</tbody></table></div>' : '<p class="nota" style="margin:0">Nenhum envio ainda. Preencha o formulário de Contato ou de Oficinas no site e volte aqui.</p>') + '</div>';
+    },
+    config: function () {
+      var c = atual().config;
+      return cab('Configurações') + '<div class="painel-card"><div class="campos">' +
+        '<label>WhatsApp Valpemec (com DDI e DDD)<input id="cSJC" value="' + esc(c.whatsappSJC) + '" inputmode="numeric"></label>' +
+        '<label>WhatsApp Pemec (com DDI e DDD)<input id="cJAC" value="' + esc(c.whatsappJAC) + '" inputmode="numeric"></label>' +
+        '</div><p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-preto" type="button" id="cSalvar">Salvar configurações</button><button class="btn btn-borda-preta" type="button" id="cReset">Restaurar tudo ao padrão</button></p></div>';
+    },
+    historico: function () {
+      var h = ler('vp_hist', []);
+      return cab('Histórico') + '<div class="painel-card">' + (h.length ? '<ul class="hist" style="list-style:none;padding:0;margin:0">' + h.map(function (x) { return '<li><b>' + esc(x.quando) + '</b> · ' + esc(x.oque) + '</li>'; }).join('') + '</ul>' : '<p class="nota" style="margin:0">Nenhuma alteração registrada.</p>') + '</div>';
+    }
+  };
+
+  function liga(aba) {
+    if (aba === 'banner') {
+      var t = $('#bTitulo'), x = $('#bTexto');
+      t.addEventListener('input', function () { $('#bPrev').textContent = t.value; });
+      x.addEventListener('input', function () { $('#bPrevT').textContent = x.value; });
+      $('#bSalvar').addEventListener('click', function () { salvar('config', { heroTitulo: t.value, heroTexto: x.value, faixaTopo: $('#bFaixa').value }, 'Banner da home alterado'); });
+    }
+    if (aba === 'textos') $('#tSalvar').addEventListener('click', function () { salvar('config', { quemSomos: $('#tQuem').value }, 'Texto Quem somos alterado'); });
+    if (aba === 'lojas') $('#lSalvar').addEventListener('click', function () {
+      var l = atual().lojas; $$('[data-l]').forEach(function (i) { l[+i.getAttribute('data-l')][i.getAttribute('data-c')] = i.value; });
+      salvar('lojas', l, 'Dados das lojas alterados');
+    });
+    if (aba === 'produtos') $('#pSalvar').addEventListener('click', function () {
+      var p = atual().produtos;
+      $$('[data-p]').forEach(function (i) {
+        var o = p[+i.getAttribute('data-p')], c = i.getAttribute('data-c');
+        if (c === 'ativo') o.ativo = i.checked;
+        else if (c === 'preco') { var v = i.value.trim().replace(/\./g, '').replace(',', '.'); o.preco = v && !isNaN(+v) ? +v : null; }
+        else o[c] = i.value;
+      });
+      salvar('produtos', p, 'Produtos alterados');
+    });
+    if (aba === 'vitrine') $('#vSalvar').addEventListener('click', function () {
+      var ids = $$('[data-v]').filter(function (i) { return i.checked; }).map(function (i) { return i.getAttribute('data-v'); });
+      if (ids.length > 4) { toast('Escolha no máximo 4 produtos'); return; }
+      salvar('config', { destaques: ids }, 'Vitrine da home alterada');
+    });
+    if (aba === 'config') {
+      $('#cSalvar').addEventListener('click', function () { salvar('config', { whatsappSJC: $('#cSJC').value.replace(/\D/g, ''), whatsappJAC: $('#cJAC').value.replace(/\D/g, '') }, 'WhatsApp das lojas alterado'); });
+      $('#cReset').addEventListener('click', function () { localStorage.removeItem('vp_demo'); localStorage.removeItem('vp_hist'); toast('Site restaurado ao padrão'); abrir('inicio'); });
+    }
+  }
+  function abrir(aba) {
+    $$('.lateral [data-aba]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-aba') === aba); });
+    $('#area').innerHTML = abas[aba](); liga(aba); $('#area').scrollTop = 0;
+  }
+  function entrar() { sessionStorage.setItem('vp_adm', '1'); $('#telaLogin').hidden = true; $('#telaPainel').hidden = false; abrir('inicio'); }
+  $('#entrar').addEventListener('click', entrar);
+  $('#sair').addEventListener('click', function () { sessionStorage.removeItem('vp_adm'); location.reload(); });
+  $$('.lateral [data-aba]').forEach(function (b) { b.addEventListener('click', function () { abrir(b.getAttribute('data-aba')); }); });
+  if (sessionStorage.getItem('vp_adm')) entrar();
+})();

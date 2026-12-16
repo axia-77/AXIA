@@ -1,0 +1,64 @@
+/* Dados de demonstração do protótipo Valpemec.
+   Em produção estes dados vêm do painel e da integração com o ERP das lojas. */
+window.VP_PADRAO = {
+  config: {
+    whatsappSJC: '551238767474',
+    whatsappJAC: '551220180201',
+    heroTitulo: 'Peça que\nnós temos.',
+    heroTexto: 'Digite a placa e veja as peças que servem no seu carro. Compre online e retire na Valpemec, em São José dos Campos, ou na Pemec, em Jacareí.',
+    faixaTopo: 'Valpemec São José dos Campos (12) 3876-7474 · Pemec Jacareí (12) 2018-0201',
+    quemSomos: 'A Valpemec Autopeças atende motoristas, oficinas e frotas do Vale do Paraíba com duas lojas: a Valpemec, em São José dos Campos, e a Pemec, em Jacareí.\n\n[HISTÓRIA DA EMPRESA: ano de fundação, fundadores, como a empresa cresceu.]\n\n[MISSÃO E DIFERENCIAIS: atendimento técnico no balcão, estoque, marcas parceiras, entrega rápida.]\n\nEste texto é editável pelo painel administrativo.',
+    destaques: ['p01', 'p05', 'p09', 'p13']
+  },
+  lojas: [
+    { id: 'sjc', nome: 'São José dos Campos', marca: 'valpemec', endereco: 'R. Paraibuna, 678 · Jardim São Dimas', cep: '12245-021', cidade: 'São José dos Campos - SP', telefone: '(12) 3876-7474', email: 'contato@valpemec.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'R. Paraibuna, 678, São José dos Campos, SP' },
+    { id: 'jac', nome: 'Jacareí', marca: 'pemec', endereco: 'Av. Siqueira Campos, 774 · Jardim Esper', cep: '12307-000', cidade: 'Jacareí - SP', telefone: '(12) 2018-0201', email: 'contato@pemecautopecas.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'Av. Siqueira Campos, 774, Jacareí, SP' }
+  ],
+  categorias: [
+    { id: 'freios', nome: 'Freios' },
+    { id: 'suspensao', nome: 'Suspensão' },
+    { id: 'motor', nome: 'Motor' },
+    { id: 'eletrica', nome: 'Elétrica' },
+    { id: 'filtros', nome: 'Filtros' },
+    { id: 'lubrificantes', nome: 'Lubrificantes' }
+  ],
+  veiculos: [
+    { id: 'v1', montadora: 'Volkswagen', modelo: 'Gol 1.0', anos: '2015–2022' },
+    { id: 'v2', montadora: 'Fiat', modelo: 'Argo 1.3', anos: '2018–2024' },
+    { id: 'v3', montadora: 'Chevrolet', modelo: 'Onix 1.0', anos: '2017–2024' },
+    { id: 'v4', montadora: 'Hyundai', modelo: 'HB20 1.0', anos: '2016–2023' },
+    { id: 'v5', montadora: 'Fiat', modelo: 'Strada 1.4', anos: '2015–2020' },
+    { id: 'v6', montadora: 'Renault', modelo: 'Sandero 1.6', anos: '2016–2022' }
+  ],
+  produtos: [
+    { id: 'p01', nome: 'Pastilha de freio dianteira', cat: 'freios', marca: 'Marca parceira', codigo: 'DEMO-0101', preco: null, ativo: true, comp: ['v1', 'v3'] },
+    { id: 'p02', nome: 'Disco de freio dianteiro (par)', cat: 'freios', marca: 'Marca parceira', codigo: 'DEMO-0102', preco: null, ativo: true, comp: ['v1', 'v4'] },
+    { id: 'p03', nome: 'Sapata de freio traseira', cat: 'freios', marca: 'Marca parceira', codigo: 'DEMO-0103', preco: null, ativo: true, comp: ['v2', 'v5'] },
+    { id: 'p04', nome: 'Fluido de freio DOT 4, 500 ml', cat: 'freios', marca: 'Marca parceira', codigo: 'DEMO-0104', preco: null, ativo: true, comp: ['todos'] },
+    { id: 'p05', nome: 'Amortecedor dianteiro', cat: 'suspensao', marca: 'Marca parceira', codigo: 'DEMO-0201', preco: null, ativo: true, comp: ['v2', 'v3'] },
+    { id: 'p06', nome: 'Kit batente e coifa do amortecedor', cat: 'suspensao', marca: 'Marca parceira', codigo: 'DEMO-0202', preco: null, ativo: true, comp: ['v1', 'v2', 'v4'] },
+    { id: 'p07', nome: 'Bieleta da barra estabilizadora', cat: 'suspensao', marca: 'Marca parceira', codigo: 'DEMO-0203', preco: null, ativo: true, comp: ['v3', 'v6'] },
+    { id: 'p08', nome: 'Bandeja dianteira', cat: 'suspensao', marca: 'Marca parceira', codigo: 'DEMO-0204', preco: null, ativo: true, comp: ['v5', 'v6'] },
+    { id: 'p09', nome: 'Kit de embreagem', cat: 'motor', marca: 'Marca parceira', codigo: 'DEMO-0301', preco: null, ativo: true, comp: ['v1', 'v4'] },
+    { id: 'p10', nome: 'Kit correia dentada com tensor', cat: 'motor', marca: 'Marca parceira', codigo: 'DEMO-0302', preco: null, ativo: true, comp: ['v2', 'v3', 'v6'] },
+    { id: 'p11', nome: 'Bomba d\'água', cat: 'motor', marca: 'Marca parceira', codigo: 'DEMO-0303', preco: null, ativo: true, comp: ['v1', 'v5'] },
+    { id: 'p12', nome: 'Jogo de velas de ignição', cat: 'eletrica', marca: 'Marca parceira', codigo: 'DEMO-0401', preco: null, ativo: true, comp: ['v1', 'v2', 'v3', 'v4'] },
+    { id: 'p13', nome: 'Bateria 60 Ah', cat: 'eletrica', marca: 'Marca parceira', codigo: 'DEMO-0402', preco: null, ativo: true, comp: ['todos'] },
+    { id: 'p14', nome: 'Lâmpada H4 do farol', cat: 'eletrica', marca: 'Marca parceira', codigo: 'DEMO-0403', preco: null, ativo: true, comp: ['v1', 'v5', 'v6'] },
+    { id: 'p15', nome: 'Filtro de óleo', cat: 'filtros', marca: 'Marca parceira', codigo: 'DEMO-0501', preco: null, ativo: true, comp: ['v1', 'v2', 'v4'] },
+    { id: 'p16', nome: 'Filtro de ar do motor', cat: 'filtros', marca: 'Marca parceira', codigo: 'DEMO-0502', preco: null, ativo: true, comp: ['v3', 'v4', 'v6'] },
+    { id: 'p17', nome: 'Filtro de cabine (ar-condicionado)', cat: 'filtros', marca: 'Marca parceira', codigo: 'DEMO-0503', preco: null, ativo: true, comp: ['v2', 'v3'] },
+    { id: 'p18', nome: 'Óleo de motor 5W30 sintético, 1 litro', cat: 'lubrificantes', marca: 'Marca parceira', codigo: 'DEMO-0601', preco: null, ativo: true, comp: ['todos'] },
+    { id: 'p19', nome: 'Aditivo para radiador, 1 litro', cat: 'lubrificantes', marca: 'Marca parceira', codigo: 'DEMO-0602', preco: null, ativo: true, comp: ['todos'] },
+    { id: 'p20', nome: 'Graxa multiuso, 500 g', cat: 'lubrificantes', marca: 'Marca parceira', codigo: 'DEMO-0603', preco: null, ativo: true, comp: ['todos'] }
+  ]
+};
+
+window.VP_ICONES = {
+  freios: '<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>',
+  suspensao: '<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.4" aria-hidden="true"><path d="M8 3h8M8 21h8M9 3l6 3-6 3 6 3-6 3 6 3-6 3"/></svg>',
+  motor: '<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.4" aria-hidden="true"><rect x="4" y="8" width="14" height="10" rx="2"/><path d="M18 11h3v4h-3M8 8V5h6v3M2 12h2"/></svg>',
+  eletrica: '<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.4" aria-hidden="true"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg>',
+  filtros: '<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.4" aria-hidden="true"><path d="M4 4h16l-6 8v7l-4 2v-9z"/></svg>',
+  lubrificantes: '<svg viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.4" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>'
+};
