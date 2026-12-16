@@ -143,7 +143,7 @@ section.bloco{padding:56px 0}
 .pagina-topo{background:var(--amarelo);padding:68px 0 48px}
 .pagina-topo h1{font-size:clamp(36px,6vw,64px);text-transform:uppercase}
 .pagina-topo p{margin:12px 0 0;max-width:640px;font-size:18px}
-.texto{background:#fff;border-radius:6px;padding:32px;max-width:860px;white-space:pre-line}
+.texto{background:#fff;border-radius:6px;padding:32px;max-width:860px;white-space:pre-line;margin:0 auto}
 .numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:24px}
 .numeros div{background:var(--preto);color:#fff;border-radius:6px;padding:24px}
 .numeros b{display:block;font-family:var(--titulo);font-weight:900;font-size:32px;color:var(--amarelo)}
@@ -191,6 +191,51 @@ section.bloco{padding:56px 0}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--preto);color:var(--amarelo);padding:12px 18px;border-radius:6px;font-weight:600;z-index:90;display:none}
 .toast.on{display:block}
 
+/* destaque da loja */
+.destaque-loja{display:flex;gap:10px;align-items:center;margin-top:10px;background:var(--preto);color:var(--amarelo);border-radius:6px;padding:10px 14px;font-weight:600;font-size:14px;line-height:1.35}
+.destaque-loja svg{width:22px;height:22px;flex-shrink:0}
+
+/* fotos da loja (quem somos) */
+.fotos{max-width:860px;margin:0 auto 24px}
+.fotos-palco{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000}
+.foto-slide{position:absolute;inset:0;margin:0;opacity:0;transition:opacity .8s ease}
+.foto-slide.on{opacity:1}
+.foto-slide img{width:100%;height:100%;object-fit:cover}
+.foto-slide figcaption{position:absolute;left:0;right:0;bottom:0;padding:28px 18px 14px;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0));color:#fff;font-weight:600}
+.fotos-seta{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:0;background:rgba(17,17,17,.7);color:var(--amarelo);font-size:30px;line-height:1;cursor:pointer;z-index:2}
+.fotos-seta.ant{left:12px}.fotos-seta.prox{right:12px}
+.fotos-seta:hover{background:#111}
+.fotos-pontos{display:flex;justify-content:center;gap:4px;margin-top:6px}
+.fotos-pontos button{width:40px;height:40px;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.fotos-pontos span{display:block;width:26px;height:5px;border-radius:3px;background:#CFC8B4}
+.fotos-pontos button[aria-current="true"] span{background:var(--preto);width:36px}
+
+/* journal */
+.jgrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.jcard{background:#fff;border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.jimg{display:block;aspect-ratio:16/9;background:#E8E3D4;overflow:hidden}
+.jimg img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.jcard:hover .jimg img{transform:scale(1.04)}
+.jtxt{padding:18px;display:flex;flex-direction:column;gap:8px}
+.jcat{align-self:flex-start;background:var(--amarelo);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:3px}
+.jtxt h3{font-size:20px;letter-spacing:-.01em;line-height:1.2}
+.jtxt h3 a{text-decoration:none}.jtxt h3 a:hover{text-decoration:underline}
+.jtxt p{margin:0;color:var(--cinza);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.chip{border:2px solid var(--preto);background:#fff;border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;min-height:44px}
+.chip.on{background:var(--preto);color:var(--amarelo)}
+.artigo{max-width:780px;margin:0 auto;padding:48px 0 0}
+.artigo .jcat{margin-bottom:12px;display:inline-block}
+.artigo h1{font-size:clamp(32px,5vw,52px);text-transform:none;letter-spacing:-.03em}
+.artigo .lead{font-size:20px;color:var(--cinza);margin:16px 0 8px}
+.artigo .meta{font-size:14px;color:var(--cinza)}
+.artigo .capa{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;margin:24px 0}
+.artigo .corpo{font-size:18px;line-height:1.7}
+.artigo .corpo h2{font-size:24px;text-transform:none;letter-spacing:-.01em;margin:32px 0 8px}
+.artigo .corpo ul{padding-left:22px}
+.artigo .corpo li{margin:6px 0}
+.artigo .cta{background:var(--preto);color:#fff;border-radius:6px;padding:24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin:32px 0}
+
 /* carrossel da home */
 .slider{position:relative;overflow:hidden;background:var(--preto);min-height:520px}
 .slides{position:relative;min-height:520px}
@@ -204,10 +249,24 @@ section.bloco{padding:56px 0}
 .slide-foto::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.72) 38%,rgba(0,0,0,0) 70%)}
 .slide .wrap{position:relative;z-index:1;width:100%}
 .slide-foto .hero-texto{color:#fff;max-width:560px;padding:72px 0 96px}
-.slide-foto .tag-banner{align-self:flex-start;background:var(--amarelo);color:var(--preto);font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:3px}
+.tag-banner{align-self:flex-start;background:var(--amarelo);color:var(--preto);font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:3px}
 .slide-foto h2{font-size:clamp(44px,6.4vw,84px);line-height:.92;letter-spacing:-.04em;text-transform:uppercase;white-space:pre-line}
 .slide-foto p{margin:0;font-size:19px;color:#E8E8E8}
 .slide-foto .btn{align-self:flex-start}
+.slide-aviso{background:#111;color:#fff;overflow:hidden}
+.slide-aviso::before{content:'';position:absolute;inset:0;background:linear-gradient(115deg,var(--amarelo) 0 14%,transparent 14% 86%,var(--amarelo) 86% 100%);opacity:.95}
+.slide-aviso::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,203,5,.06) 0 2px,transparent 2px 14px)}
+.aviso-grade{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:center;justify-content:center;padding:64px 24px 104px}
+.aviso-txt{flex:1 1 380px;max-width:520px;display:flex;flex-direction:column;gap:14px}
+.aviso-txt h2{font-size:clamp(46px,6.2vw,80px);line-height:.92;letter-spacing:-.04em;text-transform:uppercase;color:var(--amarelo)}
+.aviso-txt h2 small{display:block;font-size:.36em;letter-spacing:.02em;color:#fff;margin-bottom:8px}
+.aviso-quando{margin:0;font-family:var(--titulo);font-weight:800;font-size:22px;text-transform:uppercase}
+.aviso-quadro{flex:1 1 360px;max-width:460px;border:3px solid var(--amarelo);border-radius:10px;padding:8px 22px 22px;background:rgba(0,0,0,.6);display:flex;flex-direction:column}
+.aviso-linha{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid rgba(255,203,5,.35)}
+.aviso-linha span{font-family:var(--titulo);font-weight:800;font-size:17px;text-transform:uppercase}
+.aviso-linha b{font-family:var(--titulo);font-weight:900;font-size:30px;color:var(--amarelo);white-space:nowrap}
+.aviso-linha.fechado b{background:var(--amarelo);color:var(--preto);font-size:20px;padding:6px 14px;border-radius:6px}
+.aviso-quadro .btn{margin-top:18px}
 .fumaca{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 .slider-nav{position:absolute;left:0;right:0;bottom:64px;display:flex;justify-content:center;gap:10px;z-index:4}
 .slider-nav button{width:44px;height:44px;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
@@ -252,5 +311,15 @@ section.bloco{padding:56px 0}
   .placa-barra .barra-acoes{margin-left:0;width:100%}
   .placa-barra .barra-acoes .btn{width:100%}
   .placa-barra .placa{max-width:none;flex:1 1 100%}
+  .aviso-grade{padding:28px 16px 96px;gap:16px}
+  .aviso-txt{gap:8px}
+  .aviso-txt h2{font-size:44px}
+  .aviso-quando{font-size:18px}
+  .aviso-quadro{padding:4px 16px 12px}
+  .aviso-quadro .btn{display:none}
+  .aviso-linha{padding:12px 0}
+  .aviso-linha span{font-size:14px}
+  .aviso-linha b{font-size:24px}
+  .aviso-linha.fechado b{font-size:17px}
   .placa input{font-size:32px}
 }

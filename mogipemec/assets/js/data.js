@@ -6,6 +6,13 @@ window.VP_PADRAO = {
     nome: 'Mogipemec',
     marca: 'Mogipemec Autopeças',
     logo: 'mogipemec-logo.png',
+    rotuloLojas: 'Loja',
+    rotuloLojasRodape: 'Nossa loja',
+    fotosLoja: [
+      { img: 'https://static.wixstatic.com/media/02ceac_9e6bb85929da402a9093a52f0d01b459~mv2.jpg/v1/fill/w_1600,h_900,al_c,q_85/foto.jpg', legenda: 'Fachada da Mogipemec na Av. Francisco Ferreira Lopes' },
+      { img: 'https://static.wixstatic.com/media/02ceac_ba2f409d676e4f5e93a7e9627efdc54f~mv2.jpg/v1/fill/w_1600,h_900,al_c,q_85/foto.jpg', legenda: 'Balcão de atendimento' },
+      { img: 'https://static.wixstatic.com/media/02ceac_f43c891ba1484e249eb325c16d687956~mv2.jpg/v1/fill/w_1600,h_900,al_c,q_85/foto.jpg', legenda: 'Estacionamento exclusivo para clientes' }
+    ],
     whatsappSJC: '551147956060',
     whatsappJAC: '551147956060',
     heroTitulo: 'Peça que\nnós temos.',

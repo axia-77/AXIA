@@ -10,13 +10,14 @@ window.VP_PADRAO = {
     quemSomos: 'A Valpemec Autopeças atende motoristas, oficinas e frotas do Vale do Paraíba com duas lojas: a Valpemec São José dos Campos e a Valpemec Jacareí. A Valpemec faz parte do Grupo Pemec.\n\n[HISTÓRIA DA EMPRESA: ano de fundação, fundadores, como a empresa cresceu.]\n\n[MISSÃO E DIFERENCIAIS: atendimento técnico no balcão, estoque, marcas parceiras, entrega rápida.]\n\nEste texto é editável pelo painel administrativo.',
     destaques: ['p01', 'p05', 'p09', 'p13'],
     banners: [
+      { id: 'horario-jacarei', tipo: 'aviso', ativo: true, tag: 'Valpemec Jacareí', chamada: 'Atenção ao nosso', titulo: 'Novo horário!', quando: 'A partir de 21/12', linhas: [ { dias: 'Segunda a sexta', horas: '07:30 às 19:00' }, { dias: 'Sábado e domingo', horas: 'Fechado', fechado: true } ], botao: 'Como chegar', link: 'lojas/' },
       { id: 'lampadas', ativo: true, tag: 'Iluminação', titulo: 'Lâmpadas\nespeciais', texto: 'Mais luz e mais estilo para o seu carro: lâmpadas super brancas, LED e de reposição para farol, milha e lanterna. Confira a compatibilidade pela placa.', botao: 'Ver lâmpadas', link: 'pecas/?q=l%C3%A2mpada', img: 'assets/img/banner-lampadas.jpg', pos: '70% 50%' },
       { id: 'carburador', ativo: true, tag: 'Clássicos', titulo: 'Carburador\né com a gente', texto: 'Carburadores, kits de reparo, boias, agulhas e juntas para motores clássicos, do Opala 6 cilindros aos carros de coleção.', botao: 'Falar com o balcão', link: 'whatsapp:Olá! Procuro peças de carburador.', img: 'assets/img/banner-carburador.jpg', pos: '70% 50%' }
     ]
   },
   lojas: [
     { id: 'sjc', nome: 'Valpemec São José dos Campos', marca: 'valpemec', endereco: 'R. Paraibuna, 678 · Jardim São Dimas', cep: '12245-021', cidade: 'São José dos Campos - SP', telefone: '(12) 3876-7474', whatsapp: '551238767474', email: 'contato@valpemec.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'R. Paraibuna, 678, São José dos Campos, SP' },
-    { id: 'jac', nome: 'Valpemec Jacareí', marca: 'valpemec', endereco: 'Av. Siqueira Campos, 774 · Jardim Esper', cep: '12307-000', cidade: 'Jacareí - SP', telefone: '(12) 2018-0201', whatsapp: '551220180201', email: 'contato@pemecautopecas.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'Av. Siqueira Campos, 774, Jacareí, SP' }
+    { id: 'jac', nome: 'Valpemec Jacareí', marca: 'valpemec', endereco: 'Av. Siqueira Campos, 774 · Jardim Esper', cep: '12307-000', cidade: 'Jacareí - SP', telefone: '(12) 2018-0201', whatsapp: '551220180201', destaque: 'Única loja de autopeças de Jacareí com 2 eletropostos para carro elétrico', email: 'contato@pemecautopecas.com.br', horario: 'A partir de 21/12: segunda a sexta, 07:30 às 19:00 · Sábado e domingo: fechado', mapa: 'Av. Siqueira Campos, 774, Jacareí, SP' }
   ],
   categorias: [
     { id: 'freios', nome: 'Freios' },

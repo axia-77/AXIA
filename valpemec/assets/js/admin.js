@@ -13,7 +13,7 @@
   function atual() {
     var o = ler('vp_demo', {});
     var c = JSON.parse(JSON.stringify(P.config)); if (o.config) for (var k in o.config) c[k] = o.config[k];
-    return { config: c, lojas: o.lojas || JSON.parse(JSON.stringify(P.lojas)), produtos: o.produtos || JSON.parse(JSON.stringify(P.produtos)) };
+    return { config: c, lojas: o.lojas || JSON.parse(JSON.stringify(P.lojas)), produtos: o.produtos || JSON.parse(JSON.stringify(P.produtos)), journal: o.journal || JSON.parse(JSON.stringify(window.VP_JOURNAL || [])) };
   }
   function salvar(parte, valor, descricao) {
     var o = ler('vp_demo', {});
@@ -58,6 +58,7 @@
           '<label>WhatsApp (com DDI e DDD)<input data-l="' + i + '" data-c="whatsapp" inputmode="numeric" value="' + esc(x.whatsapp || '') + '"></label>' +
           '<label>E-mail<input data-l="' + i + '" data-c="email" value="' + esc(x.email) + '"></label>' +
           '<label class="full">Horário de atendimento<input data-l="' + i + '" data-c="horario" value="' + esc(x.horario) + '"></label>' +
+          '<label class="full">Destaque da loja (opcional, aparece em faixa preta no cartão)<input data-l="' + i + '" data-c="destaque" value="' + esc(x.destaque || '') + '"></label>' +
           '</div></div>';
       }).join('') + '<button class="btn btn-preto" type="button" id="lSalvar">Salvar lojas</button>';
     },
@@ -87,6 +88,21 @@
         '<label class="full">WhatsApp principal, usado no botão flutuante e no banner (com DDI e DDD)<input id="cSJC" value="' + esc(c.whatsappSJC) + '" inputmode="numeric"></label>' +
         '</div><p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-preto" type="button" id="cSalvar">Salvar configurações</button><button class="btn btn-borda-preta" type="button" id="cReset">Restaurar tudo ao padrão</button></p></div>';
     },
+    journal: function () {
+      var j = atual().journal;
+      return cab('Journal') +
+        '<div class="painel-card"><p class="nota" style="margin-top:0">Ative ou oculte artigos e edite os textos. No texto, cada parágrafo é uma linha; comece com ## para um subtítulo e com • para um item de lista. Use {loja} para o nome da empresa.</p><p><button class="btn btn-preto" type="button" id="jNovo">Novo artigo</button></p></div>' +
+        j.map(function (a, i) {
+          return '<div class="painel-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><h2 style="margin:0">' + esc(a.titulo || 'Novo artigo') + '</h2><label class="chave"><input type="checkbox" data-j="' + i + '" data-c="ativo"' + (a.ativo ? ' checked' : '') + ' aria-label="Publicado"><span></span></label></div><div class="campos">' +
+            '<label class="full">Título<input data-j="' + i + '" data-c="titulo" value="' + esc(a.titulo) + '"></label>' +
+            '<label>Assunto<input data-j="' + i + '" data-c="categoria" value="' + esc(a.categoria) + '"></label>' +
+            '<label>Data<input type="date" data-j="' + i + '" data-c="data" value="' + esc(a.data) + '"></label>' +
+            '<label class="full">Endereço da imagem de capa<input data-j="' + i + '" data-c="img" value="' + esc(a.img) + '"></label>' +
+            '<label class="full">Resumo<textarea data-j="' + i + '" data-c="resumo" style="min-height:70px">' + esc(a.resumo) + '</textarea></label>' +
+            '<label class="full">Texto<textarea data-j="' + i + '" data-c="corpo" style="min-height:220px">' + esc((a.corpo || []).join('\n')) + '</textarea></label>' +
+            '</div></div>';
+        }).join('') + '<button class="btn btn-preto" type="button" id="jSalvar">Salvar Journal</button>';
+    },
     historico: function () {
       var h = ler('vp_hist', []);
       return cab('Histórico') + '<div class="painel-card">' + (h.length ? '<ul class="hist" style="list-style:none;padding:0;margin:0">' + h.map(function (x) { return '<li><b>' + esc(x.quando) + '</b> · ' + esc(x.oque) + '</li>'; }).join('') + '</ul>' : '<p class="nota" style="margin:0">Nenhuma alteração registrada.</p>') + '</div>';
@@ -101,6 +117,21 @@
       $('#bSalvar').addEventListener('click', function () { salvar('config', { heroTitulo: t.value, heroTexto: x.value, faixaTopo: $('#bFaixa').value }, 'Banner da home alterado'); });
     }
     if (aba === 'textos') $('#tSalvar').addEventListener('click', function () { salvar('config', { quemSomos: $('#tQuem').value }, 'Texto Quem somos alterado'); });
+    if (aba === 'journal') {
+      function coleta() {
+        var j = atual().journal;
+        $$('[data-j]').forEach(function (i) {
+          var o = j[+i.getAttribute('data-j')], c = i.getAttribute('data-c');
+          if (c === 'ativo') o.ativo = i.checked; else if (c === 'corpo') o.corpo = i.value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean); else o[c] = i.value;
+        });
+        return j;
+      }
+      $('#jSalvar').addEventListener('click', function () { salvar('journal', coleta(), 'Journal alterado'); });
+      $('#jNovo').addEventListener('click', function () {
+        var j = coleta(); j.unshift({ id: 'artigo-' + Date.now(), categoria: 'Dicas', data: new Date().toISOString().slice(0, 10), ativo: false, img: 'assets/img/banner-lampadas.jpg', titulo: 'Novo artigo', resumo: '', corpo: [] });
+        salvar('journal', j, 'Novo artigo criado (oculto até ser ativado)'); abrir('journal');
+      });
+    }
     if (aba === 'lojas') $('#lSalvar').addEventListener('click', function () {
       var l = atual().lojas; $$('[data-l]').forEach(function (i) { l[+i.getAttribute('data-l')][i.getAttribute('data-c')] = i.value; });
       salvar('lojas', l, 'Dados das lojas alterados');

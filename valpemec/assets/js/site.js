@@ -1,4 +1,4 @@
-/* Valpemec — protótipo C2. Monta topo, rodapé, carrinho e as páginas. */
+/* Grupo Pemec — protótipo C2 (Valpemec e Mogipemec). Monta topo, rodapé, carrinho e as páginas. */
 (function () {
   'use strict';
   var R = document.body.getAttribute('data-root') || './';
@@ -32,7 +32,7 @@
   function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 2400); }
 
   /* ---------- topo e rodapé ---------- */
-  var links = [['pecas/', 'Peças', 'pecas'], ['quem-somos/', 'Quem somos', 'quem'], ['lojas/', 'Lojas', 'lojas'], ['oficinas/', 'Oficinas', 'oficinas'], ['contato/', 'Contato', 'contato']];
+  var links = [['pecas/', 'Peças', 'pecas'], ['quem-somos/', 'Quem somos', 'quem'], ['lojas/', D.config.rotuloLojas || 'Lojas', 'lojas'], ['oficinas/', 'Oficinas', 'oficinas'], ['journal/', 'Journal', 'journal'], ['contato/', 'Contato', 'contato']];
   var topo = '' +
     '<div class="demo-bar">Protótipo de apresentação · dados de demonstração · <a href="' + R + 'admin/">abrir o painel</a></div>' +
     '<div class="topbar"><div class="wrap"><span>' + esc(D.config.faixaTopo) + '</span></div></div>' +
@@ -46,7 +46,7 @@
     '<footer class="rodape"><div class="wrap">' +
     '<div class="colunas">' +
     '<div class="marca-valp"><img src="' + R + 'assets/img/' + LOGO + '" alt="' + esc(MARCA) + '"></div>' +
-    '<div><b>Institucional</b><br><a href="' + R + 'quem-somos/">Quem somos</a><br><a href="' + R + 'lojas/">Nossas lojas</a><br><a href="' + R + 'oficinas/">Para oficinas</a></div>' +
+    '<div><b>Institucional</b><br><a href="' + R + 'quem-somos/">Quem somos</a><br><a href="' + R + 'lojas/">' + (D.config.rotuloLojasRodape || 'Nossas lojas') + '</a><br><a href="' + R + 'journal/">Journal</a><br><a href="' + R + 'oficinas/">Para oficinas</a></div>' +
     '<div><b>Ajuda</b><br><a href="' + R + 'contato/">Contato</a><br><a href="' + R + 'privacidade/">Privacidade e cookies (LGPD)</a><br><a href="' + R + 'pecas/">Catálogo de peças</a></div>' +
     '<div><b>WhatsApp</b><br>' + lojasRod + '</div>' +
     '<div class="marca-pemec"><div class="pemec"><img src="' + R + 'assets/img/pemec-logo.png" alt="Grupo Pemec"></div></div>' +
@@ -149,6 +149,12 @@
       var link = b.link || '', href, alvo = '';
       if (link.indexOf('whatsapp:') === 0) { href = 'https://wa.me/' + D.config.whatsappSJC + '?text=' + encodeURIComponent(link.slice(9)); alvo = ' target="_blank" rel="noopener"'; }
       else href = R + link;
+      if (b.tipo === 'aviso') {
+        box.insertAdjacentHTML('beforeend', '<div class="slide slide-aviso" role="group" aria-roledescription="slide" aria-label="' + (i + 2) + '"><div class="wrap aviso-grade"><div class="aviso-txt"><span class="tag-banner">' + esc(b.tag) + '</span><h2><small>' + esc(b.chamada) + '</small>' + esc(b.titulo) + '</h2><p class="aviso-quando">' + esc(b.quando) + '</p></div>' +
+          '<div class="aviso-quadro">' + (b.linhas || []).map(function (l) { return '<div class="aviso-linha' + (l.fechado ? ' fechado' : '') + '"><span>' + esc(l.dias) + '</span><b>' + esc(l.horas) + '</b></div>'; }).join('') +
+          (b.botao ? '<a class="btn btn-amarelo btn-grande" href="' + esc(href) + '"' + alvo + '>' + esc(b.botao) + '</a>' : '') + '</div></div></div>');
+        return;
+      }
       var img = /^(https?:|data:|\/)/.test(b.img) ? b.img : R + b.img;
       box.insertAdjacentHTML('beforeend', '<div class="slide slide-foto" role="group" aria-roledescription="slide" aria-label="' + (i + 2) + '" style="background-image:url(\'' + esc(img) + '\');background-position:' + esc(b.pos || 'center') + '"><div class="wrap"><div class="hero-texto"><span class="tag-banner">' + esc(b.tag) + '</span><h2>' + esc(b.titulo) + '</h2><p>' + esc(b.texto) + '</p><a class="btn btn-amarelo btn-grande" href="' + esc(href) + '"' + alvo + '>' + esc(b.botao) + '</a></div></div></div>');
     });
@@ -167,7 +173,7 @@
       if (ocupado || n === atual) return;
       var de = slides[atual], para = slides[n]; ocupado = true;
       $$('button', nav).forEach(function (b, i) { b.setAttribute('aria-current', i === n ? 'true' : 'false'); });
-      sec.classList.toggle('foto-ativa', para.classList.contains('slide-foto'));
+      sec.classList.toggle('foto-ativa', !para.classList.contains('slide-amarelo'));
       para.style.visibility = 'visible'; para.style.opacity = '0'; para.style.zIndex = '1'; de.style.zIndex = '2';
       if (calmo) { de.classList.remove('ativo'); limpa(de); limpa(para); para.classList.add('ativo'); atual = n; ocupado = false; return; }
       ruido.setAttribute('seed', String(Math.floor(Math.random() * 99)));
@@ -211,6 +217,46 @@
     window.VP.irSlide = ir;
   }
 
+  /* ---------- journal e fotos ---------- */
+  function urlImg(u) { return /^(https?:|data:|\/)/.test(u) ? u : R + u; }
+  function dataBR(d) { var p = String(d || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d; }
+  function trocaLoja(t) { return String(t).replace(/\{loja\}/g, NOME); }
+  function artigos() {
+    var o = ler('vp_demo', {}), base = o.journal || window.VP_JOURNAL || [];
+    return base.filter(function (a) { return a.ativo; }).map(function (a) {
+      var c = JSON.parse(JSON.stringify(a)); c.titulo = trocaLoja(c.titulo); c.resumo = trocaLoja(c.resumo); c.corpo = (c.corpo || []).map(trocaLoja); return c;
+    }).sort(function (x, y) { return String(y.data).localeCompare(String(x.data)); });
+  }
+  function cardArtigo(a) {
+    return '<article class="jcard"><a class="jimg" href="' + R + 'journal/artigo/?id=' + encodeURIComponent(a.id) + '" tabindex="-1" aria-hidden="true"><img loading="lazy" src="' + esc(urlImg(a.img)) + '" alt=""></a><div class="jtxt"><span class="jcat">' + esc(a.categoria) + '</span><h3><a href="' + R + 'journal/artigo/?id=' + encodeURIComponent(a.id) + '">' + esc(a.titulo) + '</a></h3><p>' + esc(a.resumo) + '</p></div></article>';
+  }
+  function corpoHTML(linhas) {
+    var h = '', lista = false;
+    linhas.forEach(function (l) {
+      var item = /^•\s*/.test(l);
+      if (item && !lista) { h += '<ul>'; lista = true; }
+      if (!item && lista) { h += '</ul>'; lista = false; }
+      if (item) h += '<li>' + esc(l.replace(/^•\s*/, '')) + '</li>';
+      else if (/^##\s*/.test(l)) h += '<h2>' + esc(l.replace(/^##\s*/, '')) + '</h2>';
+      else h += '<p>' + esc(l) + '</p>';
+    });
+    return h + (lista ? '</ul>' : '');
+  }
+  function fotosLoja(el, fotos) {
+    el.hidden = false;
+    el.innerHTML = '<div class="fotos-palco">' + fotos.map(function (f, i) { return '<figure class="foto-slide' + (i === 0 ? ' on' : '') + '"><img src="' + esc(urlImg(f.img)) + '" alt="' + esc(f.legenda) + '"' + (i ? ' loading="lazy"' : '') + '><figcaption>' + esc(f.legenda) + '</figcaption></figure>'; }).join('') +
+      '<button type="button" class="fotos-seta ant" aria-label="Foto anterior">‹</button><button type="button" class="fotos-seta prox" aria-label="Próxima foto">›</button></div>' +
+      '<div class="fotos-pontos">' + fotos.map(function (_, i) { return '<button type="button" aria-label="Ver foto ' + (i + 1) + '"' + (i === 0 ? ' aria-current="true"' : '') + '><span></span></button>'; }).join('') + '</div>';
+    var sl = $$('.foto-slide', el), pt = $$('.fotos-pontos button', el), n = 0, t;
+    function vai(i) { n = (i + sl.length) % sl.length; sl.forEach(function (s, k) { s.classList.toggle('on', k === n); }); pt.forEach(function (b, k) { b.setAttribute('aria-current', k === n ? 'true' : 'false'); }); }
+    function auto() { clearInterval(t); t = setInterval(function () { vai(n + 1); }, 5000); }
+    $('.ant', el).addEventListener('click', function () { vai(n - 1); auto(); });
+    $('.prox', el).addEventListener('click', function () { vai(n + 1); auto(); });
+    pt.forEach(function (b, k) { b.addEventListener('click', function () { vai(k); auto(); }); });
+    el.addEventListener('mouseenter', function () { clearInterval(t); }); el.addEventListener('mouseleave', auto);
+    auto();
+  }
+
   /* ---------- páginas ---------- */
   if (PAG === 'home') {
     $('#heroTitulo').textContent = D.config.heroTitulo;
@@ -218,6 +264,7 @@
     ligaPlaca($('#formPlaca'));
     linhas($('#linhas'));
     montaSlider();
+    var jh = $('#journalHome'); if (jh) jh.innerHTML = artigos().slice(0, 3).map(cardArtigo).join('');
     var vid = ler('vp_garagem', '');
     $('#vitrine').innerHTML = D.config.destaques.map(prod).filter(function (p) { return p && p.ativo; }).map(function (p) { return card(p, vid); }).join('');
     lojasCards($('#lojasHome'), false);
@@ -275,12 +322,40 @@
       return '<div class="loja"><div class="marca-loja"><img src="' + R + 'assets/img/' + logo + '" alt="' + esc(MARCA) + '"></div>' +
         (completo ? '<iframe title="Mapa da loja ' + esc(l.nome) + '" loading="lazy" src="https://maps.google.com/maps?q=' + encodeURIComponent(l.mapa) + '&output=embed"></iframe>' : '') +
         '<div class="txt"><h3>' + esc(l.nome) + '</h3><span>' + esc(l.endereco) + ' · ' + esc(l.cep) + '</span><span>' + esc(l.cidade) + '</span><span>' + esc(l.telefone) + ' · ' + esc(l.email) + '</span><span class="hor">' + esc(l.horario) + '</span>' +
+        (l.destaque ? '<span class="destaque-loja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 2v6M17 2v6M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></svg>' + esc(l.destaque) + '</span>' : '') +
         '<div class="botoes"><a class="btn btn-preto" href="' + rota + '" target="_blank" rel="noopener">Como chegar</a><a class="btn btn-borda-preta" href="https://wa.me/' + num + '" target="_blank" rel="noopener">WhatsApp</a></div></div></div>';
     }).join('');
   }
   if (PAG === 'lojas') lojasCards($('#lojasLista'), true);
 
-  if (PAG === 'quem') $('#quemTexto').textContent = D.config.quemSomos;
+  if (PAG === 'quem') {
+    $('#quemTexto').textContent = D.config.quemSomos;
+    var fotos = D.config.fotosLoja || [];
+    if (fotos.length) fotosLoja($('#fotosLoja'), fotos);
+  }
+
+  if (PAG === 'journal') {
+    var lista = artigos(), cats = ['Todos'].concat(lista.map(function (a) { return a.categoria; }).filter(function (c, i, a) { return a.indexOf(c) === i; }));
+    var filtro = 'Todos';
+    function desenhaJ() {
+      $('#jFiltros').innerHTML = cats.map(function (c) { return '<button type="button" class="chip' + (c === filtro ? ' on' : '') + '" data-cat="' + esc(c) + '" aria-pressed="' + (c === filtro) + '">' + esc(c) + '</button>'; }).join('');
+      $('#jLista').innerHTML = lista.filter(function (a) { return filtro === 'Todos' || a.categoria === filtro; }).map(cardArtigo).join('');
+    }
+    $('#jFiltros').addEventListener('click', function (e) { var b = e.target.closest('[data-cat]'); if (b) { filtro = b.getAttribute('data-cat'); desenhaJ(); } });
+    desenhaJ();
+  }
+
+  if (PAG === 'artigo') {
+    var todos = artigos(), id = new URLSearchParams(location.search).get('id');
+    var a = todos.filter(function (x) { return x.id === id; })[0] || todos[0];
+    document.title = a.titulo + ' · Journal · ' + MARCA;
+    $('#aCat').textContent = a.categoria; $('#aTitulo').textContent = a.titulo; $('#aResumo').textContent = a.resumo;
+    $('#aData').textContent = dataBR(a.data) + ' · ' + NOME;
+    $('#aCapa').src = urlImg(a.img); $('#aCapa').alt = a.titulo;
+    $('#aCorpo').innerHTML = corpoHTML(a.corpo);
+    $('#aZap').href = 'https://wa.me/' + D.config.whatsappSJC + '?text=' + encodeURIComponent('Olá! Li o artigo "' + a.titulo + '" no site e tenho uma dúvida.');
+    $('#aMais').innerHTML = todos.filter(function (x) { return x.id !== a.id; }).slice(0, 3).map(cardArtigo).join('');
+  }
 
   /* formulários de demonstração: oficinas e contato */
   $$('form[data-demo]').forEach(function (f) {
