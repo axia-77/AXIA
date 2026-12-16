@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mogipemec Autopeças · Peça que nós temos</title>
+<meta name="description" content="Mogipemec Autopeças: peças para o seu carro em Mogi das Cruzes.">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/css/site.css">
+</head>
+<body data-page="home" data-root="./">
+<main id="conteudo">
+
+<section class="slider" id="slider" aria-roledescription="carrossel" aria-label="Destaques">
+  <div class="slides" id="slides">
+    <div class="slide slide-amarelo ativo" role="group" aria-roledescription="slide" aria-label="1">
+      <div class="wrap"><div class="hero-texto"><h1 id="heroTitulo" style="white-space:pre-line">Peça que
+nós temos.</h1><p id="heroTexto"></p></div></div>
+    </div>
+  </div>
+  <canvas class="fumaca" id="fumaca" aria-hidden="true"></canvas>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fumacaFiltro" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence id="fumacaRuido" type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="3" seed="3"/><feDisplacementMap id="fumacaDesloc" in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+  <div class="slider-nav" id="sliderNav"></div>
+</section>
+<div class="wrap barra-placa-wrap">
+  <form class="placa-barra" id="formPlaca" novalidate>
+    <h2>Qual é o seu carro?</h2>
+    <div class="placa"><div class="faixa">BRASIL</div><label class="sr" for="placa">Placa do veículo</label><input id="placa" name="placa" placeholder="ABC1D23" autocomplete="off" maxlength="7"></div>
+    <div class="selects"><label class="sr" for="montadora">Montadora</label><select id="montadora" name="montadora"></select><label class="sr" for="modelo">Modelo e ano</label><select id="modelo" name="modelo"></select></div>
+    <div class="barra-acoes"><button class="btn btn-amarelo btn-grande" type="submit">Ver peças compatíveis</button><button class="link" type="button" data-alterna>Não sabe a placa? Escolha montadora e modelo</button></div>
+  </form>
+</div>
+<div class="wrap">
+  <div class="passos">
+    <div class="passo"><span class="n">1</span><div><b>Informe o carro</b><small>Pela placa ou pelo modelo.</small></div></div>
+    <div class="passo"><span class="n">2</span><div><b>Escolha a peça</b><small>O site mostra o que serve.</small></div></div>
+    <div class="passo"><span class="n">3</span><div><b>Retire ou receba</b><small>Na loja ou combinando a entrega.</small></div></div>
+  </div>
+</div>
+<section class="bloco"><div class="wrap"><h2 style="margin-bottom:20px">Linhas de produtos</h2><div class="linhas" id="linhas"></div></div></section>
+<section class="bloco" style="padding-top:0"><div class="wrap"><div class="cab"><h2>Na vitrine</h2><a href="pecas/">Ver todas as peças</a></div><div class="grade" id="vitrine"></div></div></section>
+<section class="lojas bloco"><div class="wrap"><h2>Nossa loja</h2><div class="lojas-grade" id="lojasHome"></div></div></section>
+<section class="bloco"><div class="wrap"><div class="oficina"><div style="flex:1 1 480px"><h2>Oficina parceira</h2><p>Cadastro por CNPJ, condições para profissionais e pedido direto pelo site.</p></div><a class="btn btn-borda-preta btn-grande" href="oficinas/">Quero ser parceiro</a></div></div></section>
+
+</main>
+<script src="./assets/js/data.js"></script>
+<script src="./assets/js/site.js"></script>
+</body>
+</html>

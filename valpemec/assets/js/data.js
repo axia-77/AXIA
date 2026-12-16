@@ -15,8 +15,8 @@ window.VP_PADRAO = {
     ]
   },
   lojas: [
-    { id: 'sjc', nome: 'Valpemec São José dos Campos', marca: 'valpemec', endereco: 'R. Paraibuna, 678 · Jardim São Dimas', cep: '12245-021', cidade: 'São José dos Campos - SP', telefone: '(12) 3876-7474', email: 'contato@valpemec.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'R. Paraibuna, 678, São José dos Campos, SP' },
-    { id: 'jac', nome: 'Valpemec Jacareí', marca: 'valpemec', endereco: 'Av. Siqueira Campos, 774 · Jardim Esper', cep: '12307-000', cidade: 'Jacareí - SP', telefone: '(12) 2018-0201', email: 'contato@pemecautopecas.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'Av. Siqueira Campos, 774, Jacareí, SP' }
+    { id: 'sjc', nome: 'Valpemec São José dos Campos', marca: 'valpemec', endereco: 'R. Paraibuna, 678 · Jardim São Dimas', cep: '12245-021', cidade: 'São José dos Campos - SP', telefone: '(12) 3876-7474', whatsapp: '551238767474', email: 'contato@valpemec.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'R. Paraibuna, 678, São José dos Campos, SP' },
+    { id: 'jac', nome: 'Valpemec Jacareí', marca: 'valpemec', endereco: 'Av. Siqueira Campos, 774 · Jardim Esper', cep: '12307-000', cidade: 'Jacareí - SP', telefone: '(12) 2018-0201', whatsapp: '551220180201', email: 'contato@pemecautopecas.com.br', horario: '[HORÁRIO DE ATENDIMENTO]', mapa: 'Av. Siqueira Campos, 774, Jacareí, SP' }
   ],
   categorias: [
     { id: 'freios', nome: 'Freios' },

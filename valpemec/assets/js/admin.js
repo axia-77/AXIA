@@ -1,8 +1,9 @@
 /* Painel de demonstração do site Valpemec. Grava em localStorage (vp_demo). */
 (function () {
   'use strict';
-  function ler(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-  function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var PFX = window.VP_PREFIXO || '';
+  function ler(k, d) { try { var v = localStorage.getItem(PFX + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function gravar(k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(s, el) { return (el || document).querySelector(s); }
   function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
@@ -54,6 +55,7 @@
           '<label>Endereço<input data-l="' + i + '" data-c="endereco" value="' + esc(x.endereco) + '"></label>' +
           '<label>CEP<input data-l="' + i + '" data-c="cep" value="' + esc(x.cep) + '"></label>' +
           '<label>Telefone<input data-l="' + i + '" data-c="telefone" value="' + esc(x.telefone) + '"></label>' +
+          '<label>WhatsApp (com DDI e DDD)<input data-l="' + i + '" data-c="whatsapp" inputmode="numeric" value="' + esc(x.whatsapp || '') + '"></label>' +
           '<label>E-mail<input data-l="' + i + '" data-c="email" value="' + esc(x.email) + '"></label>' +
           '<label class="full">Horário de atendimento<input data-l="' + i + '" data-c="horario" value="' + esc(x.horario) + '"></label>' +
           '</div></div>';
@@ -82,8 +84,7 @@
     config: function () {
       var c = atual().config;
       return cab('Configurações') + '<div class="painel-card"><div class="campos">' +
-        '<label>WhatsApp Valpemec (com DDI e DDD)<input id="cSJC" value="' + esc(c.whatsappSJC) + '" inputmode="numeric"></label>' +
-        '<label>WhatsApp Pemec (com DDI e DDD)<input id="cJAC" value="' + esc(c.whatsappJAC) + '" inputmode="numeric"></label>' +
+        '<label class="full">WhatsApp principal, usado no botão flutuante e no banner (com DDI e DDD)<input id="cSJC" value="' + esc(c.whatsappSJC) + '" inputmode="numeric"></label>' +
         '</div><p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-preto" type="button" id="cSalvar">Salvar configurações</button><button class="btn btn-borda-preta" type="button" id="cReset">Restaurar tudo ao padrão</button></p></div>';
     },
     historico: function () {
@@ -120,17 +121,17 @@
       salvar('config', { destaques: ids }, 'Vitrine da home alterada');
     });
     if (aba === 'config') {
-      $('#cSalvar').addEventListener('click', function () { salvar('config', { whatsappSJC: $('#cSJC').value.replace(/\D/g, ''), whatsappJAC: $('#cJAC').value.replace(/\D/g, '') }, 'WhatsApp das lojas alterado'); });
-      $('#cReset').addEventListener('click', function () { localStorage.removeItem('vp_demo'); localStorage.removeItem('vp_hist'); toast('Site restaurado ao padrão'); abrir('inicio'); });
+      $('#cSalvar').addEventListener('click', function () { salvar('config', { whatsappSJC: $('#cSJC').value.replace(/\D/g, '') }, 'WhatsApp principal alterado'); });
+      $('#cReset').addEventListener('click', function () { localStorage.removeItem(PFX + 'vp_demo'); localStorage.removeItem(PFX + 'vp_hist'); toast('Site restaurado ao padrão'); abrir('inicio'); });
     }
   }
   function abrir(aba) {
     $$('.lateral [data-aba]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-aba') === aba); });
     $('#area').innerHTML = abas[aba](); liga(aba); $('#area').scrollTop = 0;
   }
-  function entrar() { sessionStorage.setItem('vp_adm', '1'); $('#telaLogin').hidden = true; $('#telaPainel').hidden = false; abrir('inicio'); }
+  function entrar() { sessionStorage.setItem(PFX + 'vp_adm', '1'); $('#telaLogin').hidden = true; $('#telaPainel').hidden = false; abrir('inicio'); }
   $('#entrar').addEventListener('click', entrar);
-  $('#sair').addEventListener('click', function () { sessionStorage.removeItem('vp_adm'); location.reload(); });
+  $('#sair').addEventListener('click', function () { sessionStorage.removeItem(PFX + 'vp_adm'); location.reload(); });
   $$('.lateral [data-aba]').forEach(function (b) { b.addEventListener('click', function () { abrir(b.getAttribute('data-aba')); }); });
-  if (sessionStorage.getItem('vp_adm')) entrar();
+  if (sessionStorage.getItem(PFX + 'vp_adm')) entrar();
 })();
