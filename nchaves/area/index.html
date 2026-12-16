@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Área do cliente – NChaves</title>
+<meta name="claude:search" content="Painel de acesso da NChaves ao Portal de Perícia Médica feito em Google Apps Script. Tem a tela de entrada com conta Google, a lista de módulos do portal, os atalhos de gestão do administrador e a configuração do endereço /exec.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../img/simbolo.png">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--verde:#04A752;--prof:#0E3B2A;--bg:light-dark(#F3F6F4,#0D1512);--ink:light-dark(#12201A,#EAF3EE);--card:light-dark(#fff,#14201B);--line:light-dark(#DCE6E0,#24342C);--muted:light-dark(#4E5A54,#A9BBB1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,Inter,sans-serif;line-height:1.1;margin:0 0 .5em}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;background:var(--verde);color:#fff;font:600 16px Inter;text-decoration:none;border:0;cursor:pointer}
+.btn.o{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px var(--line)}
+:focus-visible{outline:3px solid var(--verde);outline-offset:3px}
+pre{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100vh}
+.marca{background:linear-gradient(#0E3B2Ae6,#0E3B2Af2),url(../img/fundo.jpg) center/cover;color:#fff;padding:40px clamp(20px,5vw,64px);display:flex;flex-direction:column;gap:28px}
+.marca .lg{width:200px;height:64px;background:url(../img/logo-branco.png) left/contain no-repeat}
+.marca h1{font-size:clamp(34px,4.6vw,52px);margin-top:auto}
+.marca p{opacity:.85;max-width:48ch;font-size:18px;margin:0}
+.marca ul{list-style:none;padding:0;margin:0 0 auto;display:grid;gap:10px;font-size:15px}
+.marca li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#3BD47F;margin-right:10px}
+.marca a.v{font-size:14px;opacity:.8}
+.login{display:grid;place-items:center;padding:40px 20px}
+.card{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:26px;padding:34px;box-shadow:0 30px 80px #0E3B2A1f}
+.card img{width:72px;margin-bottom:16px}
+.card h2{font-size:26px}
+.card p{color:var(--muted);margin:0 0 22px}
+.g{width:100%;background:#fff;color:#1f1f1f;box-shadow:inset 0 0 0 1px #DADCE0}
+.g svg{width:20px;height:20px}
+.ou{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:18px 0}.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--line)}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw .btn{flex:1;min-width:140px}
+.st{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-top:22px}
+.st i{width:10px;height:10px;border-radius:50%;background:#F2B705}
+.st.on i{background:var(--verde)}
+@media(max-width:860px){.top{grid-template-columns:1fr;min-height:0}.marca{min-height:0}.marca h1{margin-top:20px}}
+</style>
+<div class="top">
+ <section class="marca">
+  <a class="lg" href="../site/index.html" aria-label="Voltar ao site da NChaves"></a>
+  <h1>Portal de Perícia Médica</h1>
+  <p>Processos, documentos e equipe técnica num só lugar, com acesso controlado por usuário.</p>
+  <ul><li>Entrada com a conta Google autorizada</li><li>Pastas do Drive privadas, visíveis só pelo portal</li><li>Convites com prazo para técnicos terceirizados</li></ul>
+  <a class="v" href="../site/index.html">← Voltar ao site</a>
+ </section>
+ <section class="login">
+  <div class="card">
+   <img src="../img/simbolo.png" alt="">
+   <h2>Entrar</h2>
+   <p>Use a conta Google cadastrada pela NChaves. Se ainda não tem acesso, peça ao seu gestor.</p>
+   <a class="btn g" id="entrar" href="#" target="_blank" rel="noopener">
+    <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+    Entrar com Google
+   </a>
+   <div class="ou">ou</div>
+   <div class="sw"><button class="btn o" id="aqui">Abrir nesta página</button><a class="btn o" href="../site/index.html#orcamento">Pedir acesso</a></div>
+   <div class="st" id="st"><i></i><span>Endereço /exec do portal ainda não configurado</span></div>
+  </div>
+ </section>
+</div>
+
+<style>
+#embed{display:none;padding:0 20px 40px}
+#embed.on{display:block}
+#embed iframe{width:100%;height:85vh;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+#embed p{color:var(--muted);font-size:14px}
+</style>
+<section id="embed"><p>Portal aberto dentro do site. Se a tela ficar em branco, o Apps Script ainda não permite exibição embutida (veja a configuração abaixo) — use “Entrar com Google”.</p><iframe id="fr" title="Portal NChaves"></iframe></section>
+
+<style>
+.sec{max-width:1240px;margin:0 auto;padding:64px 20px}
+.sec>p{color:var(--muted);max-width:66ch}
+.mods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:26px}
+.mods article{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.mods p{margin:0;color:var(--muted);font-size:15px}
+.mods b{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;margin-bottom:12px;background:#E3F6EB;color:#0B6B37}
+.mods b.e{background:#FFF4D6;color:#7A5A00}
+@media(max-width:1000px){.mods{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.mods{grid-template-columns:1fr}}
+</style>
+<section class="sec">
+ <h2>O que tem dentro do portal</h2>
+ <p>Módulos da versão 2.9.4 do NChaves SaaS e próximos passos já aprovados.</p>
+ <div class="mods" id="mods"></div>
+</section>
+
+<style>
+.adm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.adm a{display:block;text-decoration:none;background:var(--prof);color:#fff;border-radius:20px;padding:24px;min-height:140px}
+.adm a span{display:block;opacity:.8;font-size:14px;margin-top:6px}
+.adm a:hover{background:#04A752}
+@media(max-width:800px){.adm{grid-template-columns:1fr}}
+</style>
+<section class="sec" style="padding-top:0">
+ <h2>Gestão (administrador)</h2>
+ <p>Atalhos do master. Cada um abre a parte certa do portal pelo parâmetro <code>?page=</code>.</p>
+ <div class="adm">
+  <a data-p="admin" href="#"><h3>Usuários e acessos</h3><span>Perfis, convites com prazo e revogação</span></a>
+  <a data-p="orcamentos" href="#"><h3>Pedidos do site</h3><span>Orçamentos enviados pelo formulário</span></a>
+  <a href="../plano/index.html"><h3>Redes sociais</h3><span>Plano de ação Facebook, Instagram e LinkedIn</span></a>
+ </div>
+</section>
+
+<style>
+details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 22px}
+summary{cursor:pointer;font-weight:600}
+details label{display:grid;gap:6px;font-weight:600;font-size:14px;margin:16px 0}
+details input{font:16px Inter;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+pre{background:#0D1512;color:#D7F0E1;padding:16px;border-radius:12px;font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 20px 40px}
+</style>
+<section class="sec" style="padding-top:0">
+ <details>
+  <summary>Configuração do endereço /exec (Axia)</summary>
+  <p>No site publicado, o endereço fica fixo na constante <code>EXEC_URL</code> deste arquivo. Para testar aqui, cole o endereço da implantação (termina em <code>/exec</code>).</p>
+  <label>URL /exec do Apps Script<input id="url" placeholder="https://script.google.com/a/macros/axiasuporte.com.br/s/…/exec" inputmode="url"></label>
+  <p>Para abrir o portal dentro do site, o <code>doGet</code> precisa liberar a exibição embutida:</p>
+  <pre>return HtmlService.createTemplateFromFile('Index').evaluate()
+  .setTitle('Portal NChaves')
+  .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);</pre>
+ </details>
+</section>
+<footer>© 2026 NChaves · Desenvolvido por Axia Tecnologia e Gestão</footer>
+
+<script>
+{
+/* Defina aqui a URL da implantação /exec antes de publicar. */
+const EXEC_URL='';
+const $=i=>document.getElementById(i);
+const mods=[
+ ['Clientes','Cadastro de empresas atendidas, com gestor responsável.'],
+ ['Processos','Fluxo guiado cliente → processo → taxonomia, sem duplicar.'],
+ ['Taxonomia de pastas','Estrutura padrão no Drive criada em um clique.'],
+ ['Técnicos terceirizados','Convites de 7 dias, prorrogáveis e revogáveis.'],
+ ['Busca global','Arquivos, pastas, processos e reclamantes num só campo.'],
+ ['Painel','Uso por função, gráficos e clima no topo.'],
+ ['Auditoria','Quem incluiu, editou ou excluiu, e quando.',1],
+ ['Backup e restauração','Cópias de arquivos e pastas com retorno rápido.',1]];
+$('mods').innerHTML=mods.map(([t,d,e])=>`<article><b class="${e?'e':''}">${e?'Próximo':'No ar'}</b><h3>${t}</h3><p>${d}</p></article>`).join('');
+let url=EXEC_URL;try{url=url||localStorage.getItem('nch_exec')||''}catch(_){}
+function aplicar(){const ok=/^https:\/\/script\.google\.com\/.+\/exec\/?$/.test(url);
+ $('entrar').href=ok?url:'#';$('st').classList.toggle('on',ok);
+ $('st').querySelector('span').textContent=ok?'Portal configurado':'Endereço /exec do portal ainda não configurado';
+ document.querySelectorAll('.adm a[data-p]').forEach(a=>a.href=ok?url+'?page='+a.dataset.p:'#');
+ $('url').value=url;return ok}
+$('url').addEventListener('change',e=>{url=e.target.value.trim();try{localStorage.setItem('nch_exec',url)}catch(_){}aplicar()});
+$('entrar').addEventListener('click',e=>{if(!aplicar()){e.preventDefault();$('url').closest('details').open=true;$('url').focus()}});
+$('aqui').addEventListener('click',()=>{if(!aplicar()){$('url').closest('details').open=true;$('url').focus();return}
+ $('fr').src=url;$('embed').classList.add('on');$('embed').scrollIntoView({behavior:'smooth'})});
+aplicar();
+}
+</script>
+</body>
+</html>
