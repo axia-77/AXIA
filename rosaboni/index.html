@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposta – Plataforma Tantto, Valpemec e Mogipemec</title>
+<meta name="claude:search" content="Proposta comercial da Axia para a Rosa Boni com os projetos dos sites novos da Tantto Automotive, da Valpemec e da Mogipemec. Mostra o que cada portal e aplicativo já faz, as tecnologias usadas, as próximas evoluções (catálogo ligado ao ERP e loja virtual), o prazo, o investimento pela média de mercado e os planos de assinatura mensal. Página em preto e amarelo, no estilo de proposta de agência.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="img/pemec-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--am:#FFCB05;--preto:#111;--lar:#F47A20;--bg:light-dark(#fff,#0F0F0F);--soft:light-dark(#F5F4EF,#1A1A18);--ink:light-dark(#141414,#F1F0EA);--line:light-dark(#E2E0D6,#2C2B27);--muted:light-dark(#55534B,#B3B0A4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,Inter,sans-serif;line-height:1.08;margin:0 0 .5em}h2{font-size:clamp(28px,3.8vw,42px);font-weight:900}h3{font-size:18px;font-weight:800}
+a{color:inherit}.w{max-width:1240px;margin:0 auto;padding:0 20px}section{padding:72px 0}
+.lead{color:var(--muted);font-size:18px;max-width:68ch}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--am);color:#111;font-weight:700;text-decoration:none}
+.scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:72px}
+:focus-visible{outline:3px solid var(--am);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Topo */
+.hd{background:var(--preto);color:#fff;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:20px;flex-wrap:wrap}
+.top b{font:900 20px Montserrat;letter-spacing:.02em}.top b i{font-style:normal;color:var(--am)}
+.top span{font-size:14px;opacity:.75}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;padding-block:28px 64px}
+.hd h1{font-size:clamp(36px,5vw,56px);font-weight:900}
+.hd p{opacity:.88;font-size:19px;max-width:54ch}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
+.kpi div{background:#ffffff14;border-radius:16px;padding:16px}
+.kpi b{display:block;font:900 clamp(20px,2.4vw,28px) Montserrat;color:var(--am)}
+.kpi span{font-size:14px;opacity:.85}
+.pic{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:16/10;background:#FFCB05 url(img/banner-pecas.jpg) left center/cover}
+.marcas{position:absolute;right:4%;top:50%;transform:translateY(-50%);display:grid;gap:12px;width:42%}
+.marcas div{background:#111;border-radius:14px;padding:10px 14px;display:grid;place-items:center;height:68px;box-shadow:0 14px 30px #0006}
+.marcas img{max-height:48px;max-width:100%}
+.marcas .tt{font:900 22px Montserrat;letter-spacing:.08em;background:linear-gradient(90deg,#FFB13B,#F47A20 55%,#D9480F);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.kpi{grid-template-columns:1fr 1fr 1fr}}
+@media(max-width:520px){.kpi{grid-template-columns:1fr}.marcas div{height:54px}.marcas .tt{font-size:17px}}
+nav.sc{display:flex;gap:8px;padding:12px 20px;max-width:1240px;margin:0 auto}
+nav.sc a{flex:none;text-decoration:none;padding:8px 14px;border-radius:999px;background:var(--soft);font-size:14px;font-weight:600}
+@media(min-width:900px){.navb{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}}
+
+/* Projetos */
+.pj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:26px}
+.pj article{border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
+.pj .cab{background:#111;color:#fff;padding:22px;min-height:124px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.pj .cab img{height:52px;width:auto;align-self:flex-start}
+.pj .cab .tt{font:900 28px Montserrat;letter-spacing:.08em;background:linear-gradient(90deg,#FFB13B,#F47A20 55%,#D9480F);-webkit-background-clip:text;background-clip:text;color:transparent}
+.st{display:inline-block;align-self:flex-start;font:700 12px Inter;padding:4px 10px;border-radius:999px;background:var(--am);color:#111}
+.st.lar{background:var(--lar);color:#fff}
+.pj .corpo{padding:20px 22px;flex:1;display:flex;flex-direction:column}
+.pj ul{margin:0 0 16px;padding-left:18px;font-size:15px;color:var(--muted)}.pj li{margin-bottom:6px}
+.pj li b{color:var(--ink)}
+.pj .lk{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px}
+.pj .lk a{font-size:14px;font-weight:700;text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:6px 14px}
+@media(max-width:960px){.pj{grid-template-columns:1fr}}
+
+/* Tecnologias */
+#tec{background:var(--soft)}
+.tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:26px}
+.tg article{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:22px}
+.tg h3{display:flex;align-items:center;gap:10px}
+.tg h3 svg{flex:none;width:28px;height:28px;padding:5px;border-radius:8px;background:var(--am);fill:#111}
+.tg ul{margin:0;padding-left:18px;font-size:15px;color:var(--muted)}.tg li{margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{background:#111;color:#fff;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
+:root[data-theme=dark] .chips span{background:var(--am);color:#111}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chips span{background:var(--am);color:#111}}
+@media(max-width:960px){.tg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.tg{grid-template-columns:1fr}}
+
+/* Arquitetura */
+.arq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:40px;align-items:center}
+.dg{display:grid;gap:12px}
+.dg .lin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dg .bx{border-radius:16px;padding:14px;text-align:center;font-weight:700;font-size:15px}
+.dg .mc{background:#111;color:#fff}.dg .mc small{display:block;font-weight:500;opacity:.75;font-size:13px}
+.dg .core{background:var(--am);color:#111;border-radius:18px;padding:20px;text-align:center}
+.dg .core b{font:900 20px Montserrat;display:block}.dg .core span{font-size:14px}
+.dg .int{border:2px dashed var(--line);color:var(--muted);font-weight:600}
+.seta{text-align:center;color:var(--muted);font-size:14px}
+@media(max-width:900px){.arq{grid-template-columns:1fr}}
+@media(max-width:480px){.dg .lin{grid-template-columns:1fr}}
+
+/* Evoluções e prazo */
+#prazo{background:#111;color:#fff}#prazo .lead{color:#fff;opacity:.85}
+.fs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:26px}
+.fs div{background:#ffffff10;border-radius:20px;padding:20px;border-top:6px solid var(--am)}
+.fs div.op{border-top-color:#777}
+.fs b{display:block;font:900 15px Montserrat;color:var(--am);margin-bottom:2px}
+.fs i{font-style:normal;font-size:13px;opacity:.7;display:block;margin-bottom:10px}
+.fs h3{font-size:17px}
+.fs ul{margin:0;padding-left:18px;font-size:14px;opacity:.9}.fs li{margin-bottom:5px}
+.barra{margin-top:28px;display:grid;gap:8px}
+.barra div{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;font-size:14px}
+.barra span{display:block;height:14px;border-radius:999px;background:var(--am)}
+.barra .op span{background:#777}
+.alerta{margin-top:26px;background:var(--am);color:#111;border-radius:18px;padding:18px 22px;font-size:15px}
+@media(max-width:1000px){.fs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.fs{grid-template-columns:1fr}.barra div{grid-template-columns:1fr}}
+
+/* Investimento */
+.inv{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:start}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:11px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td:last-child,th:last-child{text-align:right;white-space:nowrap}
+td small{display:block;color:var(--muted)}
+tr.gr td{font:900 15px Montserrat;padding-top:22px;border-bottom:2px solid var(--ink)}
+tr.sub td{font-weight:700}
+td.ref{color:var(--muted);font-size:14px;white-space:nowrap}
+.tot{background:#111;color:#fff;border-radius:24px;padding:30px;position:sticky;top:80px}
+.tot s{opacity:.6}
+.tot b{display:block;font:900 clamp(36px,5vw,52px)/1.1 Montserrat;color:var(--am);margin:6px 0 10px}
+.tot p{margin:0 0 10px;opacity:.88;font-size:15px}
+.tot hr{border:0;border-top:1px solid #ffffff30;margin:18px 0}
+.tot h3{color:var(--am);font-size:16px}
+@media(max-width:900px){.inv{grid-template-columns:1fr}.tot{position:static}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.stack tr.gr td{padding-inline-start:0}.stack tr.gr td::before{display:none}}
+
+/* Assinatura */
+#assinatura{background:var(--soft)}
+.pl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
+.pl article{background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column}
+.pl article.rec{border:3px solid var(--am);position:relative}
+.pl article.rec::before{content:"Recomendado";position:absolute;top:-14px;left:24px;background:var(--am);color:#111;font:700 12px Inter;padding:4px 12px;border-radius:999px}
+.pl b{font:900 34px Montserrat}.pl b small{font:500 15px Inter;color:var(--muted)}
+.pl ul{margin:14px 0 0;padding-left:18px;font-size:15px}.pl li{margin-bottom:6px}
+.pl p{color:var(--muted);font-size:15px;margin:6px 0 0}
+.cond{margin-top:22px;font-size:14px;color:var(--muted)}
+@media(max-width:960px){.pl{grid-template-columns:1fr}}
+
+/* Mercado */
+.mk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 40px;margin-top:24px}
+.mk div{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.mk div b{white-space:nowrap}
+.mk div small{grid-column:1/-1;color:var(--muted)}
+.fontes{margin-top:26px;font-size:14px;color:var(--muted)}
+.fontes a{color:var(--ink)}
+.fora{margin-top:24px;font-size:15px;color:var(--muted)}
+@media(max-width:800px){.mk{grid-template-columns:1fr}}
+footer{background:#111;color:#E9E7DD;text-align:center;padding:36px 20px;font-size:14px}
+footer b{color:var(--am)}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="hd">
+ <div class="w top"><b>AXIA <i>×</i> ROSA BONI</b><span>Proposta Axia · 17/12/2026 · válida por 15 dias</span></div>
+ <div class="w hero">
+  <div>
+   <h1>Uma plataforma para Tantto, Valpemec e Mogipemec</h1>
+   <p>Sites novos, painéis de gestão, QR code de produto e, nas próximas fases, catálogo ligado ao ERP e loja virtual. Tudo num mesmo motor, com a marca de cada empresa, mantido e evoluído pela Axia.</p>
+   <div class="kpi" id="kpi"></div>
+  </div>
+  <div class="pic" role="img" aria-label="Composição de autopeças com as marcas Tantto, Valpemec e Mogipemec">
+   <div class="marcas">
+    <div><span class="tt">TANTTO</span></div>
+    <div><img src="img/valpemec-logo.png" alt="Valpemec"></div>
+    <div><img src="img/mogipemec-logo.png" alt="Mogipemec"></div>
+   </div>
+  </div>
+ </div>
+</header>
+<div class="navb"><nav class="sc scroll"><a href="#projetos">Projetos</a><a href="#tec">Tecnologias</a><a href="#arquitetura">Arquitetura</a><a href="#prazo">Evoluções e prazo</a><a href="#investimento">Investimento</a><a href="#assinatura">Assinatura</a><a href="#mercado">Mercado</a></nav></div>
+
+<section id="projetos"><div class="w">
+ <h2>O que já está pronto para ver</h2>
+ <p class="lead">Os três projetos rodam hoje como sites navegáveis. A Tantto já está com o QR code em produção; Valpemec e Mogipemec estão em protótipo completo, prontos para sair do Wix.</p>
+ <div class="pj" id="pj"></div>
+</div></section>
+
+<section id="tec"><div class="w">
+ <h2>Tecnologias usadas</h2>
+ <p class="lead">Código próprio, leve e portátil: sem WordPress, Elementor ou plataformas fechadas. O grupo é dono do conteúdo e pode trocar de hospedagem sem refazer nada.</p>
+ <div class="tg" id="tg"></div>
+ <div class="chips" aria-label="Resumo da pilha" id="chips"></div>
+</div></section>
+
+<section id="arquitetura"><div class="w arq">
+ <div>
+  <h2>Um motor, três marcas</h2>
+  <p class="lead">A base da Tantto virou a plataforma do grupo. Marca, logo, lojas e textos de cada empresa ficam num arquivo de dados: abrir um quarto site é preencher esse arquivo, não programar de novo.</p>
+  <p class="lead">Cada melhoria feita para uma empresa, como a busca por placa ou o painel de banners, passa a valer para as outras.</p>
+ </div>
+ <div class="dg" aria-label="Diagrama da plataforma">
+  <div class="lin"><div class="bx mc">Tantto<small>site em 5 idiomas + QR</small></div><div class="bx mc">Valpemec<small>2 lojas + marketplaces</small></div><div class="bx mc">Mogipemec<small>loja de Mogi das Cruzes</small></div></div>
+  <div class="seta">usam a mesma</div>
+  <div class="core"><b>Plataforma Axia</b><span>painel com 2FA · banners por idioma e dispositivo · produtos e categorias · Journal · LGPD · auditoria</span></div>
+  <div class="seta">ligada a</div>
+  <div class="lin"><div class="bx int">ERP das lojas</div><div class="bx int">Base de produtos da Tantto</div><div class="bx int">Placa, Pix e cartão</div></div>
+ </div>
+</div></section>
+
+<section id="prazo"><div class="w">
+ <h2>Evoluções e prazo: cerca de 5 meses</h2>
+ <p class="lead">Começando em 07/01/2027, com cada fase validada pela diretoria antes da próxima. As fases 2 e 3 dependem do acesso ao ERP das lojas.</p>
+ <div class="fs" id="fs"></div>
+ <div class="barra" id="barra" aria-label="Linha do tempo em semanas"></div>
+ <div class="alerta"><b>O ponto que mais pesa no prazo e no preço:</b> preço, estoque e aplicação por veículo precisam sair do ERP de forma confiável, por API ou exportação. Com isso em mãos, as fases 2 e 3 ficam dentro do previsto.</div>
+</div></section>
+
+<section id="investimento"><div class="w inv">
+ <div>
+  <h2>Investimento na implantação</h2>
+  <p class="lead">Valores por item, ao lado da faixa que o mercado cobra pelo mesmo tipo de entrega.</p>
+  <table class="stack"><thead><tr><th>Item</th><th>Mercado</th><th>Axia</th></tr></thead><tbody id="itens"></tbody></table>
+  <p class="fora"><b>Fora do escopo, pago direto pelo grupo:</b> hospedagem GoDaddy e domínios, taxas do meio de pagamento por venda, consulta de placa por pacote, frete, licença e taxas do fornecedor do ERP, fotos profissionais e verba de anúncios.</p>
+ </div>
+ <div class="tot">
+  <span>Pacote do grupo, fases 1 a 3</span>
+  <b id="pacote"></b>
+  <p>de <s id="soma"></s> pelos itens avulsos</p>
+  <p>Pagamento por fase validada: 30% no aceite e o restante na entrega de cada fase, ou em até 10 parcelas mensais.</p>
+  <hr>
+  <h3>Prefere investir menos agora?</h3>
+  <p>Implantação de <b style="display:inline;font-size:inherit;color:var(--am)" id="saas"></b> e a plataforma fica licenciada pela assinatura Evolução, com contrato mínimo de 24 meses.</p>
+ </div>
+</div></section>
+
+<section id="assinatura"><div class="w">
+ <h2>Assinatura mensal do grupo</h2>
+ <p class="lead">Um valor fixo por mês cobre os três sites, os painéis e o sistema de QR code: manutenção, segurança e evolução contínua.</p>
+ <div class="pl" id="pl"></div>
+ <p class="cond">Contrato de 12 meses com reajuste anual pelo IPCA. Horas não usadas não acumulam. Pedidos além das horas do plano são orçados à parte. A assinatura começa quando o primeiro site sai do protótipo e vai para o servidor.</p>
+</div></section>
+
+<section id="mercado"><div class="w">
+ <h2>Como chegamos aos valores</h2>
+ <p class="lead">Faixas publicadas em guias de preço de 2026. Os valores da Axia ficam no meio delas, porque a base já existe e foi validada na Tantto.</p>
+ <div class="mk" id="mk"></div>
+ <p class="fontes" id="fontes"></p>
+</div></section>
+
+<footer><b>Axia Tecnologia e Gestão</b> · contato@axiasuporte.com.br · WhatsApp (11) 93088-5099<br>Proposta preparada para a Rosa Boni em 17/12/2026.</footer>
+
+<script>
+{
+/* ===== Valores editáveis da proposta ===== */
+const PACOTE=98000, SAAS=48000;
+const GRUPOS=[
+ ['Tantto Automotive',[
+  ['Site novo em 5 idiomas','Português, inglês, espanhol, italiano e mandarim; catálogo com PDF, Onde encontrar, Seja distribuidor, importadores','R$ 6–18 mil',14000],
+  ['Plataforma V2 com painel de gestão','Login com 2FA, banners por posição, idioma e dispositivo com histórico, produtos com foto e categorias, ajuda, cookies e LGPD','R$ 15–45 mil',18000],
+  ['Sistema de QR code de produto','Base de produtos sincronizada com o sistema atual, página do produto em 5 idiomas, mapa dos mais vistos por estado, etiquetas na Zebra','R$ 10–60 mil',20000]]],
+ ['Valpemec',[
+  ['Fase 1 · Site e painel no servidor','Saída do Wix para a GoDaddy, painel real com 2FA, lojas, Journal, banners de Mercado Livre e Shopee','R$ 6–18 mil',11000],
+  ['Fase 2 · Catálogo ligado ao ERP','Produtos, preço, estoque e fotos vindos do ERP; busca real por placa e por veículo','R$ 10–60 mil',18000],
+  ['Fase 3 · Loja virtual','Carrinho, Pix, cartão e boleto, frete e retirada na loja, pedidos no painel e de volta ao ERP','R$ 13–50 mil',24000],
+  ['Fase 4 · Área de oficinas (opcional)','Cadastro por CNPJ aprovado, preço por perfil, pedido direto','R$ 8–20 mil',8000,1]]],
+ ['Mogipemec',[
+  ['Fase 1 · Site e painel no servidor','Mesma plataforma e identidade, saída do Wix, fotos da loja e Journal','R$ 3–8 mil',6000],
+  ['Fases 2 e 3 · Catálogo e loja ativados','Mesmo catálogo e loja da Valpemec, com os dados e o estoque da Mogipemec','R$ 8–30 mil',9000]]]];
+const PLANOS=[
+ ['Essencial',1900,'Para manter tudo no ar e seguro.',['3 sites, painéis e QR code monitorados','Backups, atualizações e correções','Suporte por chamado e WhatsApp','Até 8 h/mês de ajustes']],
+ ['Evolução',3900,'Para os sites venderem mais a cada mês.',['Tudo do Essencial','Até 24 h/mês de evolução da plataforma','Banners de campanha e marketplaces','Journal: 2 artigos/mês por empresa','SEO contínuo e relatório mensal de acessos'],1],
+ ['Completo',6900,'Para a Axia operar junto com o time.',['Tudo do Evolução','Até 48 h/mês de evolução','Operação da loja virtual: vitrines, promoções e cadastros','Reunião mensal de resultados com a diretoria']]];
+const FASES=[
+ ['Fase 1','Semanas 1–4 · janeiro','Sites no ar',['Valpemec e Mogipemec na GoDaddy, fora do Wix','Painel real com 2FA','Site novo da Tantto no domínio oficial']],
+ ['Fase 2','Semanas 5–12 · fev. e mar.','Catálogo e placa',['Produtos, preço e estoque do ERP','Busca real por placa e veículo','Fotos e aplicação por peça']],
+ ['Fase 3','Semanas 13–20 · mar. a mai.','Loja virtual',['Pix, cartão, boleto e frete','Retirada em cada loja','Pedido volta para o ERP']],
+ ['Fase 4','Semanas 21–24 · junho','Opcionais',['Área de oficinas com preço por perfil','Portal do Seller da Tantto (orçado à parte)'],1]];
+const BARRA=[['Fase 1',0,4],['Fase 2',4,12],['Fase 3',12,20],['Fase 4',20,24,1]];
+const TEC=[
+ ['Front-end','M3 5h18v4H3zm0 6h8v8H3zm10 0h8v8h-8z',['HTML5, CSS3 e JavaScript puro, sem frameworks pesados','Responsivo: celular, tablet e computador','Carrossel com transição em fumaça (canvas e filtro SVG)','Mapas SVG interativos, como o do Brasil por estado']],
+ ['Servidor e dados','M4 4h16v6H4zm0 10h16v6H4zM7 6h2v2H7zm0 10h2v2H7z',['PHP próprio com MySQL no cPanel da GoDaddy','Portátil para qualquer hospedagem com PHP','Rotinas automáticas (cron) de carga de produtos','Logs de auditoria de cada alteração']],
+ ['Segurança e LGPD','M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z',['Login com dois fatores (2FA) no painel','HTTPS em todos os endereços','Aviso de cookies e página LGPD','Backups versionados de cada entrega']],
+ ['Integrações','M7 7h4v4H7zm6 6h4v4h-4zM9 11v4h4v-2h-2v-2zm4-4h2v4h-2z',['API do sistema atual de produtos da Tantto','ERP das lojas e consulta de placa (fase 2)','Pix, cartão e boleto (fase 3)','WhatsApp por loja, rotas no Google Maps, lojas oficiais no Mercado Livre e na Shopee']],
+ ['Conteúdo e idiomas','M4 5h16v2H4zm0 4h10v2H4zm0 4h16v2H4zm0 4h10v2H4z',['Site da Tantto em 5 idiomas, com páginas de importadores','Banners por posição, idioma e dispositivo, com histórico','Journal (blog) editável no painel','Catálogo em PDF com cadastro para baixar']],
+ ['Infra e produção','M3 6h18v12H3zm3 3v6h2V9zm4 0v6h2V9z',['GoDaddy cPanel e DNS no Registro.br','Servidores atuais da Tantto na Azure, integrados','Git e GitHub para versões e protótipos','Etiquetas holográficas em impressora Zebra (ZPL)']]];
+const CHIPS=['PHP','MySQL','JavaScript','HTML5','CSS3','SVG','2FA','LGPD','cPanel','GoDaddy','Azure','GitHub','REST API','Cron','ZPL Zebra','i18n 5 idiomas','WhatsApp','Google Maps'];
+const PROJ=[
+ ['tt','Tantto Automotive','QR em produção · V2 em validação',1,[
+  ['Site novo','sem WordPress, em português, inglês, espanhol, italiano e mandarim'],
+  ['Catálogo','com PDF para baixar mediante cadastro, Onde encontrar e Seja distribuidor'],
+  ['Painel V2','banners por posição, idioma e dispositivo, produtos com foto e categorias, ajuda, LGPD e 2FA'],
+  ['QR code','página do produto em 5 idiomas, base sincronizada com o sistema atual e mapa dos produtos mais vistos por estado'],
+  ['Etiquetas','QR holográfico calibrado na impressora Zebra']],
+  [['Ver o site V2','https://novo2.tanttoautomotive.com/']]],
+ ['img/valpemec-logo.png','Valpemec','Protótipo navegável',0,[
+  ['Busca por placa','ou por montadora e modelo, com Minha garagem e a aplicação de cada peça'],
+  ['Carrinho','que fecha o pedido no WhatsApp da loja escolhida'],
+  ['Lojas','São José dos Campos e Jacareí, com mapa, rota, novo horário e os 2 eletropostos'],
+  ['Carrossel','com transição em fumaça e banners das lojas oficiais no Mercado Livre e na Shopee'],
+  ['Journal, oficinas e painel','artigos próprios, cadastro de oficina parceira e gestão de conteúdo']],
+  [['Ver o site','https://www.axiasuporte.com.br/valpemec/'],['Ver o painel','https://www.axiasuporte.com.br/valpemec/admin/']]],
+ ['img/mogipemec-logo.png','Mogipemec','Protótipo navegável',0,[
+  ['Mesma plataforma','e identidade da Valpemec, com a marca e os dados da Mogipemec'],
+  ['Quem somos','história desde 1994, +20 mil itens e carrossel com fotos da loja'],
+  ['Loja','Av. Francisco Ferreira Lopes, com mapa, rota e WhatsApp'],
+  ['Peças','as linhas do site atual, mais elétrica, com busca por placa'],
+  ['Journal','artigos originais no lugar das dicas copiadas de outros sites']],
+  [['Ver o site','https://www.axiasuporte.com.br/mogipemec/']]]];
+const MK=[
+ ['Site institucional com gerenciador de conteúdo','R$ 6.000 a R$ 18.000','Freelancer e estúdio, 2026 (Jobrise)'],
+ ['Painel com login e permissões','R$ 15.000 a R$ 45.000','Sistema web sob medida (Jobrise)'],
+ ['Integração com ERP ou CRM','R$ 10.000 a R$ 60.000','Por integração (Jobrise)'],
+ ['E-commerce pequeno sob medida','R$ 8.000 a R$ 30.000','Mais gateway de pagamento: R$ 5.000 a R$ 20.000 (Jobrise)'],
+ ['E-commerce do zero com desenvolvedor','R$ 2.000 a R$ 50.000','Investimento inicial (E-commerce na Prática)'],
+ ['Valor por hora, pleno e sênior','R$ 90 a R$ 350','Freelancer no Brasil, 2026 (Jobrise)'],
+ ['Manutenção de site corporativo','A partir de R$ 1.100/mês','Agências de manutenção (Hostinger)'],
+ ['Contrato mensal de 20 h e de 40 h','R$ 3.000 a R$ 8.000 e R$ 6.000 a R$ 16.000','Retainer de desenvolvimento (Jobrise)']];
+const FONTES=[['Jobrise: preços de freelancer no Brasil em 2026','https://jobrise.io/pt/blog/freelance-developer-brasil-2026-precos/'],['Hostinger: quanto custa manter um site em 2026','https://www.hostinger.com/br/tutoriais/quanto-custa-manter-um-site'],['E-commerce na Prática: desenvolvimento de loja virtual','https://ecommercenapratica.com/?p=69632'],['Nuvemshop: quanto custa um site em 2026','https://www.nuvemshop.com.br/blog/quanto-custa-um-site/']];
+
+/* ===== Montagem ===== */
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const $=i=>document.getElementById(i);
+let soma=0,somaOp=0;
+$('itens').innerHTML=GRUPOS.map(([g,l])=>`<tr class="gr"><td colspan="3">${g}</td></tr>`+l.map(([t,d,r,v,op])=>{if(op)somaOp+=v;else soma+=v;return `<tr><td>${t}${op?' <em style="color:var(--muted)">(opcional)</em>':''}<small>${d}</small></td><td class="ref">${r}</td><td>${brl(v)}</td></tr>`}).join('')).join('')+`<tr class="sub"><td>Soma das fases 1 a 3</td><td></td><td>${brl(soma)}</td></tr><tr><td>Opcional (fase 4)</td><td></td><td>${brl(somaOp)}</td></tr>`;
+$('pacote').textContent=brl(PACOTE);$('soma').textContent=brl(soma);$('saas').textContent=brl(SAAS);
+$('kpi').innerHTML=[[brl(PACOTE),'implantação do grupo'],['5 meses','prazo das fases 1 a 3'],['a partir de '+brl(PLANOS[0][1]),'assinatura mensal']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+$('pj').innerHTML=PROJ.map(([lg,n,st,lar,l,lk])=>`<article><div class="cab">${lg==='tt'?'<span class="tt">TANTTO</span>':`<img src="${lg}" alt="${n}">`}<span class="st${lar?' lar':''}">${st}</span></div><div class="corpo"><h3>${n}</h3><ul>${l.map(([b,t])=>`<li><b>${b}</b> ${t}</li>`).join('')}</ul><div class="lk">${lk.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}</div></div></article>`).join('');
+$('tg').innerHTML=TEC.map(([t,p,l])=>`<article><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>${t}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></article>`).join('');
+$('chips').innerHTML=CHIPS.map(c=>`<span>${c}</span>`).join('');
+$('fs').innerHTML=FASES.map(([f,q,t,l,op])=>`<div class="${op?'op':''}"><b>${f}</b><i>${q}</i><h3>${t}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+$('barra').innerHTML=BARRA.map(([f,a,b,op])=>`<div class="${op?'op':''}"><b>${f} · sem. ${a+1}–${b}</b><i style="display:block"><span style="margin-left:${a/24*100}%;width:${(b-a)/24*100}%"></span></i></div>`).join('');
+$('pl').innerHTML=PLANOS.map(([n,v,d,l,r])=>`<article class="${r?'rec':''}"><h3>${n}</h3><b>${brl(v)}<small>/mês</small></b><p>${d}</p><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></article>`).join('');
+$('mk').innerHTML=MK.map(([t,v,s])=>`<div><span>${t}</span><b>${v}</b><small>${s}</small></div>`).join('');
+$('fontes').innerHTML='Fontes: '+FONTES.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(' · ')+'.';
+}
+</script>
+</body>
+</html>
