@@ -20,7 +20,7 @@ Isso recria as páginas e o `sitemap.xml`. Pastas que começam com `_` não são
 - **Busca**: índice por idioma em `assets/busca/`, gerado junto.
 - Ao mudar `site.css`, `site.js` ou a busca, trocar a data `?v=` no `index.html` (e no `site.js`, para a busca).
 
-## Gestão do site (portal, menu Axia > Gestão do site; em preparação, ainda não publicada)
+## Gestão do site (portal, menu Axia > Gestão do site; publicada em 25/12/2026)
 - **Fonte**: a barra, o rodapé e a home agora são editados em `_gerador/modelo.html`. Tudo que está fora de `_gerador/` nas páginas públicas é resultado.
 - **Conteúdo editável**: `_gerador/conteudo/` (`recados.json`, `jornal.json`, `textos.json`, `contato.json`, `versao.json`), gravado pela tela. Textos nos três idiomas (pt, en, es). `textos.json` guarda só as trocas: `k` é o texto original em português do modelo. Se o texto original mudar no modelo, a troca deixa de valer.
 - **Caminho**: rascunho no Firestore (`site/rascunho`, `siteImagens`) > robô Axia Monitor (`acao: site`, op `publicar`) confere e grava um commit no `gh-pages` > `.github/workflows/site.yml` roda o gerador e pede a publicação do Pages > a tela acompanha `/assets/gestao/versao.json`.
