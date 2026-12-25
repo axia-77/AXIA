@@ -18,9 +18,11 @@
       "es": "Artemis II llevó a cuatro astronautas cerca de la Luna, la memoria subió de precio por la inteligencia artificial, Apple mostró su primer iPhone plegable y GTA 6 llegó a las tiendas."
     },
     "imagem": "/assets/jornal/2026-12-mundo.webp",
+    "video": false,
     "links": {
       "instagram": "https://www.instagram.com/p/DhQN6d9wLpY/"
     },
+    "oculto": false,
     "fontes": [
       {
         "nome": "AFP, via O Povo",
@@ -55,9 +57,11 @@
       "es": "Pix, el sistema de pagos de Brasil, cumplió 6 años con 154 millones de usuarios particulares, y el Redata pasó a suspender impuestos en la compra de equipos para centros de datos en el país."
     },
     "imagem": "/assets/jornal/2026-12-brasil.webp",
+    "video": false,
     "links": {
       "instagram": "https://www.instagram.com/p/DhIfh48w5uu/"
     },
+    "oculto": false,
     "fontes": [
       {
         "nome": "Agência Gov (Pix)",
@@ -92,6 +96,7 @@
     "links": {
       "instagram": "https://www.instagram.com/reel/DhDV9j_SxSw/"
     },
+    "oculto": false,
     "fontes": [
       {
         "nome": "Febraban, via Diário do Comércio",
@@ -118,9 +123,11 @@
       "es": "Lo que recomiendan los bancos para comprar y pagar con seguridad: de la dirección de la tienda al nombre de quien cobra la factura."
     },
     "imagem": "/assets/jornal/2026-12-golpes.webp",
+    "video": false,
     "links": {
       "instagram": "https://www.instagram.com/p/Dg-MZmjhSTo/"
     },
+    "oculto": false,
     "fontes": [
       {
         "nome": "Febraban, via Fast Company Brasil",

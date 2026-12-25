@@ -1,7 +1,8 @@
 [
   {
+    "id": "recesso-2026",
     "tipo": {
-      "pt": "Recado",
+      "pt": "Recado - Teste",
       "en": "Notice",
       "es": "Aviso"
     },
@@ -22,11 +23,13 @@
       "es": "Dejar un mensaje"
     },
     "link": "/#contato",
+    "imagem": "",
     "inicio": "2026-12-18",
     "fim": "2027-01-03",
-    "id": "recesso-2026"
+    "oculto": false
   },
   {
+    "id": "status-sefaz",
     "tipo": {
       "pt": "Serviço aberto",
       "en": "Free service",
@@ -49,9 +52,13 @@
       "es": "Abrir el Estado SEFAZ"
     },
     "link": "/status-sefaz/",
-    "id": "status-sefaz"
+    "imagem": "",
+    "inicio": "",
+    "fim": "",
+    "oculto": false
   },
   {
+    "id": "video-golpes",
     "tipo": {
       "pt": "Publicação",
       "en": "Post",
@@ -77,6 +84,6 @@
     "imagem": "/assets/jornal/2026-12-reel.webp",
     "inicio": "2026-12-17",
     "fim": "2027-01-15",
-    "id": "video-golpes"
+    "oculto": false
   }
 ]
