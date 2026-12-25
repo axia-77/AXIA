@@ -1,0 +1,31 @@
+[
+  {
+    "tipo": "Recado",
+    "cor": "dourado",
+    "titulo": "Recesso de fim de ano",
+    "texto": "Voltamos em 04/01/2027. Mensagens recebidas agora serão respondidas na volta.",
+    "botao": "Deixar mensagem",
+    "link": "/#contato",
+    "inicio": "2026-12-18",
+    "fim": "2027-01-03"
+  },
+  {
+    "tipo": "Serviço aberto",
+    "cor": "azul",
+    "titulo": "A SEFAZ está no ar?",
+    "texto": "Veja a situação da NF-e e do CT-e em cada estado, ao vivo e sem login.",
+    "botao": "Abrir o Status SEFAZ",
+    "link": "/status-sefaz/"
+  },
+  {
+    "tipo": "Publicação",
+    "cor": "claro",
+    "titulo": "Os 5 golpes mais comuns no fim de ano",
+    "texto": "Um vídeo de 24 segundos para mandar no grupo da equipe.",
+    "botao": "Assistir no Instagram",
+    "link": "https://www.instagram.com/reel/DhDV9j_SxSw/",
+    "imagem": "/assets/jornal/2026-12-reel.webp",
+    "inicio": "2026-12-17",
+    "fim": "2027-01-15"
+  }
+]

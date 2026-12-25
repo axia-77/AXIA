@@ -1,3 +1,10 @@
+/* Textos dos scripts por idioma (português é o padrão) */
+var AXIA_TX = {
+  pt: { claro: 'Mudar para o tema claro', escuro: 'Mudar para o tema escuro', campos: 'Preencha nome e mensagem.', email: 'Confira o e-mail.', lgpd: 'Marque a autorização de contato.', enviando: 'Enviando...', falha: 'Falha no envio.', ok: 'Recebemos sua mensagem. A equipe Axia responde em breve no seu e-mail ou WhatsApp.', wa: 'Se preferir, chame no WhatsApp (11) 93088-5099.' },
+  en: { claro: 'Switch to light theme', escuro: 'Switch to dark theme', campos: 'Please fill in your name and message.', email: 'Please check the email address.', lgpd: 'Please tick the contact authorization.', enviando: 'Sending...', falha: 'The message was not sent.', ok: 'We got your message. The Axia team will reply soon by email or WhatsApp.', wa: 'If you prefer, message us on WhatsApp: +55 11 93088-5099.' },
+  es: { claro: 'Cambiar al tema claro', escuro: 'Cambiar al tema oscuro', campos: 'Completa el nombre y el mensaje.', email: 'Revisa el correo electrónico.', lgpd: 'Marca la autorización de contacto.', enviando: 'Enviando...', falha: 'No se pudo enviar.', ok: 'Recibimos tu mensaje. El equipo de Axia responderá pronto por correo o WhatsApp.', wa: 'Si prefieres, escríbenos por WhatsApp: +55 11 93088-5099.' }
+}[(document.documentElement.lang || 'pt').slice(0, 2)];
+
 /* Axia — scripts do site (tema, menu, consentimento LGPD e medição GA4) */
 (function () {
   'use strict';
@@ -20,7 +27,7 @@
   var themeBtn = document.getElementById('themeBtn');
   function syncTheme() {
     var dark = root.getAttribute('data-theme') === 'dark';
-    if (themeBtn) themeBtn.setAttribute('aria-label', dark ? 'Mudar para o tema claro' : 'Mudar para o tema escuro');
+    if (themeBtn) themeBtn.setAttribute('aria-label', dark ? AXIA_TX.claro : AXIA_TX.escuro);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', dark ? '#0A1C2E' : '#FFFFFF');
   }
@@ -130,28 +137,142 @@
   var btn = form.querySelector('.ct-enviar');
   var params = new URLSearchParams(location.search);
   var interesse = params.get('interesse');
-  if (interesse) { var sel = form.elements.interesse; for (var i = 0; i < sel.options.length; i++) if (sel.options[i].text.toLowerCase() === interesse.toLowerCase()) sel.selectedIndex = i; }
+  if (interesse) { var sel = form.elements.interesse; for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value.toLowerCase() === interesse.toLowerCase()) sel.selectedIndex = i; }
   var origem = [params.get('utm_source'), params.get('utm_campaign')].filter(Boolean).join(' / ') || (document.referrer && document.referrer.indexOf(location.host) === -1 ? document.referrer.slice(0, 120) : '');
   function aviso(t, erro) { msg.textContent = t; msg.className = 'ct-msg' + (erro ? ' err' : ''); }
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var f = form.elements;
-    if (!f.nome.value.trim() || !f.mensagem.value.trim()) return aviso('Preencha nome e mensagem.', true);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim())) return aviso('Confira o e-mail.', true);
-    if (!f.lgpd.checked) return aviso('Marque a autorização de contato.', true);
+    if (!f.nome.value.trim() || !f.mensagem.value.trim()) return aviso(AXIA_TX.campos, true);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim())) return aviso(AXIA_TX.email, true);
+    if (!f.lgpd.checked) return aviso(AXIA_TX.lgpd, true);
     btn.disabled = true;
-    aviso('Enviando...');
+    aviso(AXIA_TX.enviando);
     var dados = { acao: 'contato', nome: f.nome.value, empresa: f.empresa.value, email: f.email.value, telefone: f.telefone.value, cidade: f.cidade.value,
       interesse: f.interesse.value, mensagem: f.mensagem.value, site: f.site.value, lgpd: true, t: Date.now() - inicio, pagina: location.pathname, origem: origem };
     fetch(ROBO, { method: 'POST', body: JSON.stringify(dados) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (!j.ok) throw new Error(j.erro || 'Falha no envio.');
+        if (!j.ok) throw new Error((document.documentElement.lang === 'pt-BR' && j.erro) || AXIA_TX.falha);
         form.reset();
-        aviso('Recebemos sua mensagem. A equipe Axia responde em breve no seu e-mail ou WhatsApp.');
+        aviso(AXIA_TX.ok);
         if (window.gtag) window.gtag('event', 'generate_lead', { method: 'formulario' });
       })
-      .catch(function (err) { aviso((err && err.message ? err.message + ' ' : '') + 'Se preferir, chame no WhatsApp (11) 93088-5099.', true); })
+      .catch(function (err) { aviso((err && err.message ? err.message + ' ' : '') + AXIA_TX.wa, true); })
       .then(function () { btn.disabled = false; });
+  });
+})();
+
+/* ---------- Cabeçalho: menus Login e idioma, busca, recados e jornal ---------- */
+(function () {
+  'use strict';
+  var lang = (document.documentElement.lang || 'pt').slice(0, 2);
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* Menus suspensos */
+  var menus = [['loginBtn', 'loginMenu'], ['langBtn', 'langMenu']].map(function (p) { return { b: $(p[0]), m: $(p[1]) }; }).filter(function (x) { return x.b && x.m; });
+  function abrir(x, sim) { x.m.hidden = !sim; x.b.setAttribute('aria-expanded', sim ? 'true' : 'false'); }
+  function fecharMenus() { menus.forEach(function (x) { abrir(x, false); }); }
+  menus.forEach(function (x) {
+    x.b.addEventListener('click', function () { var sim = x.m.hidden; fecharMenus(); fecharBusca(); abrir(x, sim); });
+    x.m.addEventListener('click', function (e) { if (e.target.closest('a')) abrir(x, false); });
+  });
+  document.addEventListener('click', function (e) {
+    menus.forEach(function (x) { if (!x.m.hidden && !x.b.parentNode.contains(e.target)) abrir(x, false); });
+    if (painel && !painel.hidden && !e.target.closest('.hb')) fecharBusca();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    menus.forEach(function (x) { if (!x.m.hidden) { abrir(x, false); x.b.focus(); } });
+    if (painel && !painel.hidden) { fecharBusca(); btnBusca.focus(); }
+  });
+  /* Troca de idioma mantém a parte da página em que a pessoa está */
+  Array.prototype.forEach.call(document.querySelectorAll('a[data-lang]'), function (a) {
+    a.addEventListener('click', function () { if (location.hash) a.href = a.href.split('#')[0] + location.hash; });
+  });
+
+  /* Busca */
+  var T = {
+    pt: { pagina: 'Página', 'case': 'Case', jornal: 'Jornal', faq: 'Pergunta', nada: 'Nada encontrado para', dica: 'Tente outra palavra ou fale com a gente.', erro: 'A busca não carregou. Tente de novo em instantes.', sug: 'Mais procurados' },
+    en: { pagina: 'Page', 'case': 'Case study', jornal: 'News', faq: 'Question', nada: 'No results for', dica: 'Try another word or contact us.', erro: 'Search did not load. Please try again shortly.', sug: 'Popular searches' },
+    es: { pagina: 'Página', 'case': 'Caso', jornal: 'Noticias', faq: 'Pregunta', nada: 'Sin resultados para', dica: 'Prueba con otra palabra o contáctanos.', erro: 'La búsqueda no cargó. Inténtalo de nuevo en unos instantes.', sug: 'Más buscados' }
+  }[lang];
+  var SUG = ['/suporte-de-ti/', '/software/', '/redes-e-cabeamento/', '/status-sefaz/'];
+  var btnBusca = $('buscaBtn'), painel = $('buscaPainel'), campo = $('buscaInput'), res = $('buscaRes'), dados = null;
+
+  function norm(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function fecharBusca() { if (painel && !painel.hidden) { painel.hidden = true; btnBusca.setAttribute('aria-expanded', 'false'); } }
+  function item(x) {
+    var a = document.createElement('a'); a.href = x.u;
+    var k = document.createElement('small'), b = document.createElement('b'), d = document.createElement('span');
+    k.textContent = T[x.k]; b.textContent = x.t; d.textContent = x.d;
+    a.appendChild(k); a.appendChild(b); a.appendChild(d);
+    a.addEventListener('click', fecharBusca);
+    return a;
+  }
+  function aviso(txt) { res.textContent = ''; var p = document.createElement('p'); p.textContent = txt; res.appendChild(p); }
+  function mostrar() {
+    if (!dados) return;
+    var q = norm(campo.value.trim());
+    if (!q) {
+      aviso(T.sug);
+      dados.filter(function (x) { return x.k === 'pagina' && SUG.some(function (s) { return x.u.slice(-s.length) === s; }); }).forEach(function (x) { res.appendChild(item(x)); });
+      return;
+    }
+    var ps = q.split(/\s+/);
+    var achados = dados.map(function (x) {
+      var n = 0;
+      for (var i = 0; i < ps.length; i++) {
+        var p = ps[i], v = x.nt.split(/\W+/).some(function (w) { return w.indexOf(p) === 0; }) ? 10 : x.nt.indexOf(p) >= 0 ? 6 : x.nd.indexOf(p) >= 0 ? 3 : x.nx.indexOf(p) >= 0 ? 1 : 0;
+        if (!v) return null;
+        n += v;
+      }
+      return { x: x, n: n + (x.k === 'pagina' ? 2 : 0) };
+    }).filter(Boolean).sort(function (a, b) { return b.n - a.n; }).slice(0, 8);
+    if (!achados.length) return aviso(T.nada + ' "' + campo.value.trim() + '". ' + T.dica);
+    res.textContent = '';
+    achados.forEach(function (a) { res.appendChild(item(a.x)); });
+  }
+  function carregar() {
+    if (dados) return mostrar();
+    fetch('/assets/busca/' + lang + '.json?v=20261225').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      j.forEach(function (x) { x.nt = norm(x.t); x.nd = norm(x.d); x.nx = norm(x.x || ''); });
+      dados = j; mostrar();
+    }).catch(function () { aviso(T.erro); });
+  }
+  if (btnBusca && painel) {
+    btnBusca.addEventListener('click', function () {
+      if (!painel.hidden) return fecharBusca();
+      fecharMenus();
+      painel.hidden = false; btnBusca.setAttribute('aria-expanded', 'true');
+      campo.focus(); carregar();
+    });
+    $('buscaFechar').addEventListener('click', function () { fecharBusca(); btnBusca.focus(); });
+    campo.addEventListener('input', mostrar);
+    $('buscaForm').addEventListener('submit', function (e) { e.preventDefault(); var a = res.querySelector('a'); if (a && campo.value.trim()) a.click(); });
+  }
+
+  /* Recados: aparecem e somem sozinhos nas datas marcadas (dia no horário de Brasília) */
+  var sec = $('recados');
+  if (sec) {
+    var hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), vivos = 0;
+    Array.prototype.forEach.call(sec.querySelectorAll('.rec'), function (r) {
+      var i = r.getAttribute('data-inicio'), f = r.getAttribute('data-fim');
+      r.hidden = !!((i && hoje < i) || (f && hoje > f));
+      if (!r.hidden) vivos++;
+    });
+    sec.hidden = !vivos;
+  }
+
+  /* Jornal: datas no formato do idioma e filtro por editoria */
+  if (lang === 'en') Array.prototype.forEach.call(document.querySelectorAll('.jn-meta time'), function (t) {
+    t.textContent = new Date(t.getAttribute('datetime') + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  });
+  var filtros = $('jnFiltros');
+  if (filtros) filtros.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    Array.prototype.forEach.call(filtros.children, function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    var ed = b.getAttribute('data-ed');
+    Array.prototype.forEach.call(document.querySelectorAll('#jnTodas .jn'), function (a) { a.hidden = !!ed && a.getAttribute('data-ed') !== ed; });
   });
 })();

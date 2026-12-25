@@ -8,6 +8,10 @@
 <meta name="theme-color" content="#0A1C2E">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://www.axiasuporte.com.br/telefonia-voip/">
+<link rel="alternate" hreflang="pt-BR" href="https://www.axiasuporte.com.br/telefonia-voip/">
+<link rel="alternate" hreflang="en" href="https://www.axiasuporte.com.br/en/telefonia-voip/">
+<link rel="alternate" hreflang="es" href="https://www.axiasuporte.com.br/es/telefonia-voip/">
+<link rel="alternate" hreflang="x-default" href="https://www.axiasuporte.com.br/telefonia-voip/">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Axia Suporte PME">
@@ -92,25 +96,14 @@
     } catch (e) {}
   })();
 </script>
-<link rel="stylesheet" href="/assets/site.css?v=20261214">
+<link rel="stylesheet" href="/assets/site.css?v=20261225">
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
-<!-- BARRA UTILITÁRIA -->
-<div class="util">
-  <div class="wrap">
-    <span class="regions">São José dos Campos · Vale do Paraíba · Litoral Norte · São Paulo e Região Metropolitana</span>
-    <span style="display:flex;gap:18px;align-items:center">
-      <a href="tel:+5511930885099">(11) 93088-5099</a>
-      <a class="client" href="/portal/" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2BC4C4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Área do cliente</a>
-    </span>
-  </div>
-</div>
-
 <!-- TOPO -->
-<header class="top">
-  <div class="wrap">
+<header class="top hb">
+  <div class="wrap hb-row">
     <a href="/#inicio" class="logo" aria-label="Axia Suporte PME, página inicial">
       <span class="logo-h" style="gap:11px">
         <svg viewBox="335 170 340 280" style="height:40px;width:auto" aria-hidden="true">
@@ -123,24 +116,53 @@
         </span>
       </span>
     </a>
-    <nav class="mainnav" id="mainnav" aria-label="Menu principal">
+    <div class="hb-tools">
+      <button class="hb-item hb-ico" id="buscaBtn" type="button" aria-label="Buscar no site" aria-expanded="false" aria-controls="buscaPainel"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <div class="hb-drop">
+        <button class="hb-item" id="loginBtn" type="button" aria-expanded="false" aria-controls="loginMenu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span class="hb-tx">Login</span><svg class="hb-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="hb-menu" id="loginMenu" hidden>
+          <a href="/portal/" target="_blank" rel="noopener"><b>Portal do cliente</b><span>Seus sistemas, suporte e avisos da Axia</span></a>
+          <a href="/apis/" target="_blank" rel="noopener"><b>APIS</b><span>Chamados, comunicados e checklist da sua rede</span></a>
+          <a href="/#contato" class="hb-alt">Ainda não é cliente? Fale com a Axia</a>
+        </div>
+      </div>
+      <a class="hb-item hb-fale" href="/#contato"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a4 4 0 01-4 3h-2"/></svg><span class="hb-tx">Fale conosco</span></a>
+      <div class="hb-drop hb-lang">
+        <button class="hb-item" id="langBtn" type="button" aria-label="Escolher idioma" aria-expanded="false" aria-controls="langMenu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="hb-tx" data-lang-atual>BR/PT</span><svg class="hb-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="hb-menu" id="langMenu" hidden>
+          <a href="/telefonia-voip/" data-lang="pt" aria-current="true" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a>
+          <a href="/en/telefonia-voip/" data-lang="en" lang="en" hreflang="en">English</a>
+          <a href="/es/telefonia-voip/" data-lang="es" lang="es" hreflang="es">Español</a>
+        </div>
+      </div>
+      <button class="hb-item hb-ico" id="themeBtn" type="button" aria-label="Alternar tema claro/escuro">
+        <svg class="ico-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+        <svg class="ico-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
+      </button>
+      <button class="hb-item hb-ico menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="mainnav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+  <div class="hb-busca" id="buscaPainel" hidden>
+    <div class="wrap">
+      <form class="hb-campo" id="buscaForm" role="search">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input type="search" id="buscaInput" placeholder="O que você procura?" aria-label="Buscar no site" autocomplete="off" maxlength="80">
+        <button type="button" class="hb-item hb-ico" id="buscaFechar" aria-label="Fechar a busca"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </form>
+      <div class="hb-res" id="buscaRes" role="region" aria-live="polite" aria-label="Resultados da busca"></div>
+    </div>
+  </div>
+  <div class="hb-navrow">
+    <nav class="wrap mainnav" id="mainnav" aria-label="Menu principal">
       <a href="/software/">Software</a>
       <a href="/#infraestrutura">Infraestrutura</a>
       <a href="/suporte-de-ti/">Suporte de TI</a>
       <a href="/status-sefaz/">Status SEFAZ</a>
       <a href="/cases/">Cases</a>
+      <a href="/jornal/">Jornal</a>
       <a href="/#sobre">Sobre</a>
+      <a href="/#contato" class="nav-so-cel">Fale conosco</a>
     </nav>
-    <div class="head-actions">
-      <button class="theme-btn" id="themeBtn" type="button" aria-label="Alternar tema claro/escuro">
-        <svg class="ico-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
-        <svg class="ico-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>
-      </button>
-      <button class="theme-btn menu-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="mainnav">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
-      <a href="/#contato" class="pill-btn btn-primary cta-head" style="height:44px;padding:0 20px;font-size:14px">Fale com a Axia</a>
-    </div>
   </div>
 </header>
 
@@ -257,7 +279,7 @@
         <a href="tel:+5511930885099">(11) 93088-5099</a>
         <a href="mailto:contato@axiasuporte.com.br">contato@axiasuporte.com.br</a>
         <span>Seg a sex, 9h às 17h</span>
-        <a href="/portal/" target="_blank" rel="noopener" style="color:#2BC4C4">Área do cliente</a>
+        <a href="/portal/" target="_blank" rel="noopener" style="color:#2BC4C4">Login do cliente</a>
       </div>
     </div>
     <div class="fbottom">
@@ -279,6 +301,6 @@
   <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4c-1-1.6-1.5-3.4-1.5-5.2C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9 1.8 1.8 2.9 4.3 2.9 6.9 0 5.4-4.4 9.8-9.8 9.8zm8.4-18.2C18.1 1.3 15.1 0 12 0 5.4 0 .1 5.3.1 11.9c0 2.1.6 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4 6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.5-8.4z"/></svg>
 </a>
 
-<script src="/assets/site.js?v=20261206" defer></script>
+<script src="/assets/site.js?v=20261225" defer></script>
 </body>
 </html>

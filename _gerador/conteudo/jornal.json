@@ -1,0 +1,50 @@
+[
+  {
+    "id": "retrospectiva-2026-mundo",
+    "data": "2026-12-22",
+    "editoria": "Retrospectiva 2026",
+    "titulo": "2026 na tecnologia: o mundo",
+    "resumo": "A Artemis II levou quatro astronautas para perto da Lua, a memória disparou de preço por causa da inteligência artificial, a Apple mostrou seu primeiro iPhone dobrável e GTA 6 chegou às lojas.",
+    "imagem": "/assets/jornal/2026-12-mundo.webp",
+    "links": {"instagram": "https://www.instagram.com/p/DhQN6d9wLpY/"},
+    "fontes": [
+      ["AFP, via O Povo", "https://www.opovo.com.br/noticias/mundo/2026/11/26/os-principais-acontecimentos-que-marcaram-2026.html"],
+      ["Canaltech", "https://canaltech.com.br/hardware/crise-da-memoria-ram-notebooks-ficam-ate-30-mais-caros-em-2026/"],
+      ["Apple Newsroom", "https://www.apple.com/pt/newsroom/2026/09/apple-unveils-iphone-duo/"]
+    ]
+  },
+  {
+    "id": "retrospectiva-2026-brasil",
+    "data": "2026-12-19",
+    "editoria": "Retrospectiva 2026",
+    "titulo": "2026 na tecnologia: o Brasil",
+    "resumo": "O Pix fez 6 anos com 154 milhões de usuários pessoa física, e o Redata passou a suspender tributos na compra de equipamentos para data centers no país.",
+    "imagem": "/assets/jornal/2026-12-brasil.webp",
+    "links": {"instagram": "https://www.instagram.com/p/DhIfh48w5uu/"},
+    "fontes": [
+      ["Agência Gov (Pix)", "https://agenciagov.ebc.com.br/noticias/202611/pix-celebra-6-anos-como-motor-de-inclusao-e-eficiencia-financeira-em-todo-o-brasil"],
+      ["Agência Gov (Redata)", "https://agenciagov.ebc.com.br/noticias/202609/regime-especial-de-tributacao-para-servicos-de-datacenter-e-sancionado"]
+    ]
+  },
+  {
+    "id": "5-golpes-fim-de-ano",
+    "data": "2026-12-17",
+    "editoria": "Segurança",
+    "titulo": "Os 5 golpes mais comuns no fim de ano",
+    "resumo": "Promoção falsa, link falso, troca de cartão, maquininha quebrada e presente falso: em 24 segundos, como não cair em nenhum deles.",
+    "imagem": "/assets/jornal/2026-12-reel.webp",
+    "video": true,
+    "links": {"instagram": "https://www.instagram.com/reel/DhDV9j_SxSw/"},
+    "fontes": [["Febraban, via Diário do Comércio", "https://diariodocomercio.com.br/economia/febraban-alerta-sobre-golpes-natal/"]]
+  },
+  {
+    "id": "natal-temporada-de-golpe",
+    "data": "2026-12-15",
+    "editoria": "Segurança",
+    "titulo": "Natal também é temporada de golpe",
+    "resumo": "Os cuidados que os bancos recomendam para comprar e pagar com segurança: do endereço da loja ao nome de quem recebe o boleto.",
+    "imagem": "/assets/jornal/2026-12-golpes.webp",
+    "links": {"instagram": "https://www.instagram.com/p/Dg-MZmjhSTo/"},
+    "fontes": [["Febraban, via Fast Company Brasil", "https://fastcompanybrasil.com/money/vai-as-compras-no-natal-veja-11-alertas-da-febraban-para-nao-cair-em-golpes/"]]
+  }
+]

@@ -1,7 +1,8 @@
-"""Gera as páginas internas do site da Axia a partir da home (index.html).
+"""Gera o site da Axia a partir da home (index.html), em português, inglês e espanhol.
 
 Uso: python3 build_site.py /caminho/do/repositorio
-Cria: páginas de serviço, de região, /cases/, /privacidade.html, /404.html e sitemap.xml.
+Cria: páginas de serviço, de região, /cases/, /jornal/, /privacidade.html, /404.html, sitemap.xml,
+as versões /en/ e /es/ (textos em _gerador/i18n) e o índice da busca (assets/busca).
 """
 import json
 import os
@@ -16,7 +17,17 @@ SITE = 'https://www.axiasuporte.com.br'
 TODAY = date.today().isoformat()
 WA = '5511930885099'
 
+GER = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, GER)
+import idiomas
+import jornal
+
+# Recados e jornal: o conteúdo vem de _gerador/conteudo/*.json
 src = open('index.html', encoding='utf-8').read()
+src = idiomas.limpar(src)
+src = jornal.encaixar(src, 'RECADOS', jornal.recados_html())
+src = jornal.encaixar(src, 'JORNAL', jornal.home_html())
+open('index.html', 'w', encoding='utf-8').write(src)
 head_end = src.index('<script type="application/ld+json">')
 ld_end = src.index('</script>', head_end) + len('</script>\n')
 BASE = src[:head_end] + '%%JSONLD%%' + src[ld_end:]
@@ -419,6 +430,14 @@ pages.append(render('/status-sefaz/', 'Status SEFAZ agora: NF-e e CT-e por estad
                     'Situação da SEFAZ em tempo real: autorização de NF-e e CT-e em cada estado, atualizada a cada minuto. Monitor SEFAZ da Axia.',
                     body, ld, nav_on='/status-sefaz/'))
 
+# ---------- Jornal ----------
+items = [('Jornal', '/jornal/')]
+pages.append(render('/jornal/', 'Axia Tech News: o jornal de tecnologia da Axia', jornal.DESC,
+                    jornal.pagina_html(crumbs(items)),
+                    {"@context": "https://schema.org", "@graph": [
+                        {"@type": "CollectionPage", "name": "Axia Tech News", "url": SITE + "/jornal/", "publisher": PROVIDER},
+                        breadcrumb_ld(items)]}, nav_on='/jornal/'))
+
 # ---------- Privacidade e 404 (conteúdo em arquivos separados) ----------
 pol = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'conteudo_privacidade.html'), encoding='utf-8').read()
 pages.append(render('/privacidade.html', 'Política de privacidade e LGPD | Axia',
@@ -435,10 +454,5 @@ nf = '''<div class="doc-page"><div class="wrap">
 </div></div>''' % WA
 render('/404.html', 'Página não encontrada | Axia', 'Página não encontrada.', nf, noindex=True)
 
-# ---------- Sitemap ----------
-xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-for p in pages:
-    xml.append('  <url>\n    <loc>%s%s</loc>\n    <lastmod>%s</lastmod>\n  </url>' % (SITE, p, TODAY))
-xml.append('</urlset>')
-open('sitemap.xml', 'w', encoding='utf-8').write('\n'.join(xml) + '\n')
-print('%d páginas no sitemap' % len(pages))
+# ---------- Idiomas, busca e sitemap ----------
+idiomas.gerar(pages, SITE, TODAY)

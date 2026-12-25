@@ -11,3 +11,11 @@ Isso recria as páginas e o `sitemap.xml`. Pastas que começam com `_` não são
 - Ícones do Instagram (@axiasuporte) e do Facebook (facebook.com/axiasuporte) ficam no rodapé da home (`index.html`, bloco `.fsocial`) e o gerador copia para as páginas internas. Abrem em nova aba.
 - Os mesmos endereços estão em `sameAs` no JSON-LD da home.
 - LinkedIn: a linha já está pronta no `index.html`, entre comentários. Quando a página da empresa existir, trocar `ENDERECO-DA-PAGINA`, tirar os comentários, somar o endereço ao `sameAs` e rodar `python3 _gerador/build_site.py .`.
+
+## Barra nova, idiomas, busca, jornal e recados (25/12/2026)
+- **Barra superior** (`index.html`, bloco `header.hb`): lupa de busca, Login (portal e APIS), Fale conosco e idioma. O gerador copia para todas as páginas.
+- **Recados** (pequenos banners da home): `_gerador/conteudo/recados.json`. Campos: tipo, cor (dourado, azul, claro), titulo, texto, botao, link, imagem (opcional), inicio e fim (AAAA-MM-DD, opcionais: o recado aparece e some sozinho).
+- **Jornal** (seção da home e página /jornal/): `_gerador/conteudo/jornal.json`. Campos: id, data, editoria, titulo, resumo, imagem (720x900 em `assets/jornal/`), links (instagram, facebook, linkedin) e fontes. A mais recente vira a manchete.
+- **Idiomas**: as páginas em português são a fonte; /en/ e /es/ são geradas com `_gerador/i18n/en.json` e `es.json` (chave = texto em português). Texto novo sem tradução é listado ao rodar o gerador. Não editar as pastas `en/` e `es/` à mão. O portal e o APIS continuam só em português.
+- **Busca**: índice por idioma em `assets/busca/`, gerado junto.
+- Ao mudar `site.css`, `site.js` ou a busca, trocar a data `?v=` no `index.html` (e no `site.js`, para a busca).
