@@ -1,31 +1,82 @@
 [
   {
-    "tipo": "Recado",
+    "tipo": {
+      "pt": "Recado",
+      "en": "Notice",
+      "es": "Aviso"
+    },
     "cor": "dourado",
-    "titulo": "Recesso de fim de ano",
-    "texto": "Voltamos em 04/01/2027. Mensagens recebidas agora serão respondidas na volta.",
-    "botao": "Deixar mensagem",
+    "titulo": {
+      "pt": "Recesso de fim de ano",
+      "en": "Year-end break",
+      "es": "Receso de fin de año"
+    },
+    "texto": {
+      "pt": "Voltamos em 04/01/2027. Mensagens recebidas agora serão respondidas na volta.",
+      "en": "We are back on January 4, 2027. Messages received now will be answered when we return.",
+      "es": "Volvemos el 04/01/2027. Los mensajes recibidos ahora se responderán a la vuelta."
+    },
+    "botao": {
+      "pt": "Deixar mensagem",
+      "en": "Leave a message",
+      "es": "Dejar un mensaje"
+    },
     "link": "/#contato",
     "inicio": "2026-12-18",
-    "fim": "2027-01-03"
+    "fim": "2027-01-03",
+    "id": "recesso-2026"
   },
   {
-    "tipo": "Serviço aberto",
+    "tipo": {
+      "pt": "Serviço aberto",
+      "en": "Free service",
+      "es": "Servicio abierto"
+    },
     "cor": "azul",
-    "titulo": "A SEFAZ está no ar?",
-    "texto": "Veja a situação da NF-e e do CT-e em cada estado, ao vivo e sem login.",
-    "botao": "Abrir o Status SEFAZ",
-    "link": "/status-sefaz/"
+    "titulo": {
+      "pt": "A SEFAZ está no ar?",
+      "en": "Is SEFAZ up?",
+      "es": "¿Funciona la SEFAZ?"
+    },
+    "texto": {
+      "pt": "Veja a situação da NF-e e do CT-e em cada estado, ao vivo e sem login.",
+      "en": "See the status of electronic invoicing (NF-e and CT-e) in every Brazilian state, live and with no login.",
+      "es": "Consulta la situación de la NF-e y el CT-e (facturación electrónica) en cada estado de Brasil, en vivo y sin iniciar sesión."
+    },
+    "botao": {
+      "pt": "Abrir o Status SEFAZ",
+      "en": "Open SEFAZ status",
+      "es": "Abrir el Estado SEFAZ"
+    },
+    "link": "/status-sefaz/",
+    "id": "status-sefaz"
   },
   {
-    "tipo": "Publicação",
+    "tipo": {
+      "pt": "Publicação",
+      "en": "Post",
+      "es": "Publicación"
+    },
     "cor": "claro",
-    "titulo": "Os 5 golpes mais comuns no fim de ano",
-    "texto": "Um vídeo de 24 segundos para mandar no grupo da equipe.",
-    "botao": "Assistir no Instagram",
+    "titulo": {
+      "pt": "Os 5 golpes mais comuns no fim de ano",
+      "en": "The 5 most common year-end scams",
+      "es": "Las 5 estafas más comunes de fin de año"
+    },
+    "texto": {
+      "pt": "Um vídeo de 24 segundos para mandar no grupo da equipe.",
+      "en": "A 24-second video to share with your team.",
+      "es": "Un video de 24 segundos para compartir con el equipo."
+    },
+    "botao": {
+      "pt": "Assistir no Instagram",
+      "en": "Watch on Instagram",
+      "es": "Ver en Instagram"
+    },
     "link": "https://www.instagram.com/reel/DhDV9j_SxSw/",
     "imagem": "/assets/jornal/2026-12-reel.webp",
     "inicio": "2026-12-17",
-    "fim": "2027-01-15"
+    "fim": "2027-01-15",
+    "id": "video-golpes"
   }
 ]

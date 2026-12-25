@@ -1,4 +1,4 @@
-"""Gera o site da Axia a partir da home (index.html), em português, inglês e espanhol.
+"""Gera o site da Axia a partir do modelo (_gerador/modelo.html), em português, inglês e espanhol.
 
 Uso: python3 build_site.py /caminho/do/repositorio
 Cria: páginas de serviço, de região, /cases/, /jornal/, /privacidade.html, /404.html, sitemap.xml,
@@ -22,9 +22,8 @@ sys.path.insert(0, GER)
 import idiomas
 import jornal
 
-# Recados e jornal: o conteúdo vem de _gerador/conteudo/*.json
-src = open('index.html', encoding='utf-8').read()
-src = idiomas.limpar(src)
+# Recados e jornal: o conteúdo vem de _gerador/conteudo/*.json (gravado pela tela "Gestão do site" do portal)
+src = open(os.path.join(GER, 'modelo.html'), encoding='utf-8').read()
 src = jornal.encaixar(src, 'RECADOS', jornal.recados_html())
 src = jornal.encaixar(src, 'JORNAL', jornal.home_html())
 open('index.html', 'w', encoding='utf-8').write(src)

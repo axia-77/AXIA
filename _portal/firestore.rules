@@ -17,6 +17,7 @@ rules_version = '2';
 //     /servicos/{id} (senhas só cifradas, gravadas pelo robô), /auditoria/{id} -> fase 4 (APIS)
 //     /colaboradores/{id}, /termos/{id}, /contadores/termos, /almoxarifado/{id}, /almoxMov/{id} -> fase 3 (APIS)
 //   suporte/{id}, suporteContador, avisosAxia/{id}, leads/{id} -> portal Suporte Axia (Etapa A3)
+//   site/{rascunho|publicado}, siteImagens/{id}, siteVersoes/{id} -> Gestão do site (só a Axia)
 //   sistemas/{id}                  -> catálogo de sistemas
 //   status/{id}, metricas/{id}_{AAAAMMDD}, presenca/{...} -> gravados pelo robô Axia Monitor
 //
@@ -587,6 +588,20 @@ service cloud.firestore {
     match /leads/{leadId} {
       allow read, update: if isAdmin();
       allow create, delete: if false;
+    }
+
+    // Gestão do site: rascunho, imagens e versões. Só a Axia; o que está no ar e o histórico são gravados pelo robô.
+    match /site/{docId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin() && docId == 'rascunho';
+    }
+    match /siteImagens/{imgId} {
+      allow read, create, delete: if isAdmin();
+      allow update: if false;
+    }
+    match /siteVersoes/{versaoId} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     match /sistemas/{sistemaId} {

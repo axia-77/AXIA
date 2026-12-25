@@ -1,6 +1,6 @@
 # Gerador das páginas internas
 
-As páginas de serviço, região, cases, privacidade e 404 são geradas a partir da home (`index.html`).
+As páginas de serviço, região, cases, privacidade e 404 são geradas a partir de `_gerador/modelo.html` (desde a Gestão do site, a home `index.html` também é gerada: não editar à mão).
 Para mudar textos, edite `build_site.py` (listas SERVICES, REGIONS e CASES) e rode:
 
     python3 _gerador/build_site.py .
@@ -19,3 +19,11 @@ Isso recria as páginas e o `sitemap.xml`. Pastas que começam com `_` não são
 - **Idiomas**: as páginas em português são a fonte; /en/ e /es/ são geradas com `_gerador/i18n/en.json` e `es.json` (chave = texto em português). Texto novo sem tradução é listado ao rodar o gerador. Não editar as pastas `en/` e `es/` à mão. O portal e o APIS continuam só em português.
 - **Busca**: índice por idioma em `assets/busca/`, gerado junto.
 - Ao mudar `site.css`, `site.js` ou a busca, trocar a data `?v=` no `index.html` (e no `site.js`, para a busca).
+
+## Gestão do site (portal, menu Axia > Gestão do site; em preparação, ainda não publicada)
+- **Fonte**: a barra, o rodapé e a home agora são editados em `_gerador/modelo.html`. Tudo que está fora de `_gerador/` nas páginas públicas é resultado.
+- **Conteúdo editável**: `_gerador/conteudo/` (`recados.json`, `jornal.json`, `textos.json`, `contato.json`, `versao.json`), gravado pela tela. Textos nos três idiomas (pt, en, es). `textos.json` guarda só as trocas: `k` é o texto original em português do modelo. Se o texto original mudar no modelo, a troca deixa de valer.
+- **Caminho**: rascunho no Firestore (`site/rascunho`, `siteImagens`) > robô Axia Monitor (`acao: site`, op `publicar`) confere e grava um commit no `gh-pages` > `.github/workflows/site.yml` roda o gerador e pede a publicação do Pages > a tela acompanha `/assets/gestao/versao.json`.
+- **Visitante não lê o Firestore**: as páginas continuam estáticas.
+- **Chave do GitHub**: fine-grained, só o repositório AXIA, Contents (leitura e escrita). O administrador cola na tela; fica nas propriedades do robô (`SITE_GITHUB`), nunca no código nem no navegador.
+- **Fora da tela**: e-mail de contato, textos internos do portal, do APIS e do painel SEFAZ.

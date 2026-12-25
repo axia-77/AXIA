@@ -4,6 +4,10 @@ var AXIA_TX = {
   en: { claro: 'Switch to light theme', escuro: 'Switch to dark theme', campos: 'Please fill in your name and message.', email: 'Please check the email address.', lgpd: 'Please tick the contact authorization.', enviando: 'Sending...', falha: 'The message was not sent.', ok: 'We got your message. The Axia team will reply soon by email or WhatsApp.', wa: 'If you prefer, message us on WhatsApp: +55 11 93088-5099.' },
   es: { claro: 'Cambiar al tema claro', escuro: 'Cambiar al tema oscuro', campos: 'Completa el nombre y el mensaje.', email: 'Revisa el correo electrónico.', lgpd: 'Marca la autorización de contacto.', enviando: 'Enviando...', falha: 'No se pudo enviar.', ok: 'Recibimos tu mensaje. El equipo de Axia responderá pronto por correo o WhatsApp.', wa: 'Si prefieres, escríbenos por WhatsApp: +55 11 93088-5099.' }
 }[(document.documentElement.lang || 'pt').slice(0, 2)];
+(function () { /* o telefone do rodapé é o que vale (muda na Gestão do site) */
+  var a = document.querySelector('footer a[href^="tel:"]');
+  if (a) AXIA_TX.wa = AXIA_TX.wa.replace('(11) 93088-5099', a.textContent).replace('+55 11 93088-5099', '+55 ' + a.textContent.replace(/[()]/g, ''));
+})();
 
 /* Axia — scripts do site (tema, menu, consentimento LGPD e medição GA4) */
 (function () {

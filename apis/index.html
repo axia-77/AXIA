@@ -28,7 +28,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261214b">
+<link rel="stylesheet" href="/assets/portal.css?v=20261226a">
 </head>
 <body class="portal">
 
@@ -103,9 +103,10 @@
     <span class="p-side-label" id="sideLabel">PORTAL DO CLIENTE</span>
     <a href="#painel" class="p-nav" data-nav="painel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg><span class="nav-t" data-curto="Painel">Painel de monitoramento</span></a>
     <a href="#sistemas" class="p-nav" data-nav="sistemas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="nav-t" data-curto="Sistemas">Meus sistemas</span></a>
-    <span class="p-side-sep" data-grupo="suporte,avisos">AXIA</span>
+    <span class="p-side-sep" data-grupo="suporte,avisos,site">AXIA</span>
     <a href="#suporte" class="p-nav" data-nav="suporte"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0116 0"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a4 4 0 01-4 3h-2"/></svg><span class="nav-t" data-curto="Suporte">Suporte Axia</span><span class="nav-cnt" id="cntSuporte" hidden></span></a>
     <a href="#avisos" class="p-nav" data-nav="avisos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 003.4 0"/></svg><span class="nav-t" data-curto="Avisos">Avisos da Axia</span><span class="nav-cnt" id="cntAvisos" hidden></span></a>
+    <a href="#site" class="p-nav" data-nav="site" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M8 13h8M8 16h5"/></svg><span class="nav-t" data-curto="Site">Gestão do site</span></a>
     <span class="p-side-sep" data-grupo="chamados,comunicados,checklist">ATENDIMENTO</span>
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
     <a href="#comunicados" class="p-nav" data-nav="comunicados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h3l5 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M16 8.5a4 4 0 010 7M18.5 6a7.5 7.5 0 010 12"/></svg><span class="nav-t" data-curto="Avisos">Comunicados</span><span class="nav-cnt" id="cntComunicados" hidden></span></a>
@@ -677,6 +678,21 @@
     <section class="p-page" data-page="avisos" aria-label="Avisos da Axia" hidden>
       <p class="msg" id="avMsg" role="status" aria-live="polite"></p>
       <div class="ck-conteudo" id="avConteudo"></div>
+    </section>
+
+    <!-- ===== Gestão do site (só a Axia) ===== -->
+    <section class="p-page" data-page="site" aria-label="Gestão do site" hidden>
+      <div class="sg-barra" id="sgBarra"></div>
+      <div class="cfg-tabs" id="sgAbas" role="tablist" aria-label="Gestão do site">
+        <button type="button" role="tab" class="cfg-tab on" data-aba="recados">Recados</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="jornal">Jornal</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="textos">Textos do site</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="contato">Contato e redes</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="historico">Publicação e histórico</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="ajuda">Ajuda</button>
+      </div>
+      <p class="msg" id="sgMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="sgConteudo"></div>
     </section>
 
     <!-- ===== Minha conta ===== -->
@@ -1716,6 +1732,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261214b"></script>
+<script type="module" src="/portal/portal.js?v=20261226a"></script>
 </body>
 </html>

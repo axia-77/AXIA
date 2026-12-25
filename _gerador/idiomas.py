@@ -6,10 +6,13 @@ As páginas em português são a fonte. Cada texto é trocado pelo que está em 
 import json
 import os
 import re
-from html import unescape
+from html import escape, unescape
 from urllib.parse import quote, unquote
 
-DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'i18n')
+import jornal
+
+GER = os.path.dirname(os.path.abspath(__file__))
+DIR = os.path.join(GER, 'i18n')
 LINGUAS = {'pt': ('pt-BR', 'BR/PT', 'pt_BR'), 'en': ('en', 'US/EN', 'en_US'), 'es': ('es', 'ES/ES', 'es_ES')}
 ATTRS = ('aria-label', 'title', 'alt', 'placeholder')
 RE_ATTR = re.compile(r'(\s(?:%s)=")([^"]*)(")' % '|'.join(ATTRS))
@@ -49,19 +52,36 @@ def cabecalho(t, lang, p, site, tem_versoes=True):
     return re.sub(r'(data-lang-atual>)[^<]*', r'\g<1>' + rotulo, t)
 
 
+def conteudo(nome):
+    return json.load(open(os.path.join(GER, 'conteudo', nome + '.json'), encoding='utf-8'))
+
+
 class Tradutor:
+    """Dicionário do idioma + traduções do jornal e dos recados + textos mudados na Gestão do site (estes vencem)."""
+
     def __init__(self, lang):
-        f = os.path.join(DIR, lang + '.json')
-        self.d = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {}
+        self.lang = lang
+        self.d = {}
+        if lang != 'pt':
+            self.d = json.load(open(os.path.join(DIR, lang + '.json'), encoding='utf-8'))
+            self.fixas = set(self.d)
+            self.d.update(jornal.TRADUCOES[lang])
+        for x in conteudo('textos'):
+            v = re.sub(r'\s+', ' ', str(x.get(lang) or '')).strip()
+            if v:
+                self.d[x['k']] = escape(v)
         self.falta = {}
         self.usadas = set()
+        self.vistas = []  # (texto, tipo) na ordem da página, para o catálogo da Gestão do site
 
-    def tr(self, s):
+    def tr(self, s, tipo='texto'):
         k = re.sub(r'\s+', ' ', s).strip()
         if not k or not TEM_LETRA.search(unescape(k)):
             return s
+        self.vistas.append((k, tipo))
         if k not in self.d:
-            self.falta[k] = 1
+            if self.lang != 'pt':
+                self.falta[k] = 1
             return s
         self.usadas.add(k)
         ini = s[:len(s) - len(s.lstrip())]
@@ -80,27 +100,30 @@ class Tradutor:
 
 
 def traduzir(t, lang, p, site, paginas, tr):
-    pre = '/' + lang
+    pre = '' if lang == 'pt' else '/' + lang
     canon = site + p
 
     def script(m):
         dados = tr.ld(json.loads(m.group(1)))
-        txt = json.dumps(dados, ensure_ascii=False, indent=1).replace('"pt-BR"', '"%s"' % LINGUAS[lang][0])
+        txt = json.dumps(dados, ensure_ascii=False, indent=1).replace('</', '<\\/').replace('"pt-BR"', '"%s"' % LINGUAS[lang][0])
         for q in sorted(paginas, key=len, reverse=True):
             if q != '/':
                 txt = txt.replace('"%s%s"' % (site, q), '"%s%s%s"' % (site, pre, q))
         return '<script type="application/ld+json">\n' + txt + '\n</script>'
-    t = re.sub(r'<script type="application/ld\+json">\n(.*?)\n</script>', script, t, flags=re.S)
+    if tr.d:
+        t = re.sub(r'<script type="application/ld\+json">\n(.*?)\n</script>', script, t, flags=re.S)
     partes = RE_NODE.split(t)
     for i, x in enumerate(partes):
         if i % 2 == 0:
             if x.strip():
-                partes[i] = tr.tr(x)
+                partes[i] = tr.tr(x, 'aba' if i and partes[i - 1] == '<title>' else 'texto')
         elif x.startswith('<') and not x.startswith(('<!', '<script', '<style')):
-            x = RE_META.sub(lambda m: m.group(1) + tr.tr(m.group(2)) + m.group(3), x)
-            x = RE_ATTR.sub(lambda m: m.group(1) + tr.tr(m.group(2)) + m.group(3), x)
-            partes[i] = RE_WA.sub(lambda m: m.group(1) + quote(tr.tr(unquote(m.group(2)))), x)
+            x = RE_META.sub(lambda m: m.group(1) + tr.tr(m.group(2), 'google' if 'name="description"' in m.group(1) else 'compartilhar') + m.group(3), x)
+            x = RE_ATTR.sub(lambda m: m.group(1) + tr.tr(m.group(2), 'campo' if 'placeholder' in m.group(1) else 'leitor') + m.group(3), x)
+            partes[i] = RE_WA.sub(lambda m: m.group(1) + quote(unescape(tr.tr(unquote(m.group(2)), 'whatsapp'))), x)
     t = ''.join(partes)
+    if lang == 'pt':
+        return t
     # links internos passam para a versão do idioma (portal, apis e assets ficam como estão)
 
     def link(m):
@@ -146,30 +169,83 @@ def indice(paginas, lang):
     return out
 
 
+CONTATO = {'telefone': '(11) 93088-5099', 'instagram': 'https://www.instagram.com/axiasuporte/',
+           'facebook': 'https://www.facebook.com/axiasuporte', 'linkedin': 'https://www.linkedin.com/company/axia-suporte-pme/'}
+
+
+def contato(t):
+    """Troca telefone e redes quando mudados na Gestão do site."""
+    novo = conteudo('contato')
+    for c, antes in CONTATO.items():
+        depois = str(novo.get(c) or '').strip()
+        if not depois or depois == antes:
+            continue
+        if c == 'telefone':
+            n = re.sub(r'\D', '', depois)
+            if len(n) not in (10, 11):
+                continue
+            t = t.replace('5511930885099', '55' + n).replace('+55-11-93088-5099', '+55-%s-%s-%s' % (n[:2], n[2:-4], n[-4:]))
+        elif jornal.url_ok(depois) == '#':
+            continue
+        t = t.replace('"' + antes + '"', '"' + escape(depois) + '"') if c != 'telefone' else t.replace(antes, escape(depois))
+    return t
+
+
+NOMES = {'/': 'Início', '/jornal/': 'Jornal', '/cases/': 'Cases', '/status-sefaz/': 'Status SEFAZ', '/privacidade.html': 'Privacidade'}
+
+
+def catalogo(paginas, fontes, site):
+    """Lista de textos editáveis por página, para a Gestão do site."""
+    proprios = set(jornal.TRADUCOES['en']) | {'Português (Brasil)', 'English', 'Español', 'BR/PT', 'SUPORTE PME'}
+    por, onde = {}, {}
+    for p in paginas:
+        tr = Tradutor('pt')
+        traduzir(fontes[p], 'pt', p, site, paginas, tr)
+        lista = {}
+        for k, tp in tr.vistas:
+            if k not in proprios and '@' not in k:
+                lista.setdefault(k, tp)
+        por[p] = list(lista.items())
+        for k in lista:
+            onde[k] = onde.get(k, 0) + 1
+    grupos = [{'id': 'comum', 'nome': 'Topo, rodapé e avisos', 'url': '/', 'itens': [[k, t] for k, t in por['/'] if onde[k] == len(paginas)]}]
+    ja = {k for k, _ in grupos[0]['itens']}
+    for p in paginas:
+        itens = [[k, t] for k, t in por[p] if k not in ja]
+        ja |= {k for k, _ in itens}
+        nome = NOMES.get(p) or texto(re.search(r'<span aria-current="page">.*?</span>', fontes[p]).group(0))
+        grupos.append({'id': p.strip('/') or 'inicio', 'nome': nome, 'url': p, 'itens': itens})
+    return grupos
+
+
 def gerar(paginas, site, hoje):
     paginas = list(paginas)
-    fontes = {}
-    for p in paginas:
-        f = caminho(p)
-        t = cabecalho(open(f, encoding='utf-8').read(), 'pt', p, site)
-        open(f, 'w', encoding='utf-8').write(t)
-        fontes[p] = t
-    t = cabecalho(open('404.html', encoding='utf-8').read(), 'pt', '/404.html', site, tem_versoes=False)
-    open('404.html', 'w', encoding='utf-8').write(t)
-    for lang in ('en', 'es'):
+    fontes = {p: cabecalho(open(caminho(p), encoding='utf-8').read(), 'pt', p, site) for p in paginas}
+    grupos = catalogo(paginas, fontes, site)
+    for lang in LINGUAS:
         tr = Tradutor(lang)
         for p in paginas:
             f = caminho(url(lang, p))
-            os.makedirs(os.path.dirname(f), exist_ok=True)
-            open(f, 'w', encoding='utf-8').write(traduzir(fontes[p], lang, p, site, paginas, tr))
+            os.makedirs(os.path.dirname(f) or '.', exist_ok=True)
+            open(f, 'w', encoding='utf-8').write(contato(traduzir(fontes[p], lang, p, site, paginas, tr)))
         if tr.falta:
             print('%s: %d textos sem tradução' % (lang, len(tr.falta)))
             for k in tr.falta:
                 print('  - ' + k)
-        sobra = [k for k in tr.d if k not in tr.usadas]
-        if sobra:
-            print('%s: %d traduções sem uso' % (lang, len(sobra)))
-        json.dump(list(tr.falta), open('/tmp/falta_%s.json' % lang, 'w'), ensure_ascii=False, indent=0)
+        if lang != 'pt':
+            sobra = [k for k in tr.fixas if k not in tr.usadas]
+            if sobra:
+                print('%s: %d traduções sem uso: %s' % (lang, len(sobra), sobra[:5]))
+    t = cabecalho(open('404.html', encoding='utf-8').read(), 'pt', '/404.html', site, tem_versoes=False)
+    open('404.html', 'w', encoding='utf-8').write(contato(traduzir(t, 'pt', '/404.html', site, paginas, Tradutor('pt'))))
+    # O que a Gestão do site lê: conteúdo no ar, textos editáveis e traduções de fábrica
+    os.makedirs('assets/gestao', exist_ok=True)
+    chaves = {k for g in grupos for k, _ in g['itens']}
+    base = {l: {k: v for k, v in json.load(open(os.path.join(DIR, l + '.json'), encoding='utf-8')).items() if k in chaves and v != k} for l in ('en', 'es')}
+    versao = conteudo('versao')
+    json.dump({'versao': versao, 'recados': conteudo('recados'), 'jornal': conteudo('jornal'), 'textos': conteudo('textos'), 'contato': conteudo('contato'),
+               'catalogo': grupos, 'base': base}, open('assets/gestao/conteudo.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    json.dump(versao, open('assets/gestao/versao.json', 'w', encoding='utf-8'), ensure_ascii=False)
     os.makedirs('assets/busca', exist_ok=True)
     for lang in LINGUAS:
         json.dump(indice(paginas, lang), open('assets/busca/%s.json' % lang, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

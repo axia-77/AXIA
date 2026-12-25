@@ -286,3 +286,6 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Quadro 07 do painel: botão "Testar agora" (só gestão; escolhe a sonda quando houver mais de uma; escondido no modo TV) e a linha com os horários automáticos.
 - Versões: portal.js, lynx.js e portal.css 20261214a; /apis/ gerado de novo.
 - Login único: APIS e LYNX já usam o login do portal. HARPIA já tinha a AxiaAuth. SigaTI, Octopus e Monitor SEFAZ ganharam arquivos prontos com a mesma ponte do HARPIA (`AXIA_SESSAO_ATUAL` + `axiaChamar` + `window.AXIA`); o Monitor SEFAZ abre a própria sessão para o e-mail do portal sem o código por e-mail. Os arquivos ficam na pasta privada do projeto (não neste repositório público). Cada sistema: colar os arquivos, rodar `axiaAutorizar`, publicar nova versão e ligar "Login do portal" no Catálogo. STRIX: espera decisão sobre os 2 fatores da administração.
+
+## Gestão do site (em preparação, ainda não publicada)
+Tela em `portal/gestao-site.js`, só para administradores da Axia. Para publicar: 1) regras `_portal/firestore.rules`; 2) `_portal/monitor/Codigo.gs` no Apps Script, em nova versão, autorizando a tradução se for pedido; 3) site no `gh-pages`; 4) criar a chave do GitHub e colar em Publicação e histórico. Detalhes em `_gerador/LEIA-ME.md`.

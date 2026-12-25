@@ -139,6 +139,7 @@ function doPost(e) {
     if (b.acao === 'contato') return json_(contatoAcao_(b));
     if (b.acao === 'suporte') return json_(suporteAcao_(b));
     if (b.acao === 'lynx') return json_(lynxAcao_(b));
+    if (b.acao === 'site') return json_(siteAcao_(b));
     if (Number(b.schema) === 1 && (b.tipo === 'sonda_config' || b.tipo === 'sonda_resultados' || b.tipo === 'sonda_velocidade')) return json_(tatuReceber_(b));
     var chave = PropertiesService.getScriptProperties().getProperty('CHAVE_TELEMETRIA');
     if (!chave || b.k !== chave) return json_({ ok: false, erro: 'chave' });
@@ -3122,4 +3123,134 @@ function tatuProcessar_(ss, sondaId, dados, resultados, alvosLista, info) {
     if (pos >= 0) abaS.getRange(pos + 2, 1, 1, reg.length).setValues([reg]); else abaS.appendRow(reg);
     return { sucesso: true, recebidos: aceitos, fora: fora, eventos: eventos.length };
   } finally { lock.releaseLock(); }
+}
+
+
+/* ============================================================
+ * Gestão do site (robô v30)
+ *    Portal Axia > Gestão do site. Só administrador da Axia.
+ *    O portal guarda o rascunho em site/rascunho e as imagens em siteImagens/{id}. Aqui o robô confere tudo,
+ *    grava num único commit do GitHub (pasta _gerador/conteudo + assets/site) e o GitHub gera o site.
+ *    A chave do GitHub (só do repositório do site) fica na propriedade SITE_GITHUB e nunca volta ao navegador.
+ * ============================================================ */
+
+var SITEG = { repo: 'axia-77/AXIA', ramo: 'gh-pages', api: 'https://api.github.com/repos/' };
+
+function siteAcao_(b) {
+  var u = verificarUsuario_(String(b.idToken || ''));
+  if (!u) return { ok: false, erro: 'Faça login de novo.' };
+  if (u.papel !== 'admin') return { ok: false, erro: 'Só a equipe Axia mexe no site.' };
+  var props = PropertiesService.getScriptProperties();
+  if (b.op === 'situacao') return { ok: true, conectado: !!props.getProperty('SITE_GITHUB') };
+  if (b.op === 'conectar') {
+    var chave = String(b.chave || '').trim();
+    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,300}$/.test(chave)) return { ok: false, erro: 'Chave inválida. Copie a chave inteira, que começa com github_pat_.' };
+    var r = siteGit_('get', '', null, chave);
+    if (!r.permissions || !r.permissions.push) return { ok: false, erro: 'A chave não tem permissão de escrita (Contents: Read and write) no repositório do site.' };
+    props.setProperty('SITE_GITHUB', chave);
+    return { ok: true, conectado: true };
+  }
+  if (b.op === 'desconectar') { props.deleteProperty('SITE_GITHUB'); return { ok: true, conectado: false }; }
+  if (b.op === 'traduzir') return siteTraduzir_(b);
+  if (b.op === 'publicar') return sitePublicar_(u, props.getProperty('SITE_GITHUB'));
+  return { ok: false, erro: 'Operação desconhecida.' };
+}
+
+/** Tradução automática (Google) de português para inglês e espanhol; a pessoa revisa antes de publicar. */
+function siteTraduzir_(b) {
+  var textos = (Array.isArray(b.textos) ? b.textos : []).slice(0, 10).map(function (t) { return String(t || '').slice(0, 2000); });
+  var out = { en: [], es: [] };
+  ['en', 'es'].forEach(function (l) {
+    textos.forEach(function (t) { out[l].push(t.trim() ? LanguageApp.translate(t, 'pt', l) : ''); });
+  });
+  return { ok: true, en: out.en, es: out.es };
+}
+
+function siteGit_(metodo, caminho, corpo, chave) {
+  var op = { method: metodo, muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + chave, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } };
+  if (corpo) { op.contentType = 'application/json'; op.payload = JSON.stringify(corpo); }
+  var r = UrlFetchApp.fetch(SITEG.api + SITEG.repo + caminho, op), cod = r.getResponseCode();
+  if (cod === 401) throw new Error('O GitHub recusou a chave (vencida ou apagada). Conecte de novo em Publicação.');
+  if (cod >= 300) throw new Error('GitHub respondeu ' + cod + ': ' + r.getContentText().slice(0, 160));
+  return JSON.parse(r.getContentText());
+}
+
+function siteTexto_(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+function siteTri_(v, max) { v = v || {}; return { pt: siteTexto_(v.pt, max), en: siteTexto_(v.en, max), es: siteTexto_(v.es, max) }; }
+function siteUrl_(v) {
+  v = String(v || '').trim().slice(0, 600);
+  if (v && !/^(https?:\/\/|mailto:|tel:|\/(?!\/))[^\s<>"]*$/.test(v)) throw new Error('Endereço inválido: ' + v.slice(0, 80));
+  return v;
+}
+function siteImagem_(v) {
+  v = String(v || '');
+  if (v && !/^\/assets\/(jornal|site)\/[a-z0-9-]+\.(webp|jpg|png|svg)$/.test(v)) throw new Error('Imagem inválida: ' + v.slice(0, 80));
+  return v;
+}
+function siteData_(v) { v = String(v || ''); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; }
+function siteId_(v) { var i = String(v || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80); if (!i) throw new Error('Item sem código.'); return i; }
+
+/** Deixa passar só os campos conhecidos, no tamanho certo. */
+function siteValidar_(c) {
+  var out = {};
+  out.recados = (c.recados || []).slice(0, 30).map(function (r) {
+    var o = { id: siteId_(r.id), tipo: siteTri_(r.tipo, 30), cor: ['dourado', 'azul', 'claro'].indexOf(r.cor) >= 0 ? r.cor : 'azul',
+      titulo: siteTri_(r.titulo, 90), texto: siteTri_(r.texto, 220), botao: siteTri_(r.botao, 40), link: siteUrl_(r.link),
+      imagem: siteImagem_(r.imagem), inicio: siteData_(r.inicio), fim: siteData_(r.fim), oculto: r.oculto === true };
+    if (!o.titulo.pt || !o.link) throw new Error('Há um recado sem título ou sem link.');
+    return o;
+  });
+  out.jornal = (c.jornal || []).slice(0, 400).map(function (n) {
+    var links = {};
+    ['instagram', 'facebook', 'linkedin'].forEach(function (k) { var x = siteUrl_((n.links || {})[k]); if (x) links[k] = x; });
+    var o = { id: siteId_(n.id), data: siteData_(n.data), editoria: siteTri_(n.editoria, 40), titulo: siteTri_(n.titulo, 140), resumo: siteTri_(n.resumo, 500),
+      imagem: siteImagem_(n.imagem), video: n.video === true, links: links, oculto: n.oculto === true,
+      fontes: (n.fontes || []).slice(0, 8).map(function (f) { return { nome: siteTexto_(f.nome, 80), url: siteUrl_(f.url) }; }).filter(function (f) { return f.nome && f.url; }) };
+    if (!o.titulo.pt || !o.data || !o.editoria.pt) throw new Error('Há uma publicação sem título, data ou editoria.');
+    return o;
+  });
+  out.textos = (c.textos || []).slice(0, 1500).map(function (t) {
+    return { k: String(t.k || '').slice(0, 1500), pt: siteTexto_(t.pt, 1500), en: siteTexto_(t.en, 1500), es: siteTexto_(t.es, 1500) };
+  }).filter(function (t) { return t.k && (t.pt || t.en || t.es); });
+  var k = c.contato || {};
+  out.contato = { telefone: siteTexto_(k.telefone, 20), instagram: siteUrl_(k.instagram), facebook: siteUrl_(k.facebook), linkedin: siteUrl_(k.linkedin) };
+  return out;
+}
+
+function sitePublicar_(u, chave) {
+  if (!chave) return { ok: false, erro: 'Falta conectar o GitHub em Publicação.' };
+  var trava = LockService.getScriptLock();
+  if (!trava.tryLock(20000)) return { ok: false, erro: 'Já há uma publicação em andamento. Tente de novo em um minuto.' };
+  try {
+    var ras = fsGet_('site/rascunho');
+    if (!ras || !ras.conteudo) return { ok: false, erro: 'Não há alterações para publicar.' };
+    var c = siteValidar_(JSON.parse(ras.conteudo));
+    var agora = new Date();
+    var versao = { id: 'v' + Utilities.formatDate(agora, MON.fuso, 'yyyyMMdd-HHmmss'), em: agora.toISOString(), por: u.nome };
+    var arv = [];
+    var texto = function (caminho, obj) { arv.push({ path: caminho, mode: '100644', type: 'blob', content: JSON.stringify(obj, null, 2) + '\n' }); };
+    ['recados', 'jornal', 'textos', 'contato'].forEach(function (n) { texto('_gerador/conteudo/' + n + '.json', c[n]); });
+    texto('_gerador/conteudo/versao.json', versao);
+    // Imagens novas: vêm do Firestore e viram arquivos do site.
+    var novas = {};
+    c.recados.concat(c.jornal).forEach(function (x) { var m = /^\/assets\/site\/([a-z0-9-]+)\.(webp|jpg)$/.exec(x.imagem); if (m) novas[m[1]] = x.imagem.slice(1); });
+    Object.keys(novas).forEach(function (id) {
+      var img = fsGet_('siteImagens/' + id);
+      if (!img || !img.dados || img.publicada) return;
+      var blob = siteGit_('post', '/git/blobs', { content: img.dados, encoding: 'base64' }, chave);
+      arv.push({ path: novas[id], mode: '100644', type: 'blob', sha: blob.sha });
+    });
+    var ref = siteGit_('get', '/git/ref/heads/' + SITEG.ramo, null, chave);
+    var pai = siteGit_('get', '/git/commits/' + ref.object.sha, null, chave);
+    var arvore = siteGit_('post', '/git/trees', { base_tree: pai.tree.sha, tree: arv }, chave);
+    var commit = siteGit_('post', '/git/commits', { message: 'Gestão do site: publicação ' + versao.id, tree: arvore.sha, parents: [ref.object.sha] }, chave);
+    siteGit_('patch', '/git/refs/heads/' + SITEG.ramo, { sha: commit.sha }, chave);
+    var txt = JSON.stringify(c);
+    fsSet_('siteVersoes/' + versao.id, { em: agora, por: u.nome, resumo: String(ras.resumo || '').slice(0, 300), conteudo: txt });
+    fsSet_('site/publicado', { id: versao.id, em: agora, por: u.nome, conteudo: txt });
+    fsSet_('site/rascunho', { conteudo: '', resumo: '', em: agora, por: u.nome });
+    Object.keys(novas).forEach(function (id) { fsSet_('siteImagens/' + id, { publicada: true }, true); });
+    return { ok: true, versao: versao.id };
+  } finally { trava.releaseLock(); }
 }
