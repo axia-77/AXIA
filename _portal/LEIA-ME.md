@@ -287,7 +287,7 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 - Versões: portal.js, lynx.js e portal.css 20261214a; /apis/ gerado de novo.
 - Login único: APIS e LYNX já usam o login do portal. HARPIA já tinha a AxiaAuth. SigaTI, Octopus e Monitor SEFAZ ganharam arquivos prontos com a mesma ponte do HARPIA (`AXIA_SESSAO_ATUAL` + `axiaChamar` + `window.AXIA`); o Monitor SEFAZ abre a própria sessão para o e-mail do portal sem o código por e-mail. Os arquivos ficam na pasta privada do projeto (não neste repositório público). Cada sistema: colar os arquivos, rodar `axiaAutorizar`, publicar nova versão e ligar "Login do portal" no Catálogo. STRIX: espera decisão sobre os 2 fatores da administração.
 
-## Gestão do site (publicada em 25/12/2026, falta a chave do GitHub e a primeira publicação)
-Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Firestore, robô e site publicados. Falta: criar a chave do GitHub, colar em Publicação e histórico e publicar um teste. Detalhes em `_gerador/LEIA-ME.md`.
+## Gestão do site (publicada e VALIDADA em 25/12/2026)
+Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Firestore, robô e site publicados. Chave do GitHub colada pelo administrador (ao vencer, criar outra e colar de novo). Primeira publicação real: v20261225-195557, no ar em cerca de 1 minuto. Detalhes em `_gerador/LEIA-ME.md`.
 - **Atenção, robô**: a versão 29 no ar (25/12, 15:25) é a 28 de 08/12 mais a Gestão do site. O teste de velocidade automático dos Ajustes S2 (14/12) NUNCA foi publicado no Apps Script e ficou de fora de propósito: ao entrar, ele começa sozinho 4 vezes ao dia nas lojas. O `Codigo.gs` deste repositório contém as duas partes. Colar o arquivo inteiro liga o teste automático (o gatilho usa o código salvo, mesmo sem nova implantação).
 - Volta: implantação da versão 28 no Apps Script; site no ramo `backup-antes-gestao-site`.
