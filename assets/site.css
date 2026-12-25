@@ -363,9 +363,13 @@ header.top.hb .hb-row{padding-top:12px;padding-bottom:12px;justify-content:space
 .hb-lang .hb-menu{min-width:200px}
 .hb-menu a[aria-current="true"]{color:var(--ac);font-weight:600}
 .hb-navrow{border-top:1px solid var(--bd)}
+@media (min-width:761px){
+  [data-theme="dark"] .hb-navrow{background:#12324A;border-top-color:transparent}
+  [data-theme="light"] .hb-navrow{background:#DFF6F3;border-top-color:transparent}
+}
 header.top.hb .mainnav{padding-top:0;padding-bottom:0;justify-content:flex-start;gap:0 30px}
 .hb .mainnav a{padding:13px 0;border-bottom:2px solid transparent}
-.hb .mainnav a.on{border-bottom-color:var(--ac)}
+.hb .mainnav a.on{border-bottom-color:var(--gold)}
 .nav-so-cel{display:none}
 .hb-busca{position:absolute;left:0;right:0;top:0;background:var(--bg);border-bottom:1px solid var(--bd2);box-shadow:0 24px 50px rgba(6,18,31,.3);z-index:40}
 .hb-menu[hidden],.hb-busca[hidden],.rec[hidden],.recados[hidden],.jn[hidden]{display:none}
