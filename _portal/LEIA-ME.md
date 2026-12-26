@@ -292,17 +292,19 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - **Atenção, robô**: a versão 29 no ar (25/12, 15:25) é a 28 de 08/12 mais a Gestão do site. O teste de velocidade automático dos Ajustes S2 (14/12) NUNCA foi publicado no Apps Script e ficou de fora de propósito: ao entrar, ele começa sozinho 4 vezes ao dia nas lojas. O `Codigo.gs` deste repositório contém as duas partes. Colar o arquivo inteiro liga o teste automático (o gatilho usa o código salvo, mesmo sem nova implantação).
 - Volta: implantação da versão 28 no Apps Script; site no ramo `backup-antes-gestao-site`.
 
-## Visitantes do site no Painel de monitoramento (publicado em 25/12/2026)
+## Visitantes do site no Painel de monitoramento (publicado em 25/12/2026, VALIDADO em 26/12/2026)
 - Tela em `portal/visitas.js` (topo do painel, só administrador). Robô v30: `acao: visitas`, ops `agora` (cache 25 s), `periodo` (cache de 5 min com o dia de hoje, 1 h sem) e `configurar` (número da propriedade, em `SITE_GA4`; Axia Suporte PME = 567346372).
 - Usa o serviço avançado AnalyticsData e o escopo `analytics.readonly` (autorização com `autorizarVisitas`, que pede a permissão que faltar, testa a leitura e guarda a propriedade; na tela do Google é preciso MARCAR a caixa do Analytics, porque dá para continuar sem ela). Mudança de escopo no `appsscript.json`: autorizar na mesma hora, ANTES da nova versão, senão os gatilhos param.
 - **Medição**: até 25/12 o site usava G-38J7PQHQ5W, que não é de nenhum fluxo da propriedade da Axia, e ela não recebia visitas. Desde então usa G-4MR1YGS35N (`GA_ID` em `assets/site.js`); a contagem começa nesse dia.
 - **Robô v31 no ar** = 28 + Gestão do site + blocos + visitantes + contador próprio, SEM o teste de velocidade automático do S2, que está no `Codigo.gs` deste repositório. Colar o arquivo inteiro liga o teste nas lojas.
 - Volta: versão 29 do robô e ramo `backup-antes-visitantes`.
 
-## Contador próprio de visitas (no ar desde 26/12/2026, robô v31)
+## Contador próprio de visitas (no ar desde 26/12/2026, robô v31, VALIDADO em 26/12/2026)
 
 - Site: `assets/site.js` envia `acao: "visita"` ao robô (página, origem, aparelho e cliques de contato), sem cookies e sem código de visitante.
 - Robô: `visitaAcao_` soma em `siteContagem/{AAAAMM}` e `visitasAcao_` com `fonte: "site"` devolve os totais. As regras do Firestore não mudam.
 - Painel: `portal/visitas.js` alterna entre o contador e o Google Analytics. O aparelho de quem administra é marcado com `axia-nao-contar` e fica fora das duas contagens.
 - O robô v31 é o v30 mais o trecho do contador. O teste automático de velocidade (S2) continua só no repositório: colar o `Codigo.gs` inteiro no editor ligaria o teste.
 - Voltar atrás: ramo `backup-antes-contador` no site e versão 30 em Gerenciar implantações no robô.
+- Rodapé: o link do portal mostra só "Login" (commit 474ec06).
+- Cópia validada do site: ramo `backup-contador-validado`.
