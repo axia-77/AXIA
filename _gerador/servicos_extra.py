@@ -1,11 +1,10 @@
 """Conteúdo ampliado das páginas de serviço: seções que entram entre "O que fazemos" e "Como entregamos".
 
 Cada página é uma lista de seções (tipo, dados). Os textos em português são a fonte; inglês e espanhol ficam em _gerador/i18n.
-Preços: os mesmos do Perfil da Empresa no Google. Ao mudar aqui, mude lá também.
+Preço do atendimento avulso: um valor só, sem falar em hora (pedido do Leonardo em 26/12/2026).
 """
 
-PRECO_250 = 'a partir de R$ 250 por hora'
-PRECO_350 = 'a partir de R$ 350 por hora'
+PRECO_AVULSO = 'A partir de R$ 250,00'
 
 EXTRA = {
     'suporte-de-ti': {
@@ -31,10 +30,10 @@ EXTRA = {
                 itens=[dict(nome='Plano mensal', para='Para quem quer a TI cuidada o tempo todo, e não só quando quebra.', destaque='Valor conforme a sua estrutura',
                             nota='Depende do número de computadores, das unidades e da frequência de visitas.',
                             lista=[('Suporte remoto e presencial', ''), ('Portal de chamados e inventário', ''), ('Backup, Microsoft 365 e segurança', ''), ('Plano de melhorias', '')]),
-                       dict(nome='Atendimento avulso', para='Para um problema pontual ou para conhecer o nosso trabalho.', destaque='Por hora técnica',
+                       dict(nome='Atendimento avulso', para='Para um problema pontual ou para conhecer o nosso trabalho.', destaque=PRECO_AVULSO,
                             nota='O valor final depende do serviço e é combinado antes de começar.',
-                            lista=[('Rede, Wi-Fi e impressora', PRECO_250), ('Remoção de vírus e malware', PRECO_250),
-                                   ('Reparo e manutenção de computadores', PRECO_350), ('Consultoria de TI', PRECO_350)])])),
+                            lista=[('Rede, Wi-Fi e impressora', ''), ('Remoção de vírus e malware', ''),
+                                   ('Reparo e manutenção de computadores', ''), ('Consultoria de TI', '')])])),
         ],
     },
     'redes-e-cabeamento': {
@@ -76,9 +75,9 @@ EXTRA = {
                 itens=[dict(nome='Projeto de rede', para='Rede nova, reforma, mudança ou ampliação.', destaque='Proposta depois da visita técnica',
                             nota='Depende do número de pontos, da distância e dos materiais.',
                             lista=[('Projeto e lista de materiais', ''), ('Cabeamento, rack e Wi-Fi', ''), ('Certificação e identificação dos pontos', ''), ('Documentação da rede', '')]),
-                       dict(nome='Ajuste pontual', para='Um ponto que parou, um Wi-Fi fraco ou uma impressora fora da rede.', destaque='Por hora técnica',
+                       dict(nome='Ajuste pontual', para='Um ponto que parou, um Wi-Fi fraco ou uma impressora fora da rede.', destaque=PRECO_AVULSO,
                             nota='O valor final depende do serviço e é combinado antes de começar.',
-                            lista=[('Rede, Wi-Fi e impressora', PRECO_250), ('Consultoria de TI', PRECO_350)])])),
+                            lista=[('Rede, Wi-Fi e impressora', ''), ('Consultoria de TI', '')])])),
         ],
     },
 }
