@@ -1282,3 +1282,23 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .sg-bot legend{padding:0 6px;font-weight:600;font-size:14px;color:var(--hd)}
 .sg-bot [hidden]{display:none!important}
 .vi-tab .u-table{min-width:0;max-width:420px}
+
+/* Avaliações do Google nos chamados (26/12/2026) */
+.gav-cab{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.gav-est{color:#D4AF37;letter-spacing:1px}
+[data-theme="light"] .gav-est{color:#8A6500}
+.gav-resp{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.gav .f-field{width:100%}
+.gav a.pill-btn{text-decoration:none}
+.gav-form{display:flex;flex-direction:column;gap:14px}
+.gav-form h2,.gav-form p{margin:0}
+.gav-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;width:100%}
+#gavElogio{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+#gavElogio[hidden]{display:none}
+#gavElogio textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--bd2);background:var(--bg);color:var(--hd);padding:10px 12px;font:400 14px/1.5 Inter,system-ui,sans-serif}
+.gav-loja{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.gav-loja .f-field input,.gav-loja .f-field select{width:100%;box-sizing:border-box}
+#gavElogio .pill-btn{height:40px;padding:0 18px}
+#formGavCfg .f-check{align-items:flex-start;margin-bottom:8px}
+#formGavCfg .f-check input{flex:none;margin-top:1px}
+.ch-campos[hidden]{display:none}

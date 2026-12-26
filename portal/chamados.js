@@ -21,6 +21,8 @@
 // Anexos: arquivos privados no Google Drive, enviados e baixados pelo robô Axia Monitor (só participantes).
 // Avisos por e-mail: o portal avisa o robô do evento (novo, transferido, status, mensagem) e o robô decide quem recebe.
 
+import { criarAvaliacoes } from "./avaliacoes.js?v=20261226e";
+
 export const STATUS = {
   novo: "Novo",
   andamento: "Em andamento",
@@ -100,6 +102,7 @@ export function criarChamados(ctx) {
   };
 
   const ehGestor = () => estado.admin || estado.master;
+  const google = criarAvaliacoes(ctx);
   const tsData = (v) => (v && v.toDate ? v.toDate() : v ? new Date(v) : null);
   const atrasado = (c) => ABERTOS.includes(c.status) && c.prazoEm && tsData(c.prazoEm) < new Date();
   const meuTipo = () => {
@@ -359,6 +362,7 @@ export function criarChamados(ctx) {
     etiquetasCfg().forEach((t) => selT.appendChild(el("option", { value: t.id, text: t.nome })));
     selT.value = etiquetasCfg().some((t) => t.id === atT) ? atT : "";
     selT.hidden = !etiquetasCfg().length;
+    google.preparar(st.empresaId);
     escutar();
   }
 
@@ -963,6 +967,7 @@ export function criarChamados(ctx) {
     renderHistorico();
     renderAcoes();
     renderAvaliacao();
+    google.render(c, st.empresaId, souAtendente(c));
     const fechado = c.status === "concluido";
     $("formResposta").hidden = fechado || !podeInteragir(c);
     $("cdSoLeitura").hidden = fechado || podeInteragir(c);
@@ -1467,6 +1472,8 @@ export function criarChamados(ctx) {
       setMsg($("depMsg"), "Não foi possível carregar: " + (err.code || err.message), true);
       return;
     }
+    getDocs(collection(db, "empresas", empresaId, "unidades")).catch(() => null)
+      .then((us) => google.renderConfig(empresaId, cfgCh.deps, us ? us.docs.map((d) => d.data()).sort((a, b) => String(a.nome).localeCompare(String(b.nome))) : []));
     if (!cfgCh.deps.length) tb.appendChild(el("tr", {}, [el("td", { colspan: "6", class: "muted", text: "Nenhum departamento ainda. Crie o primeiro, por exemplo \"01. TI - Suporte Técnico\"." })]));
     const ABERTO = { todos: "Matriz e unidades", unidades: "Só unidades", matriz: "Só matriz" };
     cfgCh.deps.forEach((d) => {

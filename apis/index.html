@@ -28,7 +28,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261226d">
+<link rel="stylesheet" href="/assets/portal.css?v=20261226e">
 </head>
 <body class="portal">
 
@@ -255,6 +255,7 @@
           <option value="tudo">Desde o início</option>
         </select>
         <button type="button" class="pill-btn btn-ghost" id="btnRelCsv" hidden>Exportar CSV</button>
+        <button type="button" class="pill-btn btn-ghost" id="btnGavNova" hidden>Registrar avaliação do Google</button>
         <div class="seg" role="group" aria-label="Modo de exibição" id="chModos">
           <button type="button" class="seg-b on" data-modo="lista">Lista</button>
           <button type="button" class="seg-b" data-modo="kanban">Quadro</button>
@@ -406,6 +407,19 @@
             <label class="f-check"><input type="checkbox" id="cgVeEtq" checked> Quem abriu vê as etiquetas do chamado</label>
             <div class="row-btns"><button type="submit" class="pill-btn btn-primary">Salvar</button></div>
             <p class="msg" id="cgMsg" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+        <section class="p-card">
+          <h2>Avaliações do Google</h2>
+          <p class="muted">Avaliações de 1 a 3 estrelas, e reclamações em qualquer nota, abrem chamado com uma resposta sugerida. A gestão aprova antes de publicar.</p>
+          <p class="muted small" id="gavEstado"></p>
+          <form id="formGavCfg" novalidate>
+            <label class="f-check"><input type="checkbox" id="gavAtivo"> Abrir chamados das avaliações</label>
+            <label class="f-check"><input type="checkbox" id="gavAutorizado"> A empresa autorizou por escrito responder no Google em nome dela (necessário para a leitura automática)</label>
+            <label class="f-field" style="margin:14px 0"><span>Departamento que recebe</span><select id="gavDep"></select></label>
+            <div id="gavLojas" class="dp-cats"></div>
+            <div class="row-btns" style="margin-top:14px"><button type="button" class="pill-btn btn-ghost" id="btnGavLoja">+ Loja</button><button type="submit" class="pill-btn btn-primary">Salvar</button></div>
+            <p class="msg" id="gavCfgMsg" role="status" aria-live="polite"></p>
           </form>
         </section>
       </div>
@@ -1082,6 +1096,7 @@
     <details class="ch-hist" id="cdHistorico" hidden><summary class="small">Histórico de situação (tempo em cada uma)</summary>
       <table class="u-table"><tbody id="cdHistoricoCorpo"></tbody></table></details>
     <div class="ch-aval" id="cdAvaliacao" hidden></div>
+    <div class="ch-aval gav" id="cdGoogle" hidden></div>
     <div class="ch-conversa" id="cdConversa" aria-live="polite"></div>
     <p class="muted small" id="cdSoLeitura" hidden>Você vê este chamado, mas não interage nele. Para responder, assuma o chamado ou peça a opção "interage em todos" ao master.</p>
     <form id="formResposta" class="ch-resp" novalidate>
@@ -1096,6 +1111,24 @@
       <p class="msg" id="crMsg" role="status" aria-live="polite"></p>
     </form>
   </div>
+</dialog>
+
+<!-- ===== Diálogo: registrar avaliação do Google ===== -->
+<dialog class="p-dialog" id="dlgGav" aria-labelledby="gavTitulo">
+  <form id="formGav" class="gav-form" novalidate>
+    <h2 id="gavTitulo">Registrar avaliação do Google</h2>
+    <p class="muted small">Até 3 estrelas ou reclamação abre chamado com a resposta sugerida. Elogio só mostra o agradecimento para copiar.</p>
+    <label class="f-field"><span>Loja</span><select id="gavLocal"></select></label>
+    <label class="f-field"><span>Quem avaliou</span><input type="text" id="gavAutor" maxlength="80" autocomplete="off"></label>
+    <div class="gav-grade">
+      <label class="f-field"><span>Nota</span><select id="gavNota"><option value="1">1 estrela</option><option value="2">2 estrelas</option><option value="3">3 estrelas</option><option value="4">4 estrelas</option><option value="5">5 estrelas</option></select></label>
+      <label class="f-field"><span>Data da avaliação</span><input type="date" id="gavData"></label>
+    </div>
+    <label class="f-field"><span>Texto da avaliação</span><textarea id="gavTexto" rows="4" maxlength="4000" placeholder="Deixe vazio se a pessoa só deu a nota"></textarea></label>
+    <p class="msg" id="gavMsg" role="status" aria-live="polite"></p>
+    <div id="gavElogio" hidden><textarea id="gavSug" rows="3" aria-label="Agradecimento sugerido" readonly></textarea><button type="button" class="pill-btn btn-ghost" id="btnGavCopiar">Copiar agradecimento</button></div>
+    <div class="row-btns"><button type="submit" class="pill-btn btn-primary" id="btnGavSalvar">Registrar</button><button type="button" class="pill-btn btn-ghost" data-close>Fechar</button></div>
+  </form>
 </dialog>
 
 <!-- ===== Diálogo: comunicado (leitura e gestão) ===== -->
@@ -1741,6 +1774,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261226d"></script>
+<script type="module" src="/portal/portal.js?v=20261226e"></script>
 </body>
 </html>

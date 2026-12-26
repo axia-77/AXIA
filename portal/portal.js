@@ -15,7 +15,7 @@
 // e só os sistemas listados em usuarios/{email}.sistemas.
 
 import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
-import { criarChamados } from "./chamados.js?v=20261207b";
+import { criarChamados } from "./chamados.js?v=20261226e";
 import { criarComunicados } from "./comunicados.js?v=20261207c";
 import { criarChecklist } from "./checklist.js?v=20261207d";
 import { criarInventario } from "./inventario.js?v=20261207a";
