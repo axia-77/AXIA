@@ -1224,6 +1224,8 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .vi-cab{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
 .vi-cab h2{margin:0}
 .vi-filtro{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-width:0}
+.vi-eu{display:inline-flex;gap:8px;align-items:center;color:var(--mu);cursor:pointer}
+.vi-eu input{width:18px;height:18px;accent-color:#1FA3A3}
 .vi-filtro[hidden],.vi-datas[hidden]{display:none}
 .vi-filtro .seg{max-width:100%}
 .vi-datas{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

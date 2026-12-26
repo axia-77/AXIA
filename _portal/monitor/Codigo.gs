@@ -141,6 +141,7 @@ function doPost(e) {
     if (b.acao === 'lynx') return json_(lynxAcao_(b));
     if (b.acao === 'site') return json_(siteAcao_(b));
     if (b.acao === 'visitas') return json_(visitasAcao_(b));
+    if (b.acao === 'visita') return json_(visitaAcao_(b));
     if (Number(b.schema) === 1 && (b.tipo === 'sonda_config' || b.tipo === 'sonda_resultados' || b.tipo === 'sonda_velocidade')) return json_(tatuReceber_(b));
     var chave = PropertiesService.getScriptProperties().getProperty('CHAVE_TELEMETRIA');
     if (!chave || b.k !== chave) return json_({ ok: false, erro: 'chave' });
@@ -3306,6 +3307,19 @@ function visitasAcao_(b) {
     props.setProperty('SITE_GA4', n);
     return { ok: true };
   }
+  if (b.fonte === 'site') {
+    if (b.op === 'agora') return contaAgora_();
+    var de0 = siteData_(b.de), ate0 = siteData_(b.ate), hoje0 = Utilities.formatDate(new Date(), MON.fuso, 'yyyy-MM-dd');
+    if (!de0 || !ate0 || de0 > ate0) return { ok: false, erro: 'Confira as datas.' };
+    if (ate0 > hoje0) ate0 = hoje0;
+    if (de0 > ate0) de0 = ate0;
+    if (visDias_(de0, ate0) > 1100) return { ok: false, erro: 'Escolha no máximo 3 anos.' };
+    var kc = 'cv:p:' + de0 + ':' + ate0, tem = cache.get(kc);
+    if (tem) return JSON.parse(tem);
+    var r0 = contaPeriodo_(de0, ate0, hoje0);
+    try { cache.put(kc, JSON.stringify(r0), ate0 === hoje0 ? 60 : 3600); } catch (e) { }
+    return r0;
+  }
   var prop = props.getProperty('SITE_GA4');
   if (!prop) return { ok: true, configurado: false };
   try {
@@ -3396,4 +3410,96 @@ function visPeriodo_(prop, de, ate, hoje) {
   return { ok: true, configurado: true, de: de, ate: ate, parcial: ate === hoje, grao: grao, serie: serie, total: totais(a[0]), antes: totais(a[1]), antesDe: antesDe, antesAte: antesAte,
     paginas: lista(a[3]), origens: lista(a[4]), cidades: lista(c[0]), aparelhos: lista(c[1]),
     contatos: { formulario: ev.generate_lead || 0, whatsapp: ev.clique_whatsapp || 0, telefone: ev.clique_telefone || 0, email: ev.clique_email || 0 } };
+}
+
+/* ============================================================
+ * Contador próprio de visitas do site (sem cookies)
+ *    O site manda um aviso por página aberta e por clique de contato (acao "visita"). Aqui só se somam totais:
+ *    nada de IP, código de visitante ou navegador. Um documento por mês, siteContagem/{AAAAMM}, com um mapa por dia:
+ *    v visitas · p páginas · h{HH} visitas por hora · pg{página} · or{origem} · ap{aparelho} · ct{contato}
+ *    Só o robô lê e grava (as regras do Firestore bloqueiam o resto). Custo: 1 gravação por aviso; ler um ano são 13 leituras.
+ * ============================================================ */
+var CONTA = {
+  maxMinuto: 120, maxDia: 6000,   // proteção da cota gratuita do Firestore (20 mil gravações por dia, somando tudo)
+  paginas: ['/', '/software/', '/suporte-de-ti/', '/redes-e-cabeamento/', '/fibra-optica/', '/telefonia-voip/', '/cftv/', '/sao-jose-dos-campos/', '/vale-do-paraiba/',
+    '/litoral-norte/', '/sao-paulo/', '/cases/', '/status-sefaz/', '/jornal/', '/privacidade.html'],
+  origens: ['busca', 'perfil', 'direto', 'redes', 'whatsapp', 'email', 'ia', 'outro'],
+  aparelhos: ['celular', 'computador', 'tablet'],
+  contatos: ['whatsapp', 'telefone', 'email', 'formulario']
+};
+
+/** "/en/cases/" -> "en_11": idioma + posição na lista. Página fora da lista não é contada. */
+function contaPagina_(p) {
+  p = String(p || '').replace(/index\.html$/, '');
+  var m = /^\/(en|es)(\/.*)$/.exec(p), i = CONTA.paginas.indexOf(m ? m[2] : p);
+  return i < 0 ? '' : (m ? m[1] : 'pt') + '_' + i;
+}
+function contaCaminho_(k) { var m = /^(pt|en|es)_(\d+)$/.exec(k); return m && CONTA.paginas[m[2]] ? (m[1] === 'pt' ? '' : '/' + m[1]) + CONTA.paginas[m[2]] : k; }
+
+function visitaAcao_(b) {
+  var pg = contaPagina_(b.p), ev = String(b.e || '');
+  if (!pg || (ev !== 'pagina' && CONTA.contatos.indexOf(ev) < 0)) return { ok: false, erro: 'dados' };
+  var cache = CacheService.getScriptCache(), agora = new Date();
+  var mes = Utilities.formatDate(agora, MON.fuso, 'yyyyMM'), dia = 'd' + Utilities.formatDate(agora, MON.fuso, 'dd'), hora = 'h' + Utilities.formatDate(agora, MON.fuso, 'HH');
+  var kM = 'cv:m:' + Math.floor(agora.getTime() / 60000), kD = 'cv:d:' + mes + dia, nM = Number(cache.get(kM) || 0), nD = Number(cache.get(kD) || 0);
+  if (nM >= CONTA.maxMinuto || nD >= CONTA.maxDia) return { ok: false, erro: 'limite' };
+  cache.put(kM, String(nM + 1), 120); cache.put(kD, String(nD + 1), 21600);
+
+  var base = 'dias.' + dia + '.', soma = [], mais = function (c) { soma.push({ fieldPath: base + c, increment: { integerValue: '1' } }); };
+  if (ev === 'pagina') {
+    mais('p'); mais('pg.' + pg);
+    if (b.n) {
+      mais('v'); mais('h.' + hora);
+      mais('or.' + (CONTA.origens.indexOf(b.o) >= 0 ? b.o : 'outro'));
+      mais('ap.' + (CONTA.aparelhos.indexOf(b.a) >= 0 ? b.a : 'computador'));
+    }
+  } else mais('ct.' + ev);
+  fsCommit_('siteContagem/' + mes, { mes: mes }, soma);
+
+  // "Agora": últimas aberturas, em memória. Se duas chegarem juntas, uma pode ficar fora desta lista; os totais acima não perdem.
+  if (ev === 'pagina') {
+    var l = contaRecentes_(cache, agora.getTime()); l.push([agora.getTime(), pg, b.n ? 1 : 0]);
+    cache.put('cv:agora', JSON.stringify(l.slice(-300)), 1900);
+  }
+  return { ok: true };
+}
+function contaRecentes_(cache, t) {
+  var l = []; try { l = JSON.parse(cache.get('cv:agora') || '[]'); } catch (e) { l = []; }
+  return l.filter(function (x) { return t - x[0] < 30 * 60000; });
+}
+function contaAgora_() {
+  var t = Date.now(), l = contaRecentes_(CacheService.getScriptCache(), t), c = {};
+  l.forEach(function (x) { var p = contaCaminho_(x[1]); c[p] = (c[p] || 0) + 1; });
+  return { ok: true, configurado: true, fonte: 'site', em: new Date().toISOString(), cinco: l.filter(function (x) { return t - x[0] < 5 * 60000; }).length, trinta: l.length,
+    paginas: Object.keys(c).map(function (k) { return { nome: k, n: c[k] }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 5) };
+}
+/** Dias pedidos -> { 'AAAA-MM-DD': {v,p,h,pg,or,ap,ct} }, lendo só os meses envolvidos. */
+function contaDias_(de, ate) {
+  var o = {}, k;
+  for (k = de.slice(0, 7); k <= ate.slice(0, 7); k = visSoma_(k + '-28', 5).slice(0, 7)) {
+    var d = (fsGet_('siteContagem/' + k.replace('-', '')) || {}).dias || {};
+    Object.keys(d).forEach(function (x) { o[k + '-' + x.slice(1)] = d[x]; });
+  }
+  return o;
+}
+function contaPeriodo_(de, ate, hoje) {
+  var n = visDias_(de, ate), antesAte = visSoma_(de, -1), antesDe = visSoma_(de, -n), D = contaDias_(antesDe, ate), i, k;
+  var grao = n === 1 ? 'dateHour' : n > 120 ? 'yearMonth' : 'date', serie = [], meses = {}, mapas = { pg: {}, or: {}, ap: {}, ct: {} };
+  var total = { visitas: 0, paginas: 0 }, antes = { visitas: 0, paginas: 0 };
+  for (i = 0; i < n; i++) {
+    k = visSoma_(de, i); var d = D[k] || {}, a = D[visSoma_(antesDe, i)] || {};
+    total.visitas += d.v || 0; total.paginas += d.p || 0; antes.visitas += a.v || 0; antes.paginas += a.p || 0;
+    Object.keys(mapas).forEach(function (m) { Object.keys(d[m] || {}).forEach(function (x) { mapas[m][x] = (mapas[m][x] || 0) + d[m][x]; }); });
+    if (grao === 'date') serie.push([k, d.v || 0]);
+    if (grao === 'yearMonth') meses[k.slice(0, 7)] = (meses[k.slice(0, 7)] || 0) + (d.v || 0);
+  }
+  if (grao === 'yearMonth') serie = Object.keys(meses).sort().map(function (m) { return [m, meses[m]]; });
+  if (grao === 'dateHour') {
+    var h = (D[de] || {}).h || {}, ult = de === hoje ? Number(Utilities.formatDate(new Date(), MON.fuso, 'HH')) : 23;
+    for (i = 0; i <= ult; i++) { k = ('0' + i).slice(-2); serie.push([de + 'T' + k, h['h' + k] || 0]); }
+  }
+  var lista = function (m, nome) { return Object.keys(m).map(function (x) { return { nome: nome ? nome(x) : x, n: m[x] }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 8); };
+  return { ok: true, configurado: true, fonte: 'site', de: de, ate: ate, parcial: ate === hoje, grao: grao, serie: serie, total: total, antes: antes, antesDe: antesDe, antesAte: antesAte,
+    paginas: lista(mapas.pg, contaCaminho_), origens: lista(mapas.or), aparelhos: lista(mapas.ap),
+    contatos: { formulario: mapas.ct.formulario || 0, whatsapp: mapas.ct.whatsapp || 0, telefone: mapas.ct.telefone || 0, email: mapas.ct.email || 0 } };
 }

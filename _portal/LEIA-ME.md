@@ -298,3 +298,10 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - **Medição**: até 25/12 o site usava G-38J7PQHQ5W, que não é de nenhum fluxo da propriedade da Axia, e ela não recebia visitas. Desde então usa G-4MR1YGS35N (`GA_ID` em `assets/site.js`); a contagem começa nesse dia.
 - **Robô v30 no ar** = 28 + Gestão do site + blocos + visitantes, SEM o teste de velocidade automático do S2, que está no `Codigo.gs` deste repositório. Colar o arquivo inteiro liga o teste nas lojas.
 - Volta: versão 29 do robô e ramo `backup-antes-visitantes`.
+
+## Contador próprio de visitas (em prévia, ainda não publicado)
+
+- Site: `assets/site.js` envia `acao: "visita"` ao robô (página, origem, aparelho e cliques de contato), sem cookies e sem código de visitante.
+- Robô: `visitaAcao_` soma em `siteContagem/{AAAAMM}` e `visitasAcao_` com `fonte: "site"` devolve os totais. As regras do Firestore não mudam.
+- Painel: `portal/visitas.js` alterna entre o contador e o Google Analytics. O aparelho de quem administra é marcado com `axia-nao-contar` e fica fora das duas contagens.
+- Para publicar: primeiro a nova versão do robô (sem o teste automático de velocidade, que segue desligado), depois o site.

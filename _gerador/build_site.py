@@ -22,6 +22,7 @@ sys.path.insert(0, GER)
 import blocos
 import idiomas
 import jornal
+import servicos_extra
 
 # Recados e jornal: o conteúdo vem de _gerador/conteudo/*.json (gravado pela tela "Gestão do site" do portal)
 src = open(os.path.join(GER, 'modelo.html'), encoding='utf-8').read()
@@ -148,8 +149,8 @@ SERVICES = [
               ('Quanto tempo leva para o sistema ficar pronto?', 'Sistemas menores ficam prontos em poucas semanas. Projetos maiores são entregues por etapas, para a equipe já usar as primeiras partes enquanto o restante é desenvolvido.'),
               ('Vocês integram com Mercado Livre, Shopee e ERP?', 'Sim. Fazemos integrações com marketplaces, ERPs, SEFAZ e outras APIs, para os dados circularem sem redigitação.')]),
     dict(slug='suporte-de-ti', name='Suporte de TI', ref='suporte de TI', nav='/suporte-de-ti/',
-         title='Suporte de TI para empresas em São José dos Campos e região | Axia',
-         desc='Suporte de TI mensal para pequenas e médias empresas: remoto e presencial, portal de chamados, inventário, backup, Microsoft 365 e segurança. São José dos Campos, Vale do Paraíba e SP.',
+         title='Suporte de TI para empresas em São José dos Campos | Axia',
+         desc='Suporte de TI mensal ou avulso para pequenas e médias empresas, remoto e presencial. São José dos Campos, Vale do Paraíba, Litoral Norte e São Paulo.',
          eyebrow='SUPORTE DE TI',
          h1='A TI da sua equipe funcionando, todo dia',
          lead='Planos mensais de suporte remoto e presencial para pequenas e médias empresas. Você abre chamados pela Área do cliente ou pelo WhatsApp e acompanha cada atendimento até a solução.',
@@ -164,10 +165,13 @@ SERVICES = [
          cases=['SigaTI'],
          faq=[('Como funciona o suporte mensal?', 'Você abre chamados pela Área do cliente ou pelo WhatsApp, acompanha cada atendimento e recebe suporte remoto ou presencial conforme o plano.'),
               ('Vocês atendem presencialmente?', 'Sim, em São José dos Campos e no Vale do Paraíba, no Litoral Norte e em São Paulo e Região Metropolitana. Para o resto do Brasil, o atendimento é remoto.'),
-              ('Preciso de contrato longo?', 'Os planos são mensais. Na conversa inicial mostramos as opções e o que cada uma inclui.')]),
+              ('Quanto custa o suporte de TI?', 'O plano mensal depende do número de computadores, das unidades e da frequência de visitas. O atendimento avulso é cobrado por hora técnica, a partir de R$ 250.'),
+              ('Preciso de contrato longo?', 'Os planos são mensais. Na conversa inicial mostramos as opções e o que cada uma inclui.'),
+              ('Posso chamar só quando precisar?', 'Sim. O atendimento avulso serve para problemas pontuais. Se os chamados ficarem frequentes, mostramos quando o plano mensal passa a valer a pena.'),
+              ('E se o problema acontecer fora do horário?', 'O portal recebe chamados a qualquer hora. A equipe responde de segunda a sexta, das 9h às 17h.')]),
     dict(slug='redes-e-cabeamento', name='Redes e cabeamento estruturado', ref='redes e cabeamento estruturado', nav=None,
-         title='Redes e cabeamento estruturado em São José dos Campos | Axia',
-         desc='Projeto e instalação de redes: cabeamento estruturado certificado, racks, organização e Wi-Fi corporativo para empresas em São José dos Campos, Vale do Paraíba, Litoral Norte e SP.',
+         title='Redes e cabeamento em São José dos Campos | Axia',
+         desc='Projeto e instalação de redes, cabeamento certificado, racks e Wi-Fi corporativo para empresas de São José dos Campos, Vale do Paraíba, Litoral Norte e SP.',
          eyebrow='INFRAESTRUTURA · REDES',
          h1='Redes estruturadas e Wi-Fi corporativo',
          lead='Projetamos e instalamos a rede da sua empresa do zero ou reorganizamos a que já existe: cabeamento certificado, racks organizados e Wi-Fi que cobre o ambiente inteiro.',
@@ -175,10 +179,16 @@ SERVICES = [
          feats=[('Projeto da rede', 'Levantamento do ambiente, pontos necessários e dimensionamento dos equipamentos.'),
                 ('Cabeamento certificado', 'Instalação dos pontos com identificação e certificação de cada cabo.'),
                 ('Racks e organização', 'Montagem e reorganização de racks, patch panels e switches.'),
-                ('Wi-Fi corporativo', 'Cobertura planejada, redes separadas para equipe e visitantes.')],
+                ('Wi-Fi corporativo', 'Cobertura planejada, redes separadas para equipe e visitantes.'),
+                ('Pontos para câmeras e telefones', 'Câmeras IP, telefones e antenas alimentados pelo próprio cabo de rede (PoE).'),
+                ('Ligação entre prédios', 'Fibra óptica para unir andares, blocos e galpões à mesma rede.')],
          included=['Visita técnica para levantamento', 'Proposta com materiais e prazo', 'Identificação de pontos e documentação da rede', 'Manutenção e expansões posteriores'],
          cases=[],
          faq=[('Vocês reorganizam uma rede que já existe?', 'Sim. Fazemos o levantamento, identificamos os pontos, organizamos o rack e corrigimos o que estiver fora do padrão.'),
+              ('Quanto custa instalar uma rede?', 'Depende do número de pontos, da distância e dos materiais. Fazemos a visita técnica e entregamos a proposta com materiais, prazo e valor. Ajustes pontuais são cobrados por hora, a partir de R$ 250.'),
+              ('O que é cabeamento certificado?', 'É o cabeamento em que cada ponto passa por um teste com equipamento próprio, que confirma se ele atende à categoria instalada.'),
+              ('É melhor usar cabo ou Wi-Fi?', 'Os dois. Computadores fixos, servidores, câmeras e caixas ficam mais estáveis no cabo. O Wi-Fi atende celulares, notebooks e visitantes.'),
+              ('A empresa precisa parar durante a instalação?', 'Planejamos a instalação por etapas para reduzir a parada, e a troca final é combinada com você.'),
               ('Atendem condomínios e prédios comerciais?', 'Sim, além de empresas. Avaliamos cada caso na visita técnica.')]),
     dict(slug='fibra-optica', name='Fibra óptica', ref='fibra óptica', nav=None,
          title='Fibra óptica para empresas e condomínios em São José dos Campos | Axia',
@@ -284,6 +294,9 @@ for s in SERVICES:
     incl = '\n'.join('<li>%s</li>' % i for i in s['included'])
     others = '\n'.join('<a href="/%s/">%s</a>' % (o['slug'], o['name']) for o in SERVICES if o['slug'] != s['slug'])
     regs = '\n'.join('<a href="/%s/">%s</a>' % (r['slug'], r['name']) for r in REGIONS)
+    h2_extra, extra = servicos_extra.montar(s['slug'])
+    # fundos alternados do restante da página (só muda nas páginas ampliadas)
+    fundo = ('bg', 'alt', 'bg') if not extra else ('alt', 'alt', 'bg') if s['cases'] else ('alt', 'bg', 'alt')
     cases_html = ''
     if s['cases']:
         cases_html = '''<section class="section" style="background:var(--bg)">
@@ -296,29 +309,30 @@ for s in SERVICES:
 <section class="section" style="background:var(--alt)">
   <div class="wrap" style="display:flex;flex-direction:column;gap:40px">
     <div class="sec-head"><span class="eyebrow">O QUE FAZEMOS</span><h2 class="h2">%s</h2></div>
-    <div class="cards3">%s</div>
+    <div class="cards3%s">%s</div>
   </div>
 </section>
-<section class="section" style="background:var(--bg)">
+%s
+<section class="section" style="background:var(--%s)">
   <div class="wrap two">
     <div style="display:flex;flex-direction:column;gap:16px"><span class="eyebrow">O QUE ESTÁ INCLUÍDO</span><h2 class="h2" style="font-size:38px">Como entregamos</h2><p class="lead">Começamos pelo seu processo e pelo seu ambiente. A solução vem encaixada no jeito que a sua empresa trabalha.</p></div>
     <ul class="checks">%s</ul>
   </div>
 </section>
 %s
-<section class="section" style="background:var(--alt)">
+<section class="section" style="background:var(--%s)">
   <div class="wrap split">
     <div class="faq-l"><span class="eyebrow">PERGUNTAS FREQUENTES</span><h2 class="h2">Dúvidas sobre %s</h2></div>
     <div class="faq-r">%s</div>
   </div>
 </section>
-<section class="section" style="background:var(--bg);padding-bottom:64px">
+<section class="section" style="background:var(--%s);padding-bottom:64px">
   <div class="wrap two">
     <div style="display:flex;flex-direction:column;gap:14px"><span class="eyebrow">OUTROS SERVIÇOS</span><div class="links">%s</div></div>
     <div style="display:flex;flex-direction:column;gap:14px"><span class="eyebrow">ONDE ATENDEMOS</span><div class="links">%s</div></div>
   </div>
 </section>
-''' % (s['name'], feats, incl, cases_html, s['ref'], faq_html(s['faq']), others, regs) + cta_block(
+''' % (h2_extra or s['name'], ' sv-tres' if extra else '', feats, extra, fundo[0], incl, cases_html, fundo[1], s['ref'], faq_html(s['faq']), fundo[2], others, regs) + cta_block(
         'Vamos conversar sobre %s?' % s['ref'], 'Conte o que a sua empresa precisa. Respondemos pelo WhatsApp em horário comercial.', s['msg'])
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "Service", "name": s['name'], "description": s['desc'], "provider": PROVIDER, "url": SITE + path,

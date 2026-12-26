@@ -65,10 +65,49 @@ var AXIA_TX = {
   var y = document.getElementById('ano');
   if (y) y.textContent = new Date().getFullYear();
 
+  /* ---------- Contador próprio ----------
+     Soma visitas, páginas e cliques de contato, sem cookies e sem identificar ninguém: não cria código do visitante nem
+     guarda nada no navegador. Aparelhos da equipe Axia (marcados pelo Painel de monitoramento) não entram na conta. */
+  var ROBO_CONTA = 'https://script.google.com/macros/s/AKfycbwe4xOd4-lwBvHRjylPP_2syLPLq0-lF_Mmpoqr6NjwKUtHT25EBPFFo2YN7-Ox3nE8/exec';
+  var daEquipe = store('axia-nao-contar') === '1';
+  var robozinho = navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless|preview|monitor/i.test(navigator.userAgent);
+  var contar = !daEquipe && !robozinho && location.hostname === 'www.axiasuporte.com.br';
+
+  function origemDaVisita() {
+    var q = new URLSearchParams(location.search), utm = (q.get('utm_source') || '').toLowerCase(), h = '';
+    if (q.get('utm_campaign') === 'perfil-da-empresa') return 'perfil';
+    try { h = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) { h = ''; }
+    if (h === location.hostname) return 'interna';
+    var x = utm || h;
+    if (!x) return 'direto';
+    if (/chatgpt|openai|perplexity|gemini|claude|copilot/.test(x)) return 'ia';
+    if (/instagram|facebook|fb\.|linkedin|lnkd|youtube|youtu\.be|tiktok|twitter|t\.co$|x\.com$|pinterest|threads/.test(x)) return 'redes';
+    if (/whatsapp|wa\.me/.test(x)) return 'whatsapp';
+    if (/mail|outlook/.test(x)) return 'email';
+    if (/google|bing|yahoo|duckduckgo|ecosia|brave|yandex/.test(x)) return 'busca';
+    return 'outro';
+  }
+  function conta(evento) {
+    if (!contar) return;
+    var nav = (window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+    var o = origemDaVisita();
+    var corpo = JSON.stringify({ acao: 'visita', e: evento, p: location.pathname, o: o,
+      n: evento === 'pagina' && o !== 'interna' && nav.type !== 'reload' && nav.type !== 'back_forward' ? 1 : 0,
+      a: /ipad|tablet|android(?!.*mobile)/i.test(navigator.userAgent) ? 'tablet' : /mobi|iphone/i.test(navigator.userAgent) ? 'celular' : 'computador' });
+    if (navigator.sendBeacon && navigator.sendBeacon(ROBO_CONTA, corpo)) return;
+    try { fetch(ROBO_CONTA, { method: 'POST', mode: 'no-cors', keepalive: true, body: corpo }).catch(function () {}); } catch (e) { /* sem contagem */ }
+  }
+  window.axiaConta = conta;
+  /* Conta depois de 1,5 s com a página visível: evita abas abertas em segundo plano e robôs apressados. */
+  if (contar) (function espera() {
+    if (document.visibilityState !== 'visible') return document.addEventListener('visibilitychange', espera, { once: true });
+    setTimeout(function () { if (document.visibilityState === 'visible') conta('pagina'); else espera(); }, 1500);
+  })();
+
   /* ---------- Medição (GA4) ---------- */
   var gaLoaded = false;
   function loadGA() {
-    if (gaLoaded || !GA_ID) return;
+    if (gaLoaded || !GA_ID || daEquipe) return;
     gaLoaded = true;
     var s = document.createElement('script');
     s.async = true;
@@ -94,9 +133,8 @@ var AXIA_TX = {
       pagina: location.pathname,
       local: a.getAttribute('data-local') || (a.textContent || '').trim().slice(0, 60)
     };
-    if (href.indexOf('wa.me/') !== -1 || href.indexOf('api.whatsapp.com') !== -1) track('clique_whatsapp', params);
-    else if (href.indexOf('mailto:') === 0) track('clique_email', params);
-    else if (href.indexOf('tel:') === 0) track('clique_telefone', params);
+    var tipo = href.indexOf('wa.me/') !== -1 || href.indexOf('api.whatsapp.com') !== -1 ? 'whatsapp' : href.indexOf('mailto:') === 0 ? 'email' : href.indexOf('tel:') === 0 ? 'telefone' : '';
+    if (tipo) { track('clique_' + tipo, params); conta(tipo); }
   });
 
   /* ---------- Consentimento de cookies (LGPD) ---------- */
@@ -115,7 +153,7 @@ var AXIA_TX = {
 
   var consent = store(KEY);
   if (consent === 'aceito') loadGA();
-  else if (consent !== 'recusado' && GA_ID) showBanner(); /* só pergunta quando há medição configurada */
+  else if (consent !== 'recusado' && GA_ID && !daEquipe) showBanner(); /* só pergunta quando há medição configurada */
 
   var acceptBtn = document.getElementById('cookieAccept');
   var rejectBtn = document.getElementById('cookieReject');
@@ -161,6 +199,7 @@ var AXIA_TX = {
         form.reset();
         aviso(AXIA_TX.ok);
         if (window.gtag) window.gtag('event', 'generate_lead', { method: 'formulario' });
+        if (window.axiaConta) window.axiaConta('formulario');
       })
       .catch(function (err) { aviso((err && err.message ? err.message + ' ' : '') + AXIA_TX.wa, true); })
       .then(function () { btn.disabled = false; });

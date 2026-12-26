@@ -31,7 +31,7 @@ import { criarColaboradores } from "./colaboradores.js?v=20261207a";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
 import { criarLynx } from "./lynx.js?v=20261214b";
 import { criarGestaoSite } from "./gestao-site.js?v=20261226c";
-import { criarVisitas } from "./visitas.js?v=20261226c";
+import { criarVisitas } from "./visitas.js?v=20261226d";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
