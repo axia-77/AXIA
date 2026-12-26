@@ -16,7 +16,7 @@ var AXIA_TX = {
   /* ====== CONFIGURAÇÃO ======
      Cole aqui o ID de medição do GA4 (formato G-XXXXXXXXXX).
      Enquanto estiver vazio, nenhum script de medição é carregado. */
-  var GA_ID = 'G-38J7PQHQ5W';
+  var GA_ID = 'G-4MR1YGS35N';
 
   var root = document.documentElement;
 
