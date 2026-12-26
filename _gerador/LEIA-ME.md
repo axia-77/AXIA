@@ -27,3 +27,9 @@ Isso recria as páginas e o `sitemap.xml`. Pastas que começam com `_` não são
 - **Visitante não lê o Firestore**: as páginas continuam estáticas.
 - **Chave do GitHub**: fine-grained, só o repositório AXIA, Contents (leitura e escrita). O administrador cola na tela; fica nas propriedades do robô (`SITE_GITHUB`), nunca no código nem no navegador.
 - **Fora da tela**: e-mail de contato, textos internos do portal, do APIS e do painel SEFAZ.
+
+## Página inicial por blocos (em preparação, ainda não publicada)
+- `_gerador/conteudo/inicio.json` = { ordem, ocultos, botoes: { principal, segundo } }, gravado pela aba Página inicial da Gestão do site; `_gerador/blocos.py` monta a home. Com a ordem original e nada oculto, a página sai igual ao modelo.
+- Topo é sempre o primeiro e Contato sempre o último. Bloco oculto: sai da home nos três idiomas, do menu (Infraestrutura e Sobre), da busca e, no caso das perguntas, dos dados que o Google lê. Os textos dele continuam editáveis.
+- `assets/gestao/conteudo.json` ganhou `inicio`, `blocos` e `blocosOcultos`.
+- Ordem de publicação: robô ANTES do site. O robô antigo descarta o campo `inicio`.

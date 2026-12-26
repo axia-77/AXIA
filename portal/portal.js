@@ -30,7 +30,8 @@ import { criarAnalytics } from "./analytics.js?v=20261207g";
 import { criarColaboradores } from "./colaboradores.js?v=20261207a";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
 import { criarLynx } from "./lynx.js?v=20261214b";
-import { criarGestaoSite } from "./gestao-site.js?v=20261226a";
+import { criarGestaoSite } from "./gestao-site.js?v=20261226c";
+import { criarVisitas } from "./visitas.js?v=20261226c";
 
 const $ = (id) => document.getElementById(id);
 // O mesmo código serve dois aplicativos: o portal da Axia (/portal/) e o APIS (/apis/), produto de gestão de redes.
@@ -607,7 +608,7 @@ function mostrarPagina() {
   document.title = TITULOS[p] + (MODO === "apis" ? " | APIS" : " | Axia");
   if (p === "configuracoes") carregarConfiguracoes();
   if (p === "processos") renderProcessos();
-  if (p === "painel") atualizarMetricasSePreciso();
+  if (p === "painel") { atualizarMetricasSePreciso(); if (MODO !== "apis") visitas.entrar(); }
   if (p === "sistemas" && MODO !== "apis") terceiros.entrar().catch((err) => setMsg($("acMsg"), "Não foi possível abrir os acessos de terceiros: " + (err.code || err.message), true));
   if (p === "checklist") checklist.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
   if (p === "suporte") suporte.entrar(parametrosHash()).catch((err) => setMsg($("spMsg"), "Não foi possível abrir o suporte: " + (err.code || err.message), true));
@@ -705,6 +706,7 @@ const gestaoSite = criarGestaoSite({
   db, estado, el, $, setMsg, dataCurta, roboUrl: ROBO_URL,
   fs: { doc, getDoc, getDocs, setDoc, collection, query, orderBy, limit, serverTimestamp }
 });
+const visitas = criarVisitas({ estado, el, $, setMsg, roboUrl: ROBO_URL });
 const servicos = criarServicos({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
   fs: { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, serverTimestamp, writeBatch }
@@ -721,6 +723,7 @@ function limparSessao() {
   suporte.sair();
   avisos.sair();
   gestaoSite.sair();
+  visitas.sair();
   checklist.sair();
   inventario.sair();
   ordens.sair();

@@ -291,3 +291,9 @@ Publicar juntos: regras (`suporte`, `suporte/*/mensagens`, `suporteContador`, `a
 Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Firestore, robô e site publicados. Chave do GitHub colada pelo administrador (ao vencer, criar outra e colar de novo). Primeira publicação real: v20261225-195557, no ar em cerca de 1 minuto. Detalhes em `_gerador/LEIA-ME.md`.
 - **Atenção, robô**: a versão 29 no ar (25/12, 15:25) é a 28 de 08/12 mais a Gestão do site. O teste de velocidade automático dos Ajustes S2 (14/12) NUNCA foi publicado no Apps Script e ficou de fora de propósito: ao entrar, ele começa sozinho 4 vezes ao dia nas lojas. O `Codigo.gs` deste repositório contém as duas partes. Colar o arquivo inteiro liga o teste automático (o gatilho usa o código salvo, mesmo sem nova implantação).
 - Volta: implantação da versão 28 no Apps Script; site no ramo `backup-antes-gestao-site`.
+
+## Visitantes do site no Painel de monitoramento (em preparação, ainda não publicado)
+- Tela em `portal/visitas.js` (topo do painel, só administrador). Robô: `acao: visitas`, ops `agora` (cache 25 s), `periodo` (cache de 5 min com o dia de hoje, 1 h sem) e `configurar` (número da propriedade, em `SITE_GA4`).
+- Usa o serviço avançado AnalyticsData e o escopo `analytics.readonly`, novos no `appsscript.json`. Salvar o manifesto e rodar `autorizarVisitas` na mesma hora, ANTES da nova versão: sem autorizar, os gatilhos e o app da web param.
+- **Medição sem dados (conferido em 25/12)**: o site usa G-38J7PQHQ5W, que não é de nenhum fluxo da propriedade Axia Suporte PME (567346372). Os fluxos dela são G-4MR1YGS35N e G-J2KFG74F63, os dois sem dados. Decidir qual propriedade vale antes de publicar.
+- O `Codigo.gs` também contém o teste de velocidade automático do S2, que continua fora do ar: ao publicar, tirar essa parte se não houver autorização.

@@ -19,6 +19,7 @@ WA = '5511930885099'
 
 GER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, GER)
+import blocos
 import idiomas
 import jornal
 
@@ -26,6 +27,7 @@ import jornal
 src = open(os.path.join(GER, 'modelo.html'), encoding='utf-8').read()
 src = jornal.encaixar(src, 'RECADOS', jornal.recados_html())
 src = jornal.encaixar(src, 'JORNAL', jornal.home_html())
+src = blocos.montar(src)
 open('index.html', 'w', encoding='utf-8').write(src)
 head_end = src.index('<script type="application/ld+json">')
 ld_end = src.index('</script>', head_end) + len('</script>\n')

@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261226a">
+<link rel="stylesheet" href="/assets/portal.css?v=20261226c">
 </head>
 <body class="portal">
 
@@ -188,6 +188,13 @@
 
     <!-- ===== Painel de monitoramento (home) ===== -->
     <section class="p-page" data-page="painel" aria-label="Painel de monitoramento">
+      <section class="p-card vi-area" id="viArea" aria-label="Visitantes do site" hidden>
+        <div class="vi-cab"><h2>Visitantes do site</h2><div id="viFiltro" class="vi-filtro"></div></div>
+        <p class="msg" id="viMsg" role="status" aria-live="polite"></p>
+        <div class="vi-agora" id="viAgora" aria-label="Agora"></div>
+        <div id="viCorpo" class="vi-corpo"></div>
+        <p class="muted small" style="margin:0">Google Analytics: conta só quem aceitou os cookies no site, então o movimento real é maior. O dia de hoje pode levar algumas horas para ficar completo.</p>
+      </section>
       <p class="muted small" style="margin:0">Atualizado <span id="atualizado">agora</span> · verificação a cada 5 minutos</p>
       <section class="kpis" aria-label="Resumo">
         <div class="kpi-card"><span class="kpi-label">SISTEMAS NO AR</span><b class="kpi-val" id="kNoAr">–</b><span class="kpi-sub" id="kNoArSub">&nbsp;</span></div>
@@ -695,6 +702,7 @@
       <div class="sg-barra" id="sgBarra"></div>
       <div class="cfg-tabs" id="sgAbas" role="tablist" aria-label="Gestão do site">
         <button type="button" role="tab" class="cfg-tab on" data-aba="recados">Recados</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="inicio">Página inicial</button>
         <button type="button" role="tab" class="cfg-tab" data-aba="jornal">Jornal</button>
         <button type="button" role="tab" class="cfg-tab" data-aba="textos">Textos do site</button>
         <button type="button" role="tab" class="cfg-tab" data-aba="contato">Contato e redes</button>
@@ -1742,6 +1750,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261226a"></script>
+<script type="module" src="/portal/portal.js?v=20261226c"></script>
 </body>
 </html>

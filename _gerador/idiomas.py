@@ -9,6 +9,7 @@ import re
 from html import escape, unescape
 from urllib.parse import quote, unquote
 
+import blocos
 import jornal
 
 GER = os.path.dirname(os.path.abspath(__file__))
@@ -201,6 +202,10 @@ def catalogo(paginas, fontes, site):
     for p in paginas:
         tr = Tradutor('pt')
         traduzir(fontes[p], 'pt', p, site, paginas, tr)
+        if p == '/':  # textos de blocos ocultos continuam editáveis
+            for b, h in blocos.COMPLETOS.items():
+                if 'id="%s"' % b not in fontes[p]:
+                    traduzir(h, 'pt', p, site, paginas, tr)
         lista = {}
         for k, tp in tr.vistas:
             if k not in proprios and '@' not in k:
@@ -216,6 +221,21 @@ def catalogo(paginas, fontes, site):
         nome = NOMES.get(p) or texto(re.search(r'<span aria-current="page">.*?</span>', fontes[p]).group(0))
         grupos.append({'id': p.strip('/') or 'inicio', 'nome': nome, 'url': p, 'itens': itens})
     return grupos
+
+
+def blocos_gestao(paginas, site):
+    """Blocos da página inicial para a tela: nome e textos de cada um, e o html dos que estão ocultos (prévia)."""
+    lista, ocultos = [], {}
+    fim = blocos.config()[1]
+    for b, nome in blocos.BLOCOS:
+        h = blocos.COMPLETOS.get(b)
+        tr = Tradutor('pt')
+        if h:
+            traduzir(h, 'pt', '/', site, paginas, tr)
+            if b in fim:
+                ocultos[b] = {l: contato(traduzir(h, l, '/', site, paginas, Tradutor(l))) for l in LINGUAS}
+        lista.append({'id': b, 'nome': nome, 'textos': list(dict.fromkeys(k for k, _ in tr.vistas)) if b not in ('recados', 'jornal') else []})
+    return lista, ocultos
 
 
 def gerar(paginas, site, hoje):
@@ -243,7 +263,8 @@ def gerar(paginas, site, hoje):
     chaves = {k for g in grupos for k, _ in g['itens']}
     base = {l: {k: v for k, v in json.load(open(os.path.join(DIR, l + '.json'), encoding='utf-8')).items() if k in chaves and v != k} for l in ('en', 'es')}
     versao = conteudo('versao')
-    json.dump({'versao': versao, 'recados': conteudo('recados'), 'jornal': conteudo('jornal'), 'textos': conteudo('textos'), 'contato': conteudo('contato'),
+    lista_blocos, ocultos = blocos_gestao(paginas, site)
+    json.dump({'versao': versao, 'inicio': conteudo('inicio'), 'blocos': lista_blocos, 'blocosOcultos': ocultos, 'recados': conteudo('recados'), 'jornal': conteudo('jornal'), 'textos': conteudo('textos'), 'contato': conteudo('contato'),
                'catalogo': grupos, 'base': base}, open('assets/gestao/conteudo.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     json.dump(versao, open('assets/gestao/versao.json', 'w', encoding='utf-8'), ensure_ascii=False)
     os.makedirs('assets/busca', exist_ok=True)

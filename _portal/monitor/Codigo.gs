@@ -140,6 +140,7 @@ function doPost(e) {
     if (b.acao === 'suporte') return json_(suporteAcao_(b));
     if (b.acao === 'lynx') return json_(lynxAcao_(b));
     if (b.acao === 'site') return json_(siteAcao_(b));
+    if (b.acao === 'visitas') return json_(visitasAcao_(b));
     if (Number(b.schema) === 1 && (b.tipo === 'sonda_config' || b.tipo === 'sonda_resultados' || b.tipo === 'sonda_velocidade')) return json_(tatuReceber_(b));
     var chave = PropertiesService.getScriptProperties().getProperty('CHAVE_TELEMETRIA');
     if (!chave || b.k !== chave) return json_({ ok: false, erro: 'chave' });
@@ -3213,9 +3214,29 @@ function siteValidar_(c) {
   out.textos = (c.textos || []).slice(0, 1500).map(function (t) {
     return { k: String(t.k || '').slice(0, 1500), pt: siteTexto_(t.pt, 1500), en: siteTexto_(t.en, 1500), es: siteTexto_(t.es, 1500) };
   }).filter(function (t) { return t.k && (t.pt || t.en || t.es); });
+  out.inicio = siteInicio_(c.inicio);
   var k = c.contato || {};
   out.contato = { telefone: siteTexto_(k.telefone, 20), instagram: siteUrl_(k.instagram), facebook: siteUrl_(k.facebook), linkedin: siteUrl_(k.linkedin) };
   return out;
+}
+
+/** Página inicial: ordem dos blocos, ocultos e destino dos dois botões do topo. Sem o campo (versão antiga), fica o original. */
+var SITE_BLOCOS = ['recados', 'software', 'cases', 'jornal', 'sobre', 'regioes', 'faq'];
+function siteInicio_(v) {
+  v = v || {};
+  var so = function (l) { return (Array.isArray(l) ? l : []).filter(function (x, i, a) { return SITE_BLOCOS.indexOf(x) >= 0 && a.indexOf(x) === i; }); };
+  var ordem = so(v.ordem);
+  if (!ordem.length) ordem = SITE_BLOCOS.slice();
+  var bot = function (b) {
+    b = b || {};
+    var o = { tipo: ['link', 'whatsapp'].indexOf(b.tipo) >= 0 ? b.tipo : 'padrao', link: siteUrl_(b.link), msg: siteTri_(b.msg, 300), oculto: b.oculto === true };
+    if (o.tipo === 'link' && !o.link) throw new Error('Há um botão do topo sem endereço.');
+    if (o.tipo === 'whatsapp' && !o.msg.pt) throw new Error('Há um botão do WhatsApp sem mensagem.');
+    return o;
+  };
+  var bs = v.botoes || {}, p = bot(bs.principal);
+  p.oculto = false;
+  return { ordem: ordem, ocultos: so(v.ocultos), botoes: { principal: p, segundo: bot(bs.segundo) } };
 }
 
 function sitePublicar_(u, chave) {
@@ -3230,7 +3251,7 @@ function sitePublicar_(u, chave) {
     var versao = { id: 'v' + Utilities.formatDate(agora, MON.fuso, 'yyyyMMdd-HHmmss'), em: agora.toISOString(), por: u.nome };
     var arv = [];
     var texto = function (caminho, obj) { arv.push({ path: caminho, mode: '100644', type: 'blob', content: JSON.stringify(obj, null, 2) + '\n' }); };
-    ['recados', 'jornal', 'textos', 'contato'].forEach(function (n) { texto('_gerador/conteudo/' + n + '.json', c[n]); });
+    ['inicio', 'recados', 'jornal', 'textos', 'contato'].forEach(function (n) { texto('_gerador/conteudo/' + n + '.json', c[n]); });
     texto('_gerador/conteudo/versao.json', versao);
     // Imagens novas: vêm do Firestore e viram arquivos do site.
     var novas = {};
@@ -3253,4 +3274,124 @@ function sitePublicar_(u, chave) {
     Object.keys(novas).forEach(function (id) { fsSet_('siteImagens/' + id, { publicada: true }, true); });
     return { ok: true, versao: versao.id };
   } finally { trava.releaseLock(); }
+}
+
+
+/* ============================================================
+ * Visitantes do site (Google Analytics)
+ *    Painel de monitoramento do portal, só administrador da Axia. Leitura pela conta dona do robô.
+ *    Precisa: serviço avançado AnalyticsData e o escopo analytics.readonly (appsscript.json), autorizados com
+ *    autorizarVisitas ANTES de publicar a versão. Propriedade em SITE_GA4 (só o número).
+ *    O Analytics só conta quem aceitou os cookies no site.
+ * ============================================================ */
+
+/** Rode uma vez no editor depois de atualizar o robô: autoriza a leitura do Google Analytics. */
+function autorizarVisitas() {
+  var p = PropertiesService.getScriptProperties().getProperty('SITE_GA4');
+  if (!p) { Logger.log('Autorizado. Falta informar o número da propriedade no Painel de monitoramento.'); return; }
+  Logger.log('Autorizado. Visitantes nos últimos 30 minutos: ' + visNum_(visAgoraGa_({ metrics: [{ name: 'activeUsers' }] }, p)));
+}
+
+function visitasAcao_(b) {
+  var u = verificarUsuario_(String(b.idToken || ''));
+  if (!u) return { ok: false, erro: 'Faça login de novo.' };
+  if (u.papel !== 'admin') return { ok: false, erro: 'Só a equipe Axia vê os visitantes do site.' };
+  var props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
+  if (b.op === 'configurar') {
+    var n = String(b.propriedade || '').trim();
+    if (!/^\d{6,15}$/.test(n)) return { ok: false, erro: 'Informe só o número da propriedade, como 123456789.' };
+    try { visAgoraGa_({ metrics: [{ name: 'activeUsers' }] }, n); } catch (e) { return { ok: false, erro: visErro_(e) }; }
+    props.setProperty('SITE_GA4', n);
+    return { ok: true };
+  }
+  var prop = props.getProperty('SITE_GA4');
+  if (!prop) return { ok: true, configurado: false };
+  try {
+    var chave, pronto;
+    if (b.op === 'agora') {
+      chave = 'vis:agora:' + prop; pronto = cache.get(chave);
+      if (pronto) return JSON.parse(pronto);
+      var agora = visAgora_(prop);
+      cache.put(chave, JSON.stringify(agora), 25);
+      return agora;
+    }
+    if (b.op === 'periodo') {
+      var de = siteData_(b.de), ate = siteData_(b.ate), hoje = Utilities.formatDate(new Date(), MON.fuso, 'yyyy-MM-dd');
+      if (!de || !ate || de > ate) return { ok: false, erro: 'Confira as datas.' };
+      if (ate > hoje) ate = hoje;
+      if (de > ate) de = ate;
+      if (visDias_(de, ate) > 1100) return { ok: false, erro: 'Escolha no máximo 3 anos.' };
+      chave = 'vis:' + prop + ':' + de + ':' + ate; pronto = cache.get(chave);
+      if (pronto) return JSON.parse(pronto);
+      var per = visPeriodo_(prop, de, ate, hoje), txt = JSON.stringify(per);
+      if (txt.length < 95000) cache.put(chave, txt, ate === hoje ? 300 : 3600);
+      return per;
+    }
+  } catch (e) { return { ok: false, erro: visErro_(e) }; }
+  return { ok: false, erro: 'Operação desconhecida.' };
+}
+
+function visErro_(e) {
+  var m = String((e && e.message) || e);
+  if (/permission|403|PERMISSION_DENIED/i.test(m)) return 'O robô ainda não tem permissão para ler esta propriedade do Analytics.';
+  if (/quota|429|RESOURCE_EXHAUSTED/i.test(m)) return 'O limite de consultas do Analytics foi atingido. Tente de novo em uma hora.';
+  return 'O Analytics não respondeu: ' + m.slice(0, 160);
+}
+function visAgoraGa_(req, prop) { return AnalyticsData.Properties.runRealtimeReport(req, 'properties/' + prop); }
+function visNum_(r, i) { var l = r && r.rows && r.rows[0]; return l ? Number(l.metricValues[i || 0].value) || 0 : 0; }
+function visLinhas_(r) {
+  return ((r && r.rows) || []).map(function (l) {
+    return { d: (l.dimensionValues || []).map(function (x) { return x.value; }), m: l.metricValues.map(function (x) { return Number(x.value) || 0; }) };
+  });
+}
+/** Datas são tratadas ao meio-dia UTC para não mudar de dia com o fuso. */
+function visSoma_(iso, n) { var d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function visDias_(de, ate) { return Math.round((new Date(ate + 'T12:00:00Z') - new Date(de + 'T12:00:00Z')) / 864e5) + 1; }
+
+function visAgora_(prop) {
+  var us = [{ name: 'activeUsers' }];
+  return { ok: true, configurado: true, em: new Date().toISOString(),
+    cinco: visNum_(visAgoraGa_({ metrics: us, minuteRanges: [{ startMinutesAgo: 4, endMinutesAgo: 0 }] }, prop)),
+    trinta: visNum_(visAgoraGa_({ metrics: us }, prop)),
+    paginas: visLinhas_(visAgoraGa_({ metrics: us, dimensions: [{ name: 'unifiedScreenName' }], limit: 5, orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }] }, prop))
+      .map(function (l) { return { nome: l.d[0], n: l.m[0] }; }) };
+}
+
+function visPeriodo_(prop, de, ate, hoje) {
+  var dias = visDias_(de, ate), antesAte = visSoma_(de, -1), antesDe = visSoma_(de, -dias);
+  var grao = dias === 1 ? 'dateHour' : dias > 120 ? 'yearMonth' : 'date';
+  var faixa = [{ startDate: de, endDate: ate }], us = { name: 'activeUsers' };
+  var tot = [us, { name: 'sessions' }, { name: 'screenPageViews' }];
+  var maior = [{ metric: { metricName: 'activeUsers' }, desc: true }];
+  var lote = function (reqs) { return AnalyticsData.Properties.batchRunReports({ requests: reqs }, 'properties/' + prop).reports || []; };
+  var a = lote([
+    { dateRanges: faixa, metrics: tot },
+    { dateRanges: [{ startDate: antesDe, endDate: antesAte }], metrics: tot },
+    { dateRanges: faixa, metrics: [us], dimensions: [{ name: grao }], limit: 400 },
+    { dateRanges: faixa, metrics: [{ name: 'screenPageViews' }], dimensions: [{ name: 'pagePath' }], limit: 8, orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }] },
+    { dateRanges: faixa, metrics: [{ name: 'sessions' }], dimensions: [{ name: 'sessionDefaultChannelGroup' }], limit: 8, orderBys: [{ metric: { metricName: 'sessions' }, desc: true }] }
+  ]);
+  var c = lote([
+    { dateRanges: faixa, metrics: [us], dimensions: [{ name: 'city' }], limit: 8, orderBys: maior },
+    { dateRanges: faixa, metrics: [us], dimensions: [{ name: 'deviceCategory' }], limit: 5, orderBys: maior },
+    { dateRanges: faixa, metrics: [{ name: 'eventCount' }], dimensions: [{ name: 'eventName' }],
+      dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: ['generate_lead', 'clique_whatsapp', 'clique_telefone', 'clique_email'] } } } }
+  ]);
+  var totais = function (r) { return { visitantes: visNum_(r, 0), visitas: visNum_(r, 1), paginas: visNum_(r, 2) }; };
+  var lista = function (r) { return visLinhas_(r).map(function (l) { return { nome: l.d[0], n: l.m[0] }; }); };
+  // Série completa: dia (hora ou mês) sem visita não vem do Analytics e entra como zero.
+  var mapa = {}; visLinhas_(a[2]).forEach(function (l) { mapa[l.d[0]] = l.m[0]; });
+  var serie = [], i, k;
+  if (grao === 'dateHour') {
+    var ult = de === hoje ? Number(Utilities.formatDate(new Date(), MON.fuso, 'HH')) : 23;
+    for (i = 0; i <= ult; i++) { k = ('0' + i).slice(-2); serie.push([de + 'T' + k, mapa[de.replace(/-/g, '') + k] || 0]); }
+  } else if (grao === 'date') {
+    for (i = 0; i < dias; i++) { k = visSoma_(de, i); serie.push([k, mapa[k.replace(/-/g, '')] || 0]); }
+  } else {
+    for (k = de.slice(0, 7); k <= ate.slice(0, 7); k = visSoma_(k + '-28', 5).slice(0, 7)) serie.push([k, mapa[k.replace('-', '')] || 0]);
+  }
+  var ev = {}; lista(c[2]).forEach(function (x) { ev[x.nome] = x.n; });
+  return { ok: true, configurado: true, de: de, ate: ate, parcial: ate === hoje, grao: grao, serie: serie, total: totais(a[0]), antes: totais(a[1]), antesDe: antesDe, antesAte: antesAte,
+    paginas: lista(a[3]), origens: lista(a[4]), cidades: lista(c[0]), aparelhos: lista(c[1]),
+    contatos: { formulario: ev.generate_lead || 0, whatsapp: ev.clique_whatsapp || 0, telefone: ev.clique_telefone || 0, email: ev.clique_email || 0 } };
 }

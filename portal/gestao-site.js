@@ -8,12 +8,19 @@
 //   site/publicado    -> { id, conteudo: JSON, em, por }          (robô)
 //   siteVersoes/{id}  -> { conteudo: JSON, resumo, em, por }      (robô)
 //   siteImagens/{id}  -> { dados: base64, tipo, em, por, publicada? }
-// Site: /assets/gestao/conteudo.json -> { versao, recados, jornal, textos, contato, catalogo, base }
+// Site: /assets/gestao/conteudo.json -> { versao, inicio, blocos, blocosOcultos, recados, jornal, textos, contato, catalogo, base }
 
 const LINGUAS = [["pt", "Português"], ["en", "Inglês"], ["es", "Espanhol"]];
 const TIPOS_TEXTO = { texto: "Texto", aba: "Título da aba e do Google", google: "Descrição no Google", compartilhar: "Ao compartilhar o link", campo: "Dica do campo", leitor: "Leitor de tela", whatsapp: "Mensagem do WhatsApp" };
 const CORES = [["dourado", "Dourado"], ["azul", "Azul-petróleo"], ["claro", "Neutro"]];
-const AREAS = { recados: "Recados", jornal: "Jornal", textos: "Textos", contato: "Contato e redes" };
+const AREAS = { inicio: "Página inicial", recados: "Recados", jornal: "Jornal", textos: "Textos", contato: "Contato e redes" };
+const BLOCOS = {
+  recados: ["Recados", "Os pequenos banners de avisos e promoções"], software: ["Serviços", "Software, suporte de TI, redes, fibra, telefonia e CFTV"], cases: ["Cases", "Sistemas que a Axia já desenvolveu"],
+  jornal: ["Jornal", "As publicações mais recentes das redes sociais"], sobre: ["Como trabalhamos", "As quatro etapas, do diagnóstico à evolução"], regioes: ["Onde atendemos", "Cidades com atendimento presencial e remoto"], faq: ["Perguntas frequentes", "As cinco perguntas da página inicial"]
+};
+const NO_MENU = { software: "Infraestrutura", sobre: "Sobre" }; // itens do menu do site que somem junto com o bloco
+const semBotao = () => ({ tipo: "padrao", link: "", msg: { pt: "", en: "", es: "" }, oculto: false });
+const inicioPadrao = () => ({ ordem: Object.keys(BLOCOS), ocultos: [], botoes: { principal: semBotao(), segundo: semBotao() } });
 const copia = (o) => JSON.parse(JSON.stringify(o));
 const semAcento = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const legivel = (t) => { const d = new DOMParser().parseFromString("<p>" + t + "</p>", "text/html"); return d.body.textContent; };
@@ -21,7 +28,7 @@ const legivel = (t) => { const d = new DOMParser().parseFromString("<p>" + t + "
 export function criarGestaoSite(ctx) {
   const { db, fs, estado, el, $, setMsg, dataCurta, roboUrl } = ctx;
   const { doc, getDoc, getDocs, setDoc, collection, query, orderBy, limit, serverTimestamp } = fs;
-  const novo = () => ({ pronto: false, aba: "recados", site: null, noAr: null, atual: null, versaoNoAr: "", imgs: new Map(), versoes: null, conectado: null, filtro: { grupo: "comum", busca: "", mudados: false }, timer: null });
+  const novo = () => ({ pronto: false, aba: "recados", site: null, noAr: null, atual: null, versaoNoAr: "", imgs: new Map(), versoes: null, conectado: null, filtro: { grupo: "comum", busca: "", mudados: false, bloco: "" }, timer: null });
   let st = novo();
   let dlg = null;
 
@@ -38,7 +45,7 @@ export function criarGestaoSite(ctx) {
   const areasMudadas = () => Object.keys(AREAS).filter(mudou);
   const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const dataBr = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
-  const partes = (c) => ({ recados: c.recados || [], jornal: c.jornal || [], textos: c.textos || [], contato: c.contato || {} });
+  const partes = (c) => ({ inicio: c.inicio || inicioPadrao(), recados: c.recados || [], jornal: c.jornal || [], textos: c.textos || [], contato: c.contato || {} });
 
   /* ---------- entrada e rascunho ---------- */
   async function entrar() {
@@ -117,7 +124,7 @@ export function criarGestaoSite(ctx) {
     $("sgAbas").querySelectorAll("[data-aba]").forEach((b) => { const on = b.dataset.aba === st.aba; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); b.classList.toggle("sg-mudou", !!AREAS[b.dataset.aba] && mudou(b.dataset.aba)); });
     desenharBarra();
     const box = $("sgConteudo"); box.textContent = "";
-    ({ recados: telaRecados, jornal: telaJornal, textos: telaTextos, contato: telaContato, historico: telaHistorico, ajuda: telaAjuda })[st.aba](box);
+    ({ inicio: telaInicio, recados: telaRecados, jornal: telaJornal, textos: telaTextos, contato: telaContato, historico: telaHistorico, ajuda: telaAjuda })[st.aba](box);
   }
   function desenharBarra() {
     const b = $("sgBarra"); b.textContent = "";
@@ -197,6 +204,88 @@ export function criarGestaoSite(ctx) {
           excluir(() => mudar(() => { st.atual.jornal = st.atual.jornal.filter((x) => x !== n); }).catch(avisoErro))])])])));
   }
 
+  /* ---------- página inicial por blocos ---------- */
+  function telaInicio(box) {
+    const ini = st.atual.inicio;
+    const previa = grande("Ver prévia da página", () => { st.filtro.grupo = "inicio"; verPrevia(); });
+    box.appendChild(el("div", { class: "sg-topo" }, [el("p", { class: "muted", text: "A ordem e os blocos da página inicial, nos três idiomas. Ocultar não apaga nada: o bloco volta como estava." }), previa]));
+    const textos = (id) => btn("Editar textos", () => { Object.assign(st.filtro, { grupo: "inicio", busca: "", mudados: false, bloco: id }); st.aba = "textos"; desenhar(); });
+    const nomeBotao = (b, original) => (b.oculto ? "oculto" : b.tipo === "link" ? "abre " + b.link : b.tipo === "whatsapp" ? "abre o WhatsApp com a sua mensagem" : original);
+    const lista = el("ol", { class: "sg-blocos" });
+    lista.appendChild(el("li", { class: "sg-bloco sg-fixo" }, [el("span", { class: "sg-n", text: "" }), el("div", {}, [el("h3", { text: "Topo da página" }), el("p", { text: "Botão principal: " + nomeBotao(ini.botoes.principal, "abre o WhatsApp") + ". Segundo botão: " + nomeBotao(ini.botoes.segundo, "abre Cases") + "." })]),
+      el("div", { class: "row-btns" }, [selo("Sempre primeiro", "b-sem-dados"), btn("Editar botões", editarBotoes)])]));
+    ini.ordem.forEach((id, i) => {
+      const off = ini.ocultos.includes(id), [nome, desc] = BLOCOS[id];
+      const mover = (d) => mudar(() => { const l = st.atual.inicio.ordem; l.splice(i + d, 0, l.splice(i, 1)[0]); }).then(() => { const b = $("sgConteudo").querySelector('[data-mv="' + id + (d < 0 ? "-s" : "-d") + '"]'); if (b) b.focus(); }).catch(avisoErro);
+      const sobe = btn("Subir", () => mover(-1)), desce = btn("Descer", () => mover(1));
+      sobe.dataset.mv = id + "-s"; desce.dataset.mv = id + "-d"; sobe.setAttribute("aria-label", "Subir " + nome); desce.setAttribute("aria-label", "Descer " + nome);
+      sobe.disabled = i === 0; desce.disabled = i === ini.ordem.length - 1;
+      const alterna = btn(off ? "Mostrar" : "Ocultar", () => mudar(() => { const o = st.atual.inicio; o.ocultos = off ? o.ocultos.filter((x) => x !== id) : o.ocultos.concat(id); }, off || !NO_MENU[id] ? null : "Salvo no rascunho. O item " + NO_MENU[id] + " também sai do menu do site. Clique em Publicar para ir ao site.").catch(avisoErro));
+      alterna.setAttribute("aria-label", (off ? "Mostrar " : "Ocultar ") + nome);
+      const edita = id === "recados" || id === "jornal" ? btn("Abrir " + nome, () => { st.aba = id; desenhar(); }) : textos(id);
+      lista.appendChild(el("li", { class: "sg-bloco" + (off ? " sg-off" : "") }, [el("span", { class: "sg-n", text: String(i + 1) }), el("div", {}, [el("h3", { text: nome }), el("p", { text: desc })]),
+        el("div", { class: "row-btns" }, [off ? selo("Oculto", "b-sem-dados") : selo("No site", "b-ok"), sobe, desce, alterna, edita])]));
+    });
+    lista.appendChild(el("li", { class: "sg-bloco sg-fixo" }, [el("span", { class: "sg-n", text: "" }), el("div", {}, [el("h3", { text: "Contato" }), el("p", { text: "WhatsApp, e-mail e formulário. Os botões Fale conosco do site levam até aqui." })]), el("div", { class: "row-btns" }, [selo("Sempre por último", "b-sem-dados")])]));
+    box.appendChild(lista);
+    if (JSON.stringify(ini) !== JSON.stringify(inicioPadrao())) {
+      const volta = btn("Voltar à página original", () => { if (!volta.dataset.ok) { volta.dataset.ok = "1"; volta.textContent = "Confirmar: ordem, blocos e botões originais"; return; } mudar(() => { st.atual.inicio = inicioPadrao(); }).catch(avisoErro); });
+      box.appendChild(el("div", { class: "row-btns" }, [volta]));
+    }
+  }
+  function editarBotoes() {
+    const d = copia(st.atual.inicio.botoes);
+    const paginas = st.site.catalogo.filter((g) => g.id !== "comum").map((g) => [g.url, g.nome]).concat([["/#contato", "Contato (fim da página inicial)"], ["/portal/", "Portal do cliente"]]);
+    const campo = (chave, nome, original) => {
+      const b = d[chave], naLista = b.tipo === "link" && paginas.some(([u]) => u === b.link);
+      const onde = el("select", {}, [["padrao", original], ["pagina", "Uma página do site"], ["whatsapp", "WhatsApp com outra mensagem"], ["externo", "Outro endereço"]].map(([v, t]) => el("option", { value: v, text: t })));
+      onde.value = b.tipo === "link" ? (naLista ? "pagina" : "externo") : b.tipo;
+      const pag = el("select", {}, paginas.map(([u, t]) => el("option", { value: u, text: t }))); if (naLista) pag.value = b.link;
+      const [ext, cExt] = entrada("Endereço", { type: "text", maxlength: "600", placeholder: "https://...", value: b.tipo === "link" && !naLista ? b.link : "" }, " f-span");
+      const msg = camposIdioma([["m", "Mensagem que já vem escrita no WhatsApp", 300, 2]], { m: b.msg });
+      const cPag = el("label", { class: "f-field" }, [el("span", { text: "Página" }), pag]);
+      const some = el("input", { type: "checkbox" }); some.checked = b.oculto;
+      const cOnde = el("label", { class: "f-field" }, [el("span", { text: "Ao clicar, abre" }), onde]);
+      const ver = () => { const x = some.checked; cOnde.hidden = x; cPag.hidden = x || onde.value !== "pagina"; cExt.hidden = x || onde.value !== "externo"; msg.caixa.hidden = x || onde.value !== "whatsapp"; };
+      onde.addEventListener("change", ver); some.addEventListener("change", ver);
+      const k = st.site.blocos ? textoBotao(chave) : "";
+      const caixa = el("fieldset", { class: "f-span sg-bot" }, [el("legend", { text: nome + (k ? ": " + valor(k, "pt") : "") }), el("div", { class: "f-grid" }, [cOnde, cPag, cExt, msg.caixa, chave === "segundo" ? el("label", { class: "f-check f-span" }, [some, " Não mostrar este botão"]) : null])]);
+      ver();
+      return { caixa, ler: () => {
+        const o = semBotao(); o.oculto = chave === "segundo" && some.checked;
+        if (o.oculto || onde.value === "padrao") return o;
+        if (onde.value === "whatsapp") { o.tipo = "whatsapp"; o.msg = msg.ler().m; if (!o.msg.pt) throw new Error("Escreva a mensagem do WhatsApp em português."); return o; }
+        o.tipo = "link"; o.link = onde.value === "pagina" ? pag.value : ext.value.trim();
+        if (!linkOk(o.link)) throw new Error("Informe o endereço completo, começando com https://");
+        return o;
+      } };
+    };
+    const a = campo("principal", "Botão principal", "WhatsApp (como hoje)"), b = campo("segundo", "Segundo botão", "Página Cases (como hoje)");
+    janela("Botões do topo", [el("p", { class: "muted small", text: "Aqui você escolhe para onde cada botão leva. O que está escrito neles fica em Textos do site, na página Início." }), el("div", { class: "f-grid" }, [a.caixa, b.caixa])],
+      async () => { const v = { principal: a.ler(), segundo: b.ler() }; await mudar(() => { st.atual.inicio.botoes = v; }); });
+  }
+  const textoBotao = (c) => ({ principal: "Quero um sistema para minha empresa", segundo: "Ver cases" })[c];
+  /** Aplica no documento da prévia a ordem, os blocos ocultos e os botões do rascunho. */
+  function aplicarInicio(d, l) {
+    const ini = st.atual.inicio, contato = d.getElementById("contato"), topo = d.getElementById("inicio");
+    if (!contato || !topo) return;
+    const mexeu = JSON.stringify([ini.ordem, ini.ocultos]) !== JSON.stringify([st.noAr.inicio.ordem, st.noAr.inicio.ocultos]);
+    if (mexeu) {
+      let escuro = false;
+      ini.ordem.forEach((id) => {
+        let sec = d.getElementById(id);
+        if (!sec && st.site.blocosOcultos && st.site.blocosOcultos[id]) sec = new DOMParser().parseFromString(st.site.blocosOcultos[id][l], "text/html").body.firstElementChild;
+        if (!sec) return;
+        if (ini.ocultos.includes(id)) return sec.remove();
+        if (id !== "recados") { escuro = !escuro; sec.style.background = escuro ? "var(--alt)" : "var(--bg)"; }
+        contato.before(sec);
+      });
+      const pre = l === "pt" ? "" : "/" + l;
+      [["software", "/#infraestrutura"], ["sobre", "/#sobre"]].forEach(([id, u]) => { if (ini.ocultos.includes(id)) d.querySelectorAll('.mainnav a[href="' + pre + u + '"]').forEach((a) => a.remove()); });
+    }
+    const seg = topo.querySelector(".hero-ctas .btn-ghost"); if (seg && ini.botoes.segundo.oculto) seg.remove();
+  }
+
   /* ---------- textos ---------- */
   const troca = (k) => st.atual.textos.find((t) => t.k === k);
   const original = (k, l) => legivel(l === "pt" ? k : (st.site.base[l][k] || k));
@@ -208,11 +297,13 @@ export function criarGestaoSite(ctx) {
     const so = el("input", { type: "checkbox" }); so.checked = f.mudados;
     const lista = el("div", { class: "sg-textos" });
     const previa = grande("Ver prévia da página", () => verPrevia());
-    sel.addEventListener("change", () => { f.grupo = sel.value; listar(); });
+    const bl = f.bloco && st.site.blocos ? st.site.blocos.find((b) => b.id === f.bloco) : null;
+    sel.addEventListener("change", () => { f.grupo = sel.value; f.bloco = ""; desenhar(); });
     busca.addEventListener("input", () => { f.busca = busca.value; listar(); });
     so.addEventListener("change", () => { f.mudados = so.checked; listar(); });
     box.appendChild(el("p", { class: "muted", text: "Todos os textos do site, por página, nos três idiomas. Títulos e descrições que aparecem no Google também estão aqui." }));
     box.appendChild(el("div", { class: "sg-filtros" }, [sel, busca, el("label", { class: "f-check" }, [so, " Só os que mudei"]), previa]));
+    if (bl) box.appendChild(el("p", { class: "small" }, ["Mostrando só o bloco " + bl.nome + " da página inicial. ", btn("Ver todos os textos da página", () => { f.bloco = ""; desenhar(); })]));
     box.appendChild(lista);
     function listar() {
       const q = semAcento(f.busca.trim());
@@ -223,6 +314,7 @@ export function criarGestaoSite(ctx) {
         if (!q && !f.mudados && g.id !== f.grupo) return;
         g.itens.forEach(([k, tipo]) => {
           const t = troca(k);
+          if (bl && !q && !f.mudados && !bl.textos.includes(k)) return;
           if (f.mudados && !t) return;
           if (q && !semAcento(valor(k, "pt")).includes(q)) return;
           if (++n > 200) return;
@@ -247,6 +339,7 @@ export function criarGestaoSite(ctx) {
       st.atual.textos.forEach((t) => { if (t[l]) { const antes = st.noAr.textos.find((x) => x.k === t.k); mapa.set(((antes && antes[l]) || original(t.k, l)).replace(/\s+/g, " ").trim(), t[l]); } });
       const w = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT);
       while (w.nextNode()) { const v = w.currentNode.nodeValue, k = v.replace(/\s+/g, " ").trim(); if (mapa.has(k)) w.currentNode.nodeValue = v.replace(v.trim(), mapa.get(k)); }
+      if (g.id === "inicio") aplicarInicio(d, l);
       d.querySelectorAll("script").forEach((s) => s.remove());
       const base = d.createElement("base"); base.href = location.origin + url; d.head.prepend(base);
       quadro.srcdoc = "<!doctype html>" + d.documentElement.outerHTML;
@@ -307,6 +400,7 @@ export function criarGestaoSite(ctx) {
   }
   function telaAjuda(box) {
     [["Como publicar", "Tudo o que você muda fica salvo num rascunho que só a equipe Axia vê. Quando terminar, clique em Publicar no site. Em 2 a 3 minutos as páginas em português, inglês e espanhol estão atualizadas."],
+      ["Montar a página inicial", "Em Página inicial, use Subir e Descer para mudar a ordem e Ocultar para tirar um bloco sem apagar. Em Editar botões, escolha para onde vão os dois botões do topo. Confira em Ver prévia da página antes de publicar."],
       ["Promoção ou aviso com data", "Em Recados, preencha Entra em e Sai em. O recado aparece e some sozinho, sem publicar de novo. No último dia ele ainda aparece."],
       ["Publicação das redes no jornal", "No Instagram, Facebook ou LinkedIn, copie o link da publicação. Em Jornal, crie a publicação, cole o link, envie a capa e escreva o resumo. Se for notícia, informe a fonte."],
       ["Imagens", "A imagem é cortada no formato em pé, 4 por 5, o mesmo dos posts (1080 x 1350), e reduzida sozinha. Se o corte pegar o lugar errado, troque o enquadramento."],

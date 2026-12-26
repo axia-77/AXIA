@@ -1,0 +1,34 @@
+{
+  "ordem": [
+    "recados",
+    "software",
+    "cases",
+    "jornal",
+    "sobre",
+    "regioes",
+    "faq"
+  ],
+  "ocultos": [],
+  "botoes": {
+    "principal": {
+      "tipo": "padrao",
+      "link": "",
+      "msg": {
+        "pt": "",
+        "en": "",
+        "es": ""
+      },
+      "oculto": false
+    },
+    "segundo": {
+      "tipo": "padrao",
+      "link": "",
+      "msg": {
+        "pt": "",
+        "en": "",
+        "es": ""
+      },
+      "oculto": false
+    }
+  }
+}
