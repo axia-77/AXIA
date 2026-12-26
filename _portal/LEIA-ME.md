@@ -296,7 +296,7 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Tela em `portal/visitas.js` (topo do painel, só administrador). Robô v30: `acao: visitas`, ops `agora` (cache 25 s), `periodo` (cache de 5 min com o dia de hoje, 1 h sem) e `configurar` (número da propriedade, em `SITE_GA4`; Axia Suporte PME = 567346372).
 - Usa o serviço avançado AnalyticsData e o escopo `analytics.readonly` (autorização com `autorizarVisitas`, que pede a permissão que faltar, testa a leitura e guarda a propriedade; na tela do Google é preciso MARCAR a caixa do Analytics, porque dá para continuar sem ela). Mudança de escopo no `appsscript.json`: autorizar na mesma hora, ANTES da nova versão, senão os gatilhos param.
 - **Medição**: até 25/12 o site usava G-38J7PQHQ5W, que não é de nenhum fluxo da propriedade da Axia, e ela não recebia visitas. Desde então usa G-4MR1YGS35N (`GA_ID` em `assets/site.js`); a contagem começa nesse dia.
-- **Robô v31 no ar** = 28 + Gestão do site + blocos + visitantes + contador próprio, SEM o teste de velocidade automático do S2, que está no `Codigo.gs` deste repositório. Colar o arquivo inteiro liga o teste nas lojas.
+- **Robô v31** (substituído pelo v32 em 26/12) = 28 + Gestão do site + blocos + visitantes + contador próprio, SEM o teste de velocidade automático do S2, que está no `Codigo.gs` deste repositório. Colar o arquivo inteiro liga o teste nas lojas.
 - Volta: versão 29 do robô e ramo `backup-antes-visitantes`.
 
 ## Contador próprio de visitas (no ar desde 26/12/2026, robô v31, VALIDADO em 26/12/2026)
@@ -308,3 +308,12 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Voltar atrás: ramo `backup-antes-contador` no site e versão 30 em Gerenciar implantações no robô.
 - Rodapé: o link do portal mostra só "Login" (commit 474ec06).
 - Cópia validada do site: ramo `backup-contador-validado`.
+
+## Avaliações do Google (publicado em 26/12/2026, robô v32, aguardando validação)
+- Regra: nota até 3, ou reclamação em qualquer nota, abre chamado (`origem: google`, 1 e 2 estrelas = prioridade alta, 24 h; 3 estrelas = média, 48 h) com resposta sugerida em `google.sugestao`. Só gestor (Axia ou master) publica. Elogio (4 e 5) recebe agradecimento variado; sai sozinho só onde "Agradecer elogios" estiver ligado.
+- Telas: `portal/avaliacoes.js` (cartão no chamado, "Registrar avaliação do Google" e Configurações > Chamados > Avaliações do Google). Nasce desligado em todas as empresas.
+- Robô: seção 16 do `Codigo.gs` (`acao: avaliacoes`). A sugestão é por regras (temas em `AVAL_TEMAS`), sem IA paga. Não cita funcionário nem admite culpa.
+- Leitura e publicação no Google: projeto separado `_portal/avaliacoes/` (ainda NÃO instalado; depende da aprovação do acesso à API no projeto axia-portal). Para ligar: criar o projeto Apps Script na conta contato@, vincular ao projeto do Google Cloud aprovado, rodar `instalar()`, gravar o código mostrado na propriedade `AVAL_LEITOR` do robô e ligar cada loja ao perfil em Configurações.
+- Só a Axia liga perfil do Google a empresa (`AVAL_VINCULOS`), para um cliente não ver o perfil de outro.
+- **Robô v32 no ar** = v31 + avaliações, SEM o teste automático de velocidade (S2).
+- Voltar atrás: ramo `backup-antes-avaliacoes` no site e versão 31 no robô.
