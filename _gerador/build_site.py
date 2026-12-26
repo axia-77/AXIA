@@ -457,3 +457,17 @@ render('/404.html', 'Página não encontrada | Axia', 'Página não encontrada.'
 
 # ---------- Idiomas, busca e sitemap ----------
 idiomas.gerar(pages, SITE, TODAY)
+
+# ---------- Endereços do site antigo (Wix) ----------
+# O GitHub Pages não faz redirecionamento 301; a troca imediata (refresh 0) com canônico é a forma que o Google aceita.
+# Ficam fora do sitemap, da busca e dos idiomas.
+ANTIGOS = {'paginainicial': '/', 'sobre': '/#sobre', 'servicos': '/#software', 'contato': '/#contato', 'portfolio': '/cases/',
+           'my-portfolio': '/cases/', 'projetos': '/cases/', 'clientes': '/cases/'}
+for antigo, novo in ANTIGOS.items():
+    pasta = os.path.join(ROOT, antigo)
+    os.makedirs(pasta, exist_ok=True)
+    with open(os.path.join(pasta, 'index.html'), 'w', encoding='utf-8') as f:
+        f.write('<!DOCTYPE html>\n<html lang="pt-BR"><head><meta charset="utf-8"><title>Axia Suporte PME</title>\n'
+                '<meta http-equiv="refresh" content="0; url=%s"><link rel="canonical" href="%s">\n'
+                '<meta name="viewport" content="width=device-width, initial-scale=1"></head>\n'
+                '<body><p>Esta página mudou. <a href="%s">Continuar no site da Axia</a></p></body></html>\n' % (novo, SITE + novo.split('#')[0], novo))
