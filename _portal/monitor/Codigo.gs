@@ -3285,11 +3285,13 @@ function sitePublicar_(u, chave) {
  *    O Analytics só conta quem aceitou os cookies no site.
  * ============================================================ */
 
-/** Rode uma vez no editor depois de atualizar o robô: autoriza a leitura do Google Analytics. */
+/** Rode uma vez no editor: pede a permissão do Google Analytics se faltar, testa a leitura e guarda a propriedade. */
 function autorizarVisitas() {
-  var p = PropertiesService.getScriptProperties().getProperty('SITE_GA4');
-  if (!p) { Logger.log('Autorizado. Falta informar o número da propriedade no Painel de monitoramento.'); return; }
-  Logger.log('Autorizado. Visitantes nos últimos 30 minutos: ' + visNum_(visAgoraGa_({ metrics: [{ name: 'activeUsers' }] }, p)));
+  ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, ['https://www.googleapis.com/auth/analytics.readonly']);
+  var props = PropertiesService.getScriptProperties(), p = props.getProperty('SITE_GA4') || '567346372';
+  var n = visNum_(visAgoraGa_({ metrics: [{ name: 'activeUsers' }] }, p));
+  props.setProperty('SITE_GA4', p);
+  Logger.log('Analytics conectado. Visitantes nos últimos 30 minutos: ' + n);
 }
 
 function visitasAcao_(b) {

@@ -294,7 +294,7 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 
 ## Visitantes do site no Painel de monitoramento (publicado em 25/12/2026)
 - Tela em `portal/visitas.js` (topo do painel, só administrador). Robô v30: `acao: visitas`, ops `agora` (cache 25 s), `periodo` (cache de 5 min com o dia de hoje, 1 h sem) e `configurar` (número da propriedade, em `SITE_GA4`; Axia Suporte PME = 567346372).
-- Usa o serviço avançado AnalyticsData e o escopo `analytics.readonly` (autorizados pelo dono em 25/12 com `autorizarVisitas`). Mudança de escopo no `appsscript.json`: autorizar na mesma hora, ANTES da nova versão, senão os gatilhos param.
+- Usa o serviço avançado AnalyticsData e o escopo `analytics.readonly` (autorização com `autorizarVisitas`, que pede a permissão que faltar, testa a leitura e guarda a propriedade; na tela do Google é preciso MARCAR a caixa do Analytics, porque dá para continuar sem ela). Mudança de escopo no `appsscript.json`: autorizar na mesma hora, ANTES da nova versão, senão os gatilhos param.
 - **Medição**: até 25/12 o site usava G-38J7PQHQ5W, que não é de nenhum fluxo da propriedade da Axia, e ela não recebia visitas. Desde então usa G-4MR1YGS35N (`GA_ID` em `assets/site.js`); a contagem começa nesse dia.
 - **Robô v30 no ar** = 28 + Gestão do site + blocos + visitantes, SEM o teste de velocidade automático do S2, que está no `Codigo.gs` deste repositório. Colar o arquivo inteiro liga o teste nas lojas.
 - Volta: versão 29 do robô e ramo `backup-antes-visitantes`.
