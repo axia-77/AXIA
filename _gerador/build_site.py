@@ -462,7 +462,7 @@ idiomas.gerar(pages, SITE, TODAY)
 # O GitHub Pages não faz redirecionamento 301; a troca imediata (refresh 0) com canônico é a forma que o Google aceita.
 # Ficam fora do sitemap, da busca e dos idiomas.
 ANTIGOS = {'paginainicial': '/', 'sobre': '/#sobre', 'servicos': '/#software', 'contato': '/#contato', 'portfolio': '/cases/',
-           'my-portfolio': '/cases/', 'projetos': '/cases/', 'clientes': '/cases/'}
+           'my-portfolio': '/cases/', 'portfolio-collections/my-portfolio/project-title-1': '/cases/', 'projetos': '/cases/', 'clientes': '/cases/'}
 for antigo, novo in ANTIGOS.items():
     pasta = os.path.join(ROOT, antigo)
     os.makedirs(pasta, exist_ok=True)
