@@ -317,3 +317,8 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Só a Axia liga perfil do Google a empresa (`AVAL_VINCULOS`), para um cliente não ver o perfil de outro.
 - **Robô v32 no ar** = v31 + avaliações, SEM o teste automático de velocidade (S2).
 - Voltar atrás: ramo `backup-antes-avaliacoes` no site e versão 31 no robô.
+
+## Login único e ícone de e-mail no topo do site (28/12/2026)
+- "Login" (topo e rodapé) abre `/portal/?entrar=1`, sem menu de escolha. Depois de entrar: quem só tem o APIS liberado vai direto para `/apis/`; os demais (e sempre admin e master) ficam no Portal, em Meus sistemas. A regra só vale com `?entrar`, então "← Portal Axia" e os favoritos continuam iguais.
+- Envelope (`#mailBtn`): visitante escreve para o e-mail de contato do site; aparelho da equipe (`axia-nao-contar`) abre o Gmail na conta padrão do navegador.
+- Voltar atrás: ramo `backup-antes-login-unico`.

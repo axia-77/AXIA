@@ -213,7 +213,7 @@ var AXIA_TX = {
   var $ = function (id) { return document.getElementById(id); };
 
   /* Menus suspensos */
-  var menus = [['loginBtn', 'loginMenu'], ['langBtn', 'langMenu']].map(function (p) { return { b: $(p[0]), m: $(p[1]) }; }).filter(function (x) { return x.b && x.m; });
+  var menus = [['langBtn', 'langMenu']].map(function (p) { return { b: $(p[0]), m: $(p[1]) }; }).filter(function (x) { return x.b && x.m; });
   function abrir(x, sim) { x.m.hidden = !sim; x.b.setAttribute('aria-expanded', sim ? 'true' : 'false'); }
   function fecharMenus() { menus.forEach(function (x) { abrir(x, false); }); }
   menus.forEach(function (x) {
@@ -229,6 +229,12 @@ var AXIA_TX = {
     menus.forEach(function (x) { if (!x.m.hidden) { abrir(x, false); x.b.focus(); } });
     if (painel && !painel.hidden) { fecharBusca(); btnBusca.focus(); }
   });
+  /* Envelope: visitante escreve para o e-mail de contato do site; aparelho da equipe (o mesmo que não conta visita) abre o Gmail */
+  var carta = $('mailBtn'), contato = document.querySelector('footer a[href^="mailto:"], #contato a[href^="mailto:"]'), equipe = false;
+  try { equipe = localStorage.getItem('axia-nao-contar') === '1'; } catch (e) {}
+  if (carta && equipe) { carta.href = 'https://mail.google.com/mail/'; carta.target = '_blank'; carta.rel = 'noopener'; carta.setAttribute('aria-label', 'Abrir o Gmail'); }
+  else if (carta && contato) carta.href = contato.href;
+  if (carta) carta.title = carta.getAttribute('aria-label');
   /* Troca de idioma mantém a parte da página em que a pessoa está */
   Array.prototype.forEach.call(document.querySelectorAll('a[data-lang]'), function (a) {
     a.addEventListener('click', function () { if (location.hash) a.href = a.href.split('#')[0] + location.hash; });

@@ -857,6 +857,12 @@ function registrarAcesso(evento, sistemaId) {
 }
 
 function entrarNoPortal() {
+  // Login único do site (/portal/?entrar=1): quem só tem o APIS liberado vai direto para ele; os demais ficam no Portal, em Meus sistemas.
+  if (MODO === "portal" && new URLSearchParams(location.search).has("entrar")) {
+    const meus = estado.perfil.sistemas || [];
+    if (!estado.gestor && !location.hash && meus.length === 1 && meus[0] === "apis") { location.replace("/apis/"); return; }
+    history.replaceState(null, "", RAIZ + location.hash);
+  }
   const u = estado.perfil, user = estado.user, email = estado.email, emp = estado.empresa;
   const nome = u.nome || user.displayName || email;
   $("userName").textContent = nome.split(" ")[0];
