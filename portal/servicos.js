@@ -113,10 +113,13 @@ export async function pedirSegredo(estado, roboUrl, dados) {
 export function criarServicos(ctx) {
   const { db, fs, estado, el, $, setMsg, dataCurta, baixarCsv, roboUrl } = ctx;
   const { doc, getDocs, setDoc, deleteDoc, collection, onSnapshot, serverTimestamp, writeBatch } = fs;
-  const st = { empresaId: "", empresas: [], iniciado: false, aba: "dominios", servicos: [], ativos: [], unsubs: [], busca: "", ed: null, novos: {}, importar: null };
+  const st = { empresaId: "", empresas: [], iniciado: false, aba: "dominios", servicos: [], ativos: [], unsubs: [], busca: "", ed: null, novos: {}, importar: null, sel: new Set() };
   const ehGestor = () => estado.admin || estado.master;
   const podeSenha = () => estado.admin || estado.modulos.has("senhas");
   const col = (n) => collection(db, "empresas", st.empresaId, n);
+  const nomeEmpresa = (id) => { const e = st.empresas.find((x) => x.id === id); return (e && e.nome) || (estado.empresa && estado.empresa.id === id && estado.empresa.nome) || id; };
+  const tem = (o) => !!(o && Object.keys(o).length);
+  const nomeDe = (s) => { const t = tipoDe(s.tipo); return (t && s.dados && s.dados[t.principal]) || s.codigoSigati || s.id; };
   const dataBr = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
 
   /* ---------- robô (arquivos) ---------- */
@@ -158,7 +161,7 @@ export function criarServicos(ctx) {
   }
   function sair() { st.unsubs.forEach((u) => u()); st.unsubs = []; st.iniciado = false; st.servicos = []; st.ativos = []; }
   function escutar() {
-    st.unsubs.forEach((u) => u()); st.unsubs = []; st.servicos = []; st.ativos = [];
+    st.unsubs.forEach((u) => u()); st.unsubs = []; st.servicos = []; st.ativos = []; st.sel.clear();
     st.unsubs.push(onSnapshot(col("servicos"), (s) => {
       st.servicos = s.docs.map((d) => Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" })));
       const alerta = st.servicos.filter((x) => { const p = prazoDe(x); return p && p.dias <= 30; }).length;
@@ -174,7 +177,7 @@ export function criarServicos(ctx) {
   function render() {
     if (!st.iniciado) return;
     const abas = $("svAbas");
-    if (!abas.childNodes.length) TIPOS.forEach((t) => { const b = el("button", { type: "button", role: "tab", class: "cfg-tab", "data-aba": t.id, text: t.titulo }); b.addEventListener("click", () => { st.aba = t.id; st.busca = ""; render(); }); abas.appendChild(b); });
+    if (!abas.childNodes.length) TIPOS.forEach((t) => { const b = el("button", { type: "button", role: "tab", class: "cfg-tab", "data-aba": t.id, text: t.titulo }); b.addEventListener("click", () => { st.aba = t.id; st.busca = ""; st.sel.clear(); render(); }); abas.appendChild(b); });
     abas.querySelectorAll(".cfg-tab").forEach((b) => b.classList.toggle("on", b.dataset.aba === st.aba));
     const t = tipoDe(st.aba), box = $("svConteudo");
     box.textContent = "";
@@ -202,6 +205,18 @@ export function criarServicos(ctx) {
       const pend = st.servicos.filter((s) => s.segredosSigati && Object.keys(s.segredosSigati).length).length + st.ativos.filter((a) => a.segredosSigati && Object.keys(a.segredosSigati).length).length;
       if (pend) { const mg = el("button", { type: "button", class: "pill-btn btn-primary", text: "Migrar senhas do SigaTI (" + pend + ")" }); mg.addEventListener("click", migrar); barra.appendChild(mg); }
     }
+    // Selecionados (só gestão): mudar de empresa (só a Axia) ou excluir de uma vez.
+    [...st.sel].forEach((id) => { if (!lista.some((s) => s.id === id)) st.sel.delete(id); });
+    if (ehGestor() && st.sel.size) {
+      if (estado.admin && st.empresas.length > 1) {
+        const mv = el("button", { type: "button", class: "pill-btn btn-primary", text: "Mover para outra empresa (" + st.sel.size + ")" });
+        mv.addEventListener("click", () => abrirAcao("mover", [...st.sel]));
+        barra.appendChild(mv);
+      }
+      const ex = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Excluir (" + st.sel.size + ")" });
+      ex.addEventListener("click", () => abrirAcao("excluir", [...st.sel]));
+      barra.appendChild(ex);
+    }
     box.appendChild(barra);
     const busca = el("input", { type: "search", placeholder: "Buscar em " + t.titulo.toLowerCase() + "...", "aria-label": "Buscar", value: st.busca });
     let tm = null;
@@ -212,23 +227,107 @@ export function criarServicos(ctx) {
       .sort((x, y) => { const px = prazoDe(x), py = prazoDe(y); return (px ? px.dias : 99999) - (py ? py.dias : 99999) || String((x.dados || {})[t.principal]).localeCompare(String((y.dados || {})[t.principal])); });
     if (!vis.length) { box.appendChild(el("div", { class: "p-card" }, [el("p", { class: "muted", text: lista.length ? "Nada com essa busca." : "Nenhum cadastro. Use + Novo ou importe do SigaTI." })])); return; }
     const cols = t.campos.filter((c) => !ehSegredo(c) && !ehArquivo(c) && c !== "OBSERVACOES" && !/^PREVENTIVA_/.test(c)).slice(0, 4);
+    const gestor = ehGestor();
+    const todos = el("input", { type: "checkbox", "aria-label": "Selecionar todos" });
+    todos.checked = vis.every((s) => st.sel.has(s.id));
+    todos.addEventListener("change", () => { vis.forEach((s) => (todos.checked ? st.sel.add(s.id) : st.sel.delete(s.id))); render(); });
     const tb = el("tbody");
     vis.forEach((s) => {
       const p = prazoDe(s), d = s.dados || {};
-      const tr = el("tr", { class: "iv-linha" + (normalizar(d.STATUS) === "inativo" ? " off" : "") }, cols.map((c, i) => el("td", {}, [i === 0 ? el("b", { text: d[c] || "—" }) : (ehData(c) ? dataBr(d[c]) : String(d[c] ?? ""))]))
+      const tr = el("tr", { class: "iv-linha" + (normalizar(d.STATUS) === "inativo" ? " off" : "") }, (gestor ? [celSel(s)] : []).concat(cols.map((c, i) => el("td", {}, [i === 0 ? el("b", { text: d[c] || "—" }) : (ehData(c) ? dataBr(d[c]) : String(d[c] ?? ""))]))
         .concat([el("td", {}, [p && p.classe ? el("span", { class: "badge " + p.classe, text: p.texto }) : el("span", { class: "muted small", text: p ? p.texto : "" }),
-          (s.segredos && Object.keys(s.segredos).length) ? el("span", { class: "muted small", text: " 🔒" }) : null])]));
+          (s.segredos && Object.keys(s.segredos).length) ? el("span", { class: "muted small", text: " 🔒" }) : null]), celAcoes(s, gestor)])));
       tr.addEventListener("click", () => abrir(s.id));
       tb.appendChild(tr);
     });
-    box.appendChild(el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table sv-tabela" }, [el("thead", {}, [el("tr", {}, cols.map((c) => el("th", { text: rotulo(c) })).concat([el("th", { text: "Situação" })]))]), tb])]));
+    box.appendChild(el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table sv-tabela" + (gestor ? " sv-comsel" : "") }, [el("thead", {}, [el("tr", {}, (gestor ? [el("th", { class: "sv-ck" }, [todos])] : []).concat(cols.map((c) => el("th", { text: rotulo(c) })), [el("th", { text: "Situação" }), el("th", { text: "Ações" })]))]), tb])]));
+  }
+
+  function celSel(s) {
+    const ck = el("input", { type: "checkbox", "aria-label": "Selecionar " + nomeDe(s) });
+    ck.checked = st.sel.has(s.id);
+    ck.addEventListener("change", () => { ck.checked ? st.sel.add(s.id) : st.sel.delete(s.id); render(); });
+    const td = el("td", { class: "sv-ck" }, [ck]);
+    td.addEventListener("click", (e) => e.stopPropagation());
+    return td;
+  }
+  function celAcoes(s, gestor) {
+    const ed = el("button", { type: "button", class: "lnk-btn", text: "Editar", "aria-label": "Editar " + nomeDe(s) });
+    ed.addEventListener("click", (e) => { e.stopPropagation(); abrir(s.id); });
+    const ex = gestor ? el("button", { type: "button", class: "lnk-btn danger", text: "Excluir", "aria-label": "Excluir " + nomeDe(s) }) : null;
+    if (ex) ex.addEventListener("click", (e) => { e.stopPropagation(); abrirAcao("excluir", [s.id]); });
+    return el("td", { class: "sv-acoes" }, [ed, ex]);
+  }
+
+  /* ---------- mover de empresa e excluir ---------- */
+  function abrirAcao(acao, ids) {
+    const itens = st.servicos.filter((s) => ids.includes(s.id));
+    if (!itens.length) return;
+    st.acao = { acao, itens, origem: st.empresaId };
+    const mover = acao === "mover", n = itens.length;
+    $("svAcTitulo").textContent = mover ? "Mover para outra empresa" : "Excluir " + (n === 1 ? "cadastro" : n + " cadastros");
+    $("svAcTexto").textContent = mover
+      ? n + (n === 1 ? " cadastro sai de " : " cadastros saem de ") + nomeEmpresa(st.empresaId) + " e " + (n === 1 ? "vai" : "vão") + " para a empresa escolhida, com as senhas do SigaTI que ainda faltam migrar."
+      : "Apaga de " + nomeEmpresa(st.empresaId) + (n === 1 ? " o cadastro e a senha guardada." : " os cadastros e as senhas guardadas.") + " Não dá para desfazer. Para guardar o histórico, edite e mude a situação para Inativo.";
+    const ul = $("svAcLista"); ul.textContent = "";
+    itens.slice(0, 8).forEach((s) => ul.appendChild(el("li", { text: nomeDe(s) })));
+    if (n > 8) ul.appendChild(el("li", { class: "muted", text: "e mais " + (n - 8) }));
+    $("svAcDestinoBox").hidden = !mover;
+    const sel = $("svAcDestino"); sel.textContent = "";
+    if (mover) {
+      sel.appendChild(el("option", { value: "", text: "Escolha a empresa" }));
+      st.empresas.filter((e) => e.id !== st.empresaId).forEach((e) => sel.appendChild(el("option", { value: e.id, text: e.nome })));
+    }
+    const ok = $("btnSvAc"); ok.textContent = mover ? "Mover" : "Excluir"; ok.disabled = mover;
+    setMsg($("svAcMsg"), "");
+    $("dlgSvAcao").showModal();
+  }
+  async function confirmarAcao() {
+    const a = st.acao, ok = $("btnSvAc"), msg = $("svAcMsg");
+    if (!a) return;
+    if (a.origem !== st.empresaId) return setMsg(msg, "A empresa da tela mudou. Feche e selecione de novo.", true);
+    const de = collection(db, "empresas", a.origem, "servicos");
+    ok.disabled = true;
+    let feitos = 0;
+    try {
+      let itens = a.itens, pulados = [];
+      let para = null, destino = "";
+      if (a.acao === "mover") {
+        destino = $("svAcDestino").value;
+        if (!destino) return setMsg(msg, "Escolha a empresa.", true);
+        para = collection(db, "empresas", destino, "servicos");
+        // Senha já cifrada e arquivo no Drive pertencem à empresa de origem (só o robô grava): esses ficam.
+        // Código que já existe no destino também fica, para não sobrescrever nada.
+        const la = new Set((await getDocs(para)).docs.map((d) => d.id));
+        const preso = (s) => tem(s.segredos) || Object.values(s.arquivos || {}).some((x) => x && x.length) || la.has(s.id);
+        pulados = itens.filter(preso); itens = itens.filter((s) => !preso(s));
+      }
+      for (let i = 0; i < itens.length; i += 200) {
+        const parte = itens.slice(i, i + 200), lote = writeBatch(db);
+        parte.forEach((s) => {
+          if (para) {
+            const { id, segredos, arquivos, ...d } = s;
+            lote.set(doc(para, id), Object.assign(d, { movidoDe: a.origem, atualizadoEm: serverTimestamp(), atualizadoPor: estado.email }));
+          }
+          lote.delete(doc(de, s.id));
+        });
+        await lote.commit(); // copia e apaga juntos: ou vão os dois, ou nenhum
+        feitos += parte.length;
+      }
+      st.sel.clear();
+      $("dlgSvAcao").close();
+      render();
+      setMsg($("svMsg"), (para ? feitos + " movido(s) para " + nomeEmpresa(destino) + "." : feitos + " excluído(s).")
+        + (pulados.length ? " " + pulados.length + " não foram movidos (já existem no destino, ou têm senha ou arquivo guardado no APIS): " + pulados.slice(0, 3).map(nomeDe).join(", ") + (pulados.length > 3 ? "..." : "") : ""), !!pulados.length);
+    } catch (err) { setMsg(msg, (feitos ? feitos + " concluído(s) e depois parou: " : "Não foi possível concluir: ") + (err.code || err.message), true); }
+    finally { ok.disabled = false; }
   }
 
   /* ---------- cadastro ---------- */
   function abrir(id) {
     const s = id ? st.servicos.find((x) => x.id === id) : null;
     const t = tipoDe(s ? s.tipo : st.aba);
-    st.ed = s; st.tipoEd = t.id; st.novos = {};
+    st.ed = s; st.tipoEd = t.id; st.novos = {}; st.novosArq = {};
     $("svEdTitulo").textContent = (s ? "Editar " : "Novo ") + "· " + t.titulo;
     const box = $("svCampos");
     box.textContent = "";
@@ -338,7 +437,11 @@ export function criarServicos(ctx) {
     if (window.XLSX) return Promise.resolve(window.XLSX);
     return new Promise((ok, erro) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = () => (window.XLSX ? ok(window.XLSX) : erro(new Error("Leitor indisponível."))); s.onerror = () => erro(new Error("Não foi possível carregar o leitor de planilha.")); document.head.appendChild(s); });
   }
-  function abrirImportacao() { st.importar = null; $("svImpArquivo").value = ""; $("svImpResumo").textContent = ""; $("btnSvImp").disabled = true; setMsg($("svImpMsg"), ""); $("dlgSvImportar").showModal(); }
+  function abrirImportacao() { st.importar = null; $("svImpArquivo").value = ""; $("svImpResumo").textContent = ""; $("btnSvImp").disabled = true; setMsg($("svImpMsg"), "");
+    const sel = $("svImpEmpresa"); sel.textContent = "";
+    if (estado.admin) { sel.appendChild(el("option", { value: "", text: "Escolha a empresa" })); st.empresas.forEach((e) => sel.appendChild(el("option", { value: e.id, text: e.nome }))); }
+    else sel.appendChild(el("option", { value: st.empresaId, text: nomeEmpresa(st.empresaId) }));
+    $("dlgSvImportar").showModal(); }
   async function lerImportacao() {
     const arq = $("svImpArquivo").files[0], msg = $("svImpMsg");
     st.importar = null; $("btnSvImp").disabled = true; $("svImpResumo").textContent = "";
@@ -356,12 +459,13 @@ export function criarServicos(ctx) {
       });
       if (!todos.length) throw new Error("Nenhuma aba DB_Servicos_* encontrada no arquivo.");
       st.importar = todos;
-      $("btnSvImp").disabled = false;
+      $("btnSvImp").disabled = !$("svImpEmpresa").value;
       setMsg(msg, "As senhas chegam cifradas do jeito do SigaTI; depois use \"Migrar senhas do SigaTI\".");
     } catch (err) { setMsg(msg, err.message, true); }
   }
   async function confirmarImportacao() {
-    const itens = st.importar || [];
+    const itens = st.importar || [], destino = $("svImpEmpresa").value;
+    if (!destino) return setMsg($("svImpMsg"), "Escolha a empresa que vai receber os serviços.", true);
     $("btnSvImp").disabled = true;
     try {
       for (let i = 0; i < itens.length; i += 400) {
@@ -370,12 +474,13 @@ export function criarServicos(ctx) {
           const d = { tipo: it.tipo, dados: it.dados, status: it.dados.STATUS, codigoSigati: it.codigoSigati, origem: "sigati", atualizadoEm: serverTimestamp(), atualizadoPor: estado.email, importadoEm: serverTimestamp() };
           if (Object.keys(it.segredosSigati).length) d.segredosSigati = it.segredosSigati;
           if (Object.keys(it.legadoArquivos).length) d.legadoArquivos = it.legadoArquivos;
-          lote.set(doc(col("servicos"), it.id), d, { merge: true });
+          lote.set(doc(collection(db, "empresas", destino, "servicos"), it.id), d, { merge: true });
         });
         await lote.commit();
       }
       $("dlgSvImportar").close();
-      setMsg($("svMsg"), itens.length + " serviços importados.");
+      if (destino !== st.empresaId) trocarEmpresa(destino);
+      setMsg($("svMsg"), itens.length + " serviços importados em " + nomeEmpresa(destino) + ".");
     } catch (err) { setMsg($("svImpMsg"), "A importação parou: " + (err.code || err.message), true); $("btnSvImp").disabled = false; }
   }
   async function migrar() {
@@ -394,15 +499,24 @@ export function criarServicos(ctx) {
     } catch (err) { setMsg($("svMsg"), "A migração parou: " + err.message, true); }
   }
 
+  function trocarEmpresa(id) {
+    st.empresaId = id; $("svEmpresa").value = id;
+    try { localStorage.setItem("axia-inv-empresa", id); } catch (e) {}
+    setMsg($("svMsg"), "");
+    escutar(); render();
+  }
   function ligarEventos() {
     if (ligarEventos.feito) return;
     ligarEventos.feito = true;
-    $("svEmpresa").addEventListener("change", () => { st.empresaId = $("svEmpresa").value; try { localStorage.setItem("axia-inv-empresa", st.empresaId); } catch (e) {} escutar(); render(); });
+    $("svEmpresa").addEventListener("change", () => trocarEmpresa($("svEmpresa").value));
+    $("svImpEmpresa").addEventListener("change", () => { $("btnSvImp").disabled = !(st.importar && $("svImpEmpresa").value); });
+    $("svAcDestino").addEventListener("change", () => { $("btnSvAc").disabled = !$("svAcDestino").value; });
+    $("btnSvAc").addEventListener("click", confirmarAcao);
     $("formServico").addEventListener("submit", salvar);
     $("btnSvExcluir").addEventListener("click", excluir);
     $("svImpArquivo").addEventListener("change", lerImportacao);
     $("btnSvImp").addEventListener("click", confirmarImportacao);
-    ["dlgServico", "dlgSvImportar"].forEach((id) => $(id).querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => $(id).close())));
+    ["dlgServico", "dlgSvImportar", "dlgSvAcao"].forEach((id) => $(id).querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => $(id).close())));
   }
   return { entrar, sair };
 }

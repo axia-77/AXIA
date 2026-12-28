@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261226e">
+<link rel="stylesheet" href="/assets/portal.css?v=20261228b">
 </head>
 <body class="portal">
 
@@ -1646,10 +1646,24 @@
   </form>
 </dialog>
 
+<!-- ===== Diálogo: mover ou excluir serviços ===== -->
+<dialog class="p-dialog" id="dlgSvAcao" aria-labelledby="svAcTitulo">
+  <h2 id="svAcTitulo">Mover</h2>
+  <p class="muted small" id="svAcTexto"></p>
+  <ul class="small sv-ac-lista" id="svAcLista"></ul>
+  <label class="f-field" id="svAcDestinoBox"><span>Empresa de destino</span><select id="svAcDestino"></select></label>
+  <p class="msg" id="svAcMsg" role="status" aria-live="polite"></p>
+  <div class="row-btns dlg-btns">
+    <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+    <button type="button" class="pill-btn btn-primary" id="btnSvAc">Confirmar</button>
+  </div>
+</dialog>
+
 <!-- ===== Diálogo: importar serviços do SigaTI ===== -->
 <dialog class="p-dialog" id="dlgSvImportar" aria-labelledby="svImpTitulo">
   <h2 id="svImpTitulo">Importar serviços do SigaTI</h2>
   <p class="muted small">Baixe a planilha do SigaTI como Excel (Arquivo &gt; Fazer download &gt; .xlsx) e escolha o arquivo: as abas DB_Servicos_* entram de uma vez. O código do SigaTI é a chave; importar de novo atualiza.</p>
+  <label class="f-field"><span>Empresa que vai receber</span><select id="svImpEmpresa"></select></label>
   <label class="f-field"><span>Arquivo</span><input type="file" id="svImpArquivo" accept=".xlsx,.xls"></label>
   <div id="svImpResumo" class="iv-imp-resumo"></div>
   <p class="msg" id="svImpMsg" role="status" aria-live="polite"></p>
@@ -1784,6 +1798,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261228a"></script>
+<script type="module" src="/portal/portal.js?v=20261228b"></script>
 </body>
 </html>
