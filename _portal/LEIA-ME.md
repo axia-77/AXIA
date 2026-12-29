@@ -328,10 +328,10 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Mover copia e apaga no mesmo lote. Ficam na origem: cadastros com senha já migrada ou arquivo no Drive, e os que já existem no destino.
 - Volta: ramo `backup-antes-servicos-mover`.
 
-## Restrição por unidade na Gestão de TI (preparada em 28/12/2026, NÃO publicada)
+## Restrição por unidade na Gestão de TI (publicada em 28/12/2026, aguardando validação)
 - `usuarios/{email}.tiSoUnidades = true` limita ativos, OS, termos e colaboradores às `unidades` do usuário (até 30) e bloqueia Serviços de TI. Master e Axia nunca são restritos. Sem o campo, nada muda.
 - Tela: Configurações > Editar acesso > Unidades > "Na Gestão de TI, ver só as unidades marcadas acima" (só papel Usuário). Código em `portal/unidade.js`.
 - Registros sem `unidadeId` (só com o nome vindo do SigaTI) não aparecem para o usuário restrito.
 - Fora do limite: LYNX, almoxarifado e as listas de sugestão do inventário.
-- Publicar NESTA ORDEM: 1) regras do Firestore, 2) robô, 3) site. Só depois marcar a opção em um usuário.
-- Robô: a versão no ar não tem o teste de velocidade automático (S2). Usar o arquivo feito a partir dela, não o `Codigo.gs` deste repositório.
+- Publicado nesta ordem: regras do Firestore, robô v33 e site. Volta: versão 32 do robô, histórico de regras no console e ramo `backup-antes-restricao-unidade`.
+- Robô: a versão no ar não tem o teste de velocidade automático (S2). Ela é o `Codigo.gs` deste repositório SEM o S2: não colar o arquivo inteiro daqui.
