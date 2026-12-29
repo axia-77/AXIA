@@ -350,3 +350,10 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 ### OCTOPUS O1, ajuste dos cadastros (pedido em 28/12/2026)
 - Cadastro único em `octopus/axia/entidades` (cliente, fornecedor ou os dois); `servicos` e `produtos` (revenda ou ativo da Axia) separados. Substitui `clientes` e `catalogo`, que estavam vazios. Regras do Firestore não mudam.
 - Aniversários sem aba: aviso no topo do Octopus e número no menu do portal. Conta a empresa (data de fundação, que vem do CNPJ) e os contatos; avisa 7 dias antes e cobra até 7 dias depois, até marcar "Já enviei" (`parabens.{chave}` = ano). "Não enviar mensagens" tira o cadastro ou o contato dos avisos.
+
+## OCTOPUS, etapa O2: orçamentos e propostas (publicada em 28/12/2026, aguardando validação)
+- `portal/octopus-orcamentos.js`. Dois modelos: orçamento (uma página) e proposta de projeto (capa, etapas, investimento, mensalidade, fora do escopo, aceite). PDF pela impressão do navegador; estilos `.oq-*` em `assets/portal.css`.
+- Contas em centavos (`calcular`, `parcelar`): valor único separado do mensal; desconto só no único; imposto "incluso" (mostrado à parte) ou "somar" (por dentro). Alíquotas com data de início em `octopus/axia/config/empresa`; sem alíquota, a linha de impostos não sai.
+- Pagamento de projetos: 50% na aprovação e saldo em até 3x quando o total passa de R$ 3.000; até esse valor, saldo na entrega (suposição, a confirmar). Demais: a combinar. Validade padrão de 15 dias (suposição).
+- Numeração em transação (`contadores/orcamentos`), única para os dois modelos. Mudar depois de Enviado soma revisão; Aprovado trava o conteúdo.
+- Regras do Firestore não mudam. Volta: ramo `backup-antes-octopus-o2`.

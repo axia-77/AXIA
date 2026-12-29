@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261228f">
+<link rel="stylesheet" href="/assets/portal.css?v=20261228g">
 </head>
 <body class="portal">
 
@@ -716,9 +716,11 @@
     <!-- ===== OCTOPUS: gestão da Axia (só a conta dona; as regras do banco garantem) ===== -->
     <section class="p-page" data-page="octopus" aria-label="Octopus, gestão da Axia" hidden>
       <div class="cfg-tabs" id="ocAbas" role="tablist" aria-label="Octopus">
-        <button type="button" role="tab" class="cfg-tab on" data-aba="entidades">Clientes e fornecedores</button>
+        <button type="button" role="tab" class="cfg-tab on" data-aba="orcamentos">Orçamentos</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="entidades">Clientes e fornecedores</button>
         <button type="button" role="tab" class="cfg-tab" data-aba="servicos">Serviços</button>
         <button type="button" role="tab" class="cfg-tab" data-aba="produtos">Produtos</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="config">Dados da Axia</button>
       </div>
       <p class="msg" id="ocMsg" role="status" aria-live="polite"></p>
       <div id="ocAlerta"></div>
@@ -1374,6 +1376,55 @@
   </form>
 </dialog>
 
+<!-- ===== OCTOPUS: orçamento e proposta ===== -->
+<dialog class="p-dialog p-dialog-xl" id="dlgOcOrc" aria-labelledby="oqTitulo">
+  <form id="formOcOrc" method="dialog" novalidate autocomplete="off">
+    <h2 id="oqTitulo">Orçamento</h2>
+    <label class="f-field"><span>Situação</span><select id="oq_situacao"><option>Rascunho</option><option>Enviado</option><option>Aprovado</option><option>Recusado</option></select></label>
+    <fieldset class="iv-grupo" data-trava><legend>Cliente e prazos</legend><div class="f-grid">
+      <label class="f-field"><span>Cliente *</span><select id="oq_clienteId"></select></label>
+      <label class="f-field"><span>Aos cuidados de</span><select id="oq_contatoId"></select></label>
+      <label class="f-field f-span"><span>Título *</span><input id="oq_titulo" type="text" maxlength="160" autocomplete="off"></label>
+      <label class="f-field"><span>Data *</span><input id="oq_data" type="date" autocomplete="off"></label>
+      <label class="f-field"><span>Validade (dias)</span><input id="oq_validadeDias" type="number" min="1" max="365" autocomplete="off"></label>
+      <label class="f-field f-span"><span>Prazo de execução</span><input id="oq_prazo" type="text" maxlength="120" placeholder="10 dias úteis após a aprovação" autocomplete="off"></label>
+    </div></fieldset>
+    <fieldset class="iv-grupo" data-trava><legend>Textos</legend><div class="f-grid">
+      <label class="f-field f-span"><span>Apresentação (o que será feito, em poucas linhas)</span><textarea id="oq_apresentacao" rows="3" maxlength="6000"></textarea></label>
+      <label class="f-field f-span" data-proposta><span>Objetivo do projeto</span><textarea id="oq_objetivo" rows="3" maxlength="6000"></textarea></label>
+    </div></fieldset>
+    <fieldset class="iv-grupo" data-trava data-proposta><legend>Etapas do projeto</legend>
+      <div id="oqEtapas" class="oc-contatos"></div>
+      <div class="row-btns"><button type="button" class="pill-btn btn-ghost" id="btnOqEtapa">+ Etapa</button></div>
+    </fieldset>
+    <fieldset class="iv-grupo" data-trava><legend>Itens</legend>
+      <div id="oqItens" class="oc-contatos"></div>
+      <div class="cfg-filtros"><select id="oqAdd" aria-label="Adicionar item do cadastro"></select><button type="button" class="pill-btn btn-ghost" id="btnOqAvulsoS">+ Serviço avulso</button><button type="button" class="pill-btn btn-ghost" id="btnOqAvulsoM">+ Material avulso</button></div>
+    </fieldset>
+    <fieldset class="iv-grupo" data-trava><legend>Desconto, impostos e pagamento</legend><div class="f-grid">
+      <label class="f-field"><span>Desconto no valor único</span><input id="oq_desconto" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
+      <label class="f-field"><span>Tipo de desconto</span><select id="oq_descontoTipo"><option value="valor">Em reais</option><option value="pct">Em %</option></select></label>
+      <label class="f-field"><span>Impostos</span><select id="oq_impostoModo"><option value="incluso">Já incluídos no preço</option><option value="somar">Somados ao preço</option></select></label>
+      <label class="f-field"><span>Pagamento</span><select id="oq_plano"><option value="projeto">Entrada na aprovação + saldo</option><option value="combinar">A combinar</option><option value="texto">Escrever</option></select></label>
+      <label class="f-field" id="oqBoxParcelas"><span>Saldo em até</span><select id="oq_parcelas"></select></label>
+      <label class="f-field f-span" id="oqBoxPagTexto"><span>Forma de pagamento</span><textarea id="oq_pagTexto" rows="2" maxlength="600"></textarea></label>
+      <p class="muted small f-span" id="oqPagPrevia"></p>
+    </div></fieldset>
+    <fieldset class="iv-grupo" data-trava><legend>Final do documento</legend><div class="f-grid">
+      <label class="f-field f-span" data-proposta><span>Fora do escopo (use - no começo da linha para lista)</span><textarea id="oq_fora" rows="3" maxlength="6000"></textarea></label>
+      <label class="f-field f-span"><span>Observações para o cliente</span><textarea id="oq_observacoes" rows="2" maxlength="6000"></textarea></label>
+    </div></fieldset>
+    <div id="oqTotais" class="oq-totais" aria-live="polite"></div>
+    <p class="msg" id="oqMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" id="btnOqExcluir" hidden>Excluir</button>
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="button" class="pill-btn btn-ghost" id="btnOqPdf">Salvar e gerar PDF</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnOqSalvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ===== OCTOPUS: serviço ===== -->
 <dialog class="p-dialog" id="dlgOcServico" aria-labelledby="ocSerTitulo">
   <form id="formOcServico" method="dialog" novalidate autocomplete="off">
@@ -1934,6 +1985,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261228f"></script>
+<script type="module" src="/portal/portal.js?v=20261228g"></script>
 </body>
 </html>
