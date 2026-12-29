@@ -31,6 +31,7 @@ import { criarColaboradores } from "./colaboradores.js?v=20261228c";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
 import { criarLynx } from "./lynx.js?v=20261228c";
 import { unidadesTi } from "./unidade.js?v=20261228c";
+import { criarOctopus, DONO } from "./octopus.js?v=20261228e";
 import { criarGestaoSite } from "./gestao-site.js?v=20261226c";
 import { criarVisitas } from "./visitas.js?v=20261226d";
 
@@ -44,15 +45,15 @@ if (TV) document.documentElement.classList.add("modo-tv");
 const PAGINAS_APIS = ["chamados", "comunicados", "checklist", "processos", "tarefas", "projetos", "implantacao", "analytics", "pesquisas", "colaboradores", "inventario", "ordens", "termos", "almoxarifado", "servicos", "lynx", "configuracoes", "conta"];
 const SO_APIS = ["inventario", "ordens", "termos", "almoxarifado", "servicos", "lynx"];
 // Etapa A3: o portal da Axia fica só com a relação Axia ↔ cliente. Chamados, comunicados e checklist da rede moram no APIS.
-const PAGINAS_PORTAL = ["painel", "sistemas", "suporte", "avisos", "site", "configuracoes", "conta"];
+const PAGINAS_PORTAL = ["painel", "sistemas", "suporte", "avisos", "octopus", "site", "configuracoes", "conta"];
 const DA_REDE = ["chamados", "comunicados", "checklist", "processos", "tarefas", "projetos", "implantacao", "analytics", "pesquisas", "colaboradores"].concat(SO_APIS); // módulos que só existem no APIS (não aparecem no portal da Axia)
 const SISTEMA_APIS = { id: "apis", ordem: 0, nome: "APIS", descricao: "Gestão de processos: chamados, comunicados, checklist e gestão de TI", cor: "#D4AF37",
   plataforma: "Portal Axia", icone: "M12 3l7 4v8l-7 4-7-4V7z", url: "https://www.axiasuporte.com.br/apis/", auth: false, monitorar: true, ativo: true };
 const VIEWS = ["view-loading", "view-login", "view-novasenha", "view-noaccess", "view-app"];
-const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "processos", "tarefas", "projetos", "implantacao", "analytics", "pesquisas", "colaboradores", "inventario", "ordens", "termos", "almoxarifado", "servicos", "lynx", "suporte", "avisos", "site", "configuracoes", "conta"];
+const PAGES = ["painel", "sistemas", "chamados", "comunicados", "checklist", "processos", "tarefas", "projetos", "implantacao", "analytics", "pesquisas", "colaboradores", "inventario", "ordens", "termos", "almoxarifado", "servicos", "lynx", "suporte", "avisos", "octopus", "site", "configuracoes", "conta"];
 const TITULOS = {
   painel: "Painel de monitoramento", sistemas: "Meus sistemas", chamados: "Chamados", comunicados: "Comunicados", checklist: "Checklist", processos: "Painel de processos", tarefas: "Tarefas", projetos: "Projetos", implantacao: "Implantação de unidades", analytics: "Unidades e analytics", pesquisas: "Pesquisas", colaboradores: "Colaboradores e jornada",
-  inventario: "Inventário", ordens: "Ordens de serviço", termos: "Termos e colaboradores", almoxarifado: "Almoxarifado", servicos: "Serviços de TI", lynx: "LYNX · Monitoramento", suporte: "Suporte Axia", avisos: "Avisos da Axia", site: "Gestão do site", configuracoes: "Configurações", conta: "Minha conta"
+  inventario: "Inventário", ordens: "Ordens de serviço", termos: "Termos e colaboradores", almoxarifado: "Almoxarifado", servicos: "Serviços de TI", lynx: "LYNX · Monitoramento", suporte: "Suporte Axia", avisos: "Avisos da Axia", octopus: "Octopus · Gestão da Axia", site: "Gestão do site", configuracoes: "Configurações", conta: "Minha conta"
 };
 const PAPEIS = { admin: "Administrador Axia", master: "Master do cliente", usuario: "Usuário" };
 // Etapa P0: tudo é módulo. A Axia marca o que cada empresa contratou (empresas/{id}.modulos); o perfil de acesso
@@ -133,7 +134,7 @@ const SUBTITULOS = {
   ordens: "Manutenção dos ativos, do chamado à solução", termos: "Quem está com cada equipamento, com termo assinado",
   almoxarifado: "Estoque de insumos de TI, entradas e saídas", servicos: "Domínios, e-mails, certificados, linhas e manutenções, com senhas cifradas",
   lynx: "Disponibilidade dos equipamentos e links das lojas, testados pelas sondas",
-  suporte: "Chamados para a equipe Axia: correções, melhorias e dúvidas", avisos: "Novidades e manutenções dos sistemas da Axia", site: "Recados, jornal, textos e contato do site da Axia",
+  suporte: "Chamados para a equipe Axia: correções, melhorias e dúvidas", avisos: "Novidades e manutenções dos sistemas da Axia", octopus: "Clientes, contatos, serviços e valores da Axia Suporte PME", site: "Recados, jornal, textos e contato do site da Axia",
   configuracoes: "Acessos, unidades, perfis e chamados",
   conta: "Seus dados, senha e alertas"
 };
@@ -504,6 +505,7 @@ function podeVer(p) {
   if (MODO !== "apis" && !PAGINAS_PORTAL.includes(p)) return false;
   if (p === "suporte" || p === "avisos") return true; // todo usuário ativo fala com a Axia
   if (p === "site") return estado.admin;
+  if (p === "octopus") return estado.admin && estado.email === DONO; // só o dono; a trava de verdade está nas regras do Firestore
   if (p === "conta") return true;
   if (p === "processos") return MOD_PROCESSOS.some((m) => podeVer(m.id)); // painel de atalhos: aparece se houver algum módulo de processos
   if (p === "configuracoes") return estado.gestor && (estado.admin || estado.modulos.has("configuracoes"));
@@ -614,6 +616,7 @@ function mostrarPagina() {
   if (p === "checklist") checklist.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("ckMsg"), "Não foi possível abrir o checklist: " + (err.code || err.message), true));
   if (p === "suporte") suporte.entrar(parametrosHash()).catch((err) => setMsg($("spMsg"), "Não foi possível abrir o suporte: " + (err.code || err.message), true));
   if (p === "avisos") avisos.entrar().catch((err) => setMsg($("avMsg"), "Não foi possível abrir os avisos: " + (err.code || err.message), true));
+  if (p === "octopus") octopus.entrar().catch((err) => setMsg($("ocMsg"), "Não foi possível abrir o Octopus: " + (err.code || err.message), true));
   if (p === "site") gestaoSite.entrar().catch((err) => setMsg($("sgMsg"), "Não foi possível abrir a gestão do site: " + (err.code || err.message), true));
   if (p === "comunicados") comunicados.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("coMsg"), "Não foi possível abrir os comunicados: " + (err.code || err.message), true));
   if (p === "termos") termos.entrar(parametrosHash()).then(() => aplicarMenus(p)).catch((err) => setMsg($("tmMsg"), "Não foi possível abrir os termos: " + (err.code || err.message), true));
@@ -707,6 +710,10 @@ const gestaoSite = criarGestaoSite({
   db, estado, el, $, setMsg, dataCurta, roboUrl: ROBO_URL,
   fs: { doc, getDoc, getDocs, setDoc, collection, query, orderBy, limit, serverTimestamp }
 });
+const octopus = criarOctopus({
+  db, estado, el, $, setMsg, baixarCsv: (...a) => baixarCsv(...a),
+  fs: { doc, setDoc, deleteDoc, collection, onSnapshot, serverTimestamp }
+});
 const visitas = criarVisitas({ estado, el, $, setMsg, roboUrl: ROBO_URL });
 const servicos = criarServicos({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
@@ -724,6 +731,7 @@ function limparSessao() {
   suporte.sair();
   avisos.sair();
   gestaoSite.sair();
+  octopus.sair();
   visitas.sair();
   checklist.sair();
   inventario.sair();

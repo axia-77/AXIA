@@ -622,6 +622,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ---------- OCTOPUS: gestão da Axia Suporte PME (28/12/2026) ----------
+    // Clientes, catálogo, orçamentos, contratos e financeiro da própria Axia. Só a conta dona; outro administrador não lê.
+    function isDono() {
+      return isAdmin() && myEmail() == 'contato@axiasuporte.com.br';
+    }
+    match /octopus/axia/{colecao}/{docId} {
+      allow read, delete: if isDono();
+      allow create, update: if isDono() && request.resource.data.get('atualizadoPor', '') == myEmail();
+    }
+
     match /sistemas/{sistemaId} {
       allow read: if canSee(sistemaId);
       allow write: if isAdmin();

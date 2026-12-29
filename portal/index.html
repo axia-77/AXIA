@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261228d">
+<link rel="stylesheet" href="/assets/portal.css?v=20261228e">
 </head>
 <body class="portal">
 
@@ -113,9 +113,10 @@
     <span class="p-side-label" id="sideLabel">PORTAL DO CLIENTE</span>
     <a href="#painel" class="p-nav" data-nav="painel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg><span class="nav-t" data-curto="Painel">Painel de monitoramento</span></a>
     <a href="#sistemas" class="p-nav" data-nav="sistemas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="nav-t" data-curto="Sistemas">Meus sistemas</span></a>
-    <span class="p-side-sep" data-grupo="suporte,avisos,site">AXIA</span>
+    <span class="p-side-sep" data-grupo="suporte,avisos,octopus,site">AXIA</span>
     <a href="#suporte" class="p-nav" data-nav="suporte"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0116 0"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a4 4 0 01-4 3h-2"/></svg><span class="nav-t" data-curto="Suporte">Suporte Axia</span><span class="nav-cnt" id="cntSuporte" hidden></span></a>
     <a href="#avisos" class="p-nav" data-nav="avisos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 003.4 0"/></svg><span class="nav-t" data-curto="Avisos">Avisos da Axia</span><span class="nav-cnt" id="cntAvisos" hidden></span></a>
+    <a href="#octopus" class="p-nav" data-nav="octopus" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 12V9a5 5 0 0110 0v3"/><path d="M7 12c0 3-1 4-3 4M17 12c0 3 1 4 3 4M10 13c0 4-1 6-3 7M14 13c0 4 1 6 3 7M10 9h.01M14 9h.01"/></svg><span class="nav-t" data-curto="Octopus">Octopus</span></a>
     <a href="#site" class="p-nav" data-nav="site" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M8 13h8M8 16h5"/></svg><span class="nav-t" data-curto="Site">Gestão do site</span></a>
     <span class="p-side-sep" data-grupo="chamados,comunicados,checklist">ATENDIMENTO</span>
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
@@ -710,6 +711,17 @@
     <section class="p-page" data-page="avisos" aria-label="Avisos da Axia" hidden>
       <p class="msg" id="avMsg" role="status" aria-live="polite"></p>
       <div class="ck-conteudo" id="avConteudo"></div>
+    </section>
+
+    <!-- ===== OCTOPUS: gestão da Axia (só a conta dona; as regras do banco garantem) ===== -->
+    <section class="p-page" data-page="octopus" aria-label="Octopus, gestão da Axia" hidden>
+      <div class="cfg-tabs" id="ocAbas" role="tablist" aria-label="Octopus">
+        <button type="button" role="tab" class="cfg-tab on" data-aba="clientes">Clientes</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="aniversarios">Aniversários <span class="nav-cnt oc-cnt" id="ocCntAniv" hidden></span></button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="catalogo">Serviços e materiais</button>
+      </div>
+      <p class="msg" id="ocMsg" role="status" aria-live="polite"></p>
+      <div class="ck-conteudo" id="ocConteudo"></div>
     </section>
 
     <!-- ===== Gestão do site (só a Axia) ===== -->
@@ -1315,6 +1327,74 @@
   </div>
 </dialog>
 
+<!-- ===== OCTOPUS: cliente ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgOcCliente" aria-labelledby="ocCliTitulo">
+  <form id="formOcCliente" method="dialog" novalidate autocomplete="off">
+    <h2 id="ocCliTitulo">Cliente</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Tipo</span><select id="oc_tipo"><option value="PJ">Empresa (CNPJ)</option><option value="PF">Pessoa física (CPF)</option></select></label>
+      <label class="f-field"><span>Situação</span><select id="oc_situacao"><option>Ativo</option><option>Prospecto</option><option>Inativo</option></select></label>
+      <div class="f-field"><label for="oc_documento" id="ocRotDoc">CNPJ</label><div class="f-pass"><input id="oc_documento" type="text" maxlength="20" autocomplete="off"><button type="button" class="pill-btn btn-ghost" id="btnOcCnpj" data-pj>Buscar dados</button></div></div>
+      <label class="f-field"><span id="ocRotNome">Razão social *</span><input id="oc_nome" type="text" maxlength="160" autocomplete="off"></label>
+      <label class="f-field" data-pj><span>Nome fantasia</span><input id="oc_fantasia" type="text" maxlength="160" autocomplete="off"></label>
+      <label class="f-field"><span>E-mail</span><input id="oc_email" type="email" maxlength="160" autocomplete="off"></label>
+      <label class="f-field"><span>Telefone</span><input id="oc_telefone" type="tel" maxlength="30" autocomplete="off"></label>
+      <label class="f-field"><span>Site</span><input id="oc_site" type="text" maxlength="200" inputmode="url" autocomplete="off"></label>
+      <label class="f-field" data-pj><span>Inscrição municipal</span><input id="oc_im" type="text" maxlength="30" autocomplete="off"></label>
+      <label class="f-field" data-pj><span>Inscrição estadual</span><input id="oc_ie" type="text" maxlength="30" autocomplete="off"></label>
+      <label class="f-field"><span>Cliente desde</span><input id="oc_clienteDesde" type="date" autocomplete="off"></label>
+    </div>
+    <fieldset class="iv-grupo"><legend>Contatos</legend>
+      <div id="ocContatos" class="oc-contatos"></div>
+      <div class="row-btns"><button type="button" class="pill-btn btn-ghost" id="btnOcContato">+ Contato</button></div>
+    </fieldset>
+    <fieldset class="iv-grupo"><legend>Endereço</legend>
+    <div class="f-grid">
+      <label class="f-field"><span>CEP</span><input id="oc_cep" type="text" maxlength="9" inputmode="numeric" autocomplete="off"></label>
+      <label class="f-field"><span>Rua / avenida</span><input id="oc_logradouro" type="text" maxlength="160" autocomplete="off"></label>
+      <label class="f-field"><span>Número</span><input id="oc_numero" type="text" maxlength="20" autocomplete="off"></label>
+      <label class="f-field"><span>Complemento</span><input id="oc_complemento" type="text" maxlength="160" autocomplete="off"></label>
+      <label class="f-field"><span>Bairro</span><input id="oc_bairro" type="text" maxlength="160" autocomplete="off"></label>
+      <label class="f-field"><span>Cidade</span><input id="oc_cidade" type="text" maxlength="160" autocomplete="off"></label>
+      <label class="f-field"><span>UF</span><input id="oc_uf" type="text" maxlength="2" autocomplete="off"></label>
+    </div>
+    </fieldset>
+    <label class="f-field"><span>Observações</span><textarea id="oc_observacoes" rows="3" maxlength="3000"></textarea></label>
+    <p class="msg" id="ocCliMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" id="btnOcCliExcluir" hidden>Excluir</button>
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnOcCliSalvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== OCTOPUS: serviço ou material ===== -->
+<dialog class="p-dialog" id="dlgOcItem" aria-labelledby="ocItTitulo">
+  <form id="formOcItem" method="dialog" novalidate autocomplete="off">
+    <h2 id="ocItTitulo">Serviço</h2>
+    <input type="hidden" id="oi_tipo">
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Nome *</span><input id="oi_nome" type="text" maxlength="160" autocomplete="off"></label>
+      <label class="f-field f-span"><span>Descrição (sai no orçamento)</span><textarea id="oi_descricao" rows="3" maxlength="2000"></textarea></label>
+      <label class="f-field"><span>Categoria</span><input id="oi_categoria" type="text" maxlength="60" list="oidlCategorias" autocomplete="off"></label>
+      <label class="f-field" data-so="servico"><span>Cobrança</span><select id="oi_cobranca"><option value="hora">Por hora</option><option value="projeto">Por projeto</option><option value="mensal">Por mês</option><option value="unidade">Por unidade</option></select></label>
+      <label class="f-field" data-so="material"><span>Unidade (un, m, cx...)</span><input id="oi_unidade" type="text" maxlength="10" autocomplete="off"></label>
+      <label class="f-field"><span>Preço de venda (R$) *</span><input id="oi_preco" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
+      <label class="f-field"><span>Custo (R$)</span><input id="oi_custo" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
+      <label class="f-field" data-so="servico"><span>Código do serviço na nota (opcional)</span><input id="oi_codigoServico" type="text" maxlength="20" autocomplete="off"></label>
+      <label class="f-check f-span"><input type="checkbox" id="oi_ativo" checked> Disponível para novos orçamentos</label>
+    </div>
+    <datalist id="oidlCategorias"></datalist>
+    <p class="msg" id="ocItMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" id="btnOcItExcluir" hidden>Excluir</button>
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnOcItSalvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ===== Diálogo: mover ativos para outra empresa ===== -->
 <dialog class="p-dialog" id="dlgIvMover" aria-labelledby="ivMvTitulo">
   <h2 id="ivMvTitulo">Mover ativos para outra empresa</h2>
@@ -1815,6 +1895,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261228d"></script>
+<script type="module" src="/portal/portal.js?v=20261228e"></script>
 </body>
 </html>

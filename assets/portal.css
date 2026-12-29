@@ -1310,3 +1310,14 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 #formGavCfg .f-check{align-items:flex-start;margin-bottom:8px}
 #formGavCfg .f-check input{flex:none;margin-top:1px}
 .ch-campos[hidden]{display:none}
+/* ---------- Octopus (gestão da Axia) ---------- */
+.oc-contatos{display:flex;flex-direction:column;gap:12px}
+.oc-contato{border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.oc-contato-pe{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.oc-contato-pe .lnk-btn{margin-left:auto}
+.oc-acoes{white-space:nowrap}
+.oc-tabela tr.iv-linha{cursor:pointer}
+.oc-tabela tr.iv-linha:hover td{background:var(--alt)}
+.oc-cnt{display:inline-block;min-width:18px;padding:1px 6px;border-radius:999px;background:#2BC4C4;color:#06121F;font-size:11px;font-weight:700;text-align:center}
+.oc-cnt[hidden],#dlgOcCliente [data-pj][hidden],#dlgOcItem [data-so][hidden]{display:none}
+#dlgOcCliente .f-pass input{min-width:0}

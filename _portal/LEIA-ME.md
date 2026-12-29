@@ -340,3 +340,9 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Botão "Mover para outra empresa" no Inventário (só a Axia): move os marcados ou, sem marcação, todos os do filtro. Liga cada unidade antiga à do destino pelas palavras do nome (`acharUnidade`), com conferência na tela.
 - Copia e apaga no mesmo lote, com o histórico (autor original em `porOriginal`), listas e regras de depreciação que faltarem no destino. Se cair no meio, é só repetir.
 - Ficam na origem: QR já existente no destino, ativo com arquivo no Drive, senha já migrada, OS ou termo.
+
+## OCTOPUS, etapa O1 (publicada em 28/12/2026, aguardando validação)
+- Gestão da Axia no portal (/portal/#octopus), só para a conta dona (`DONO` em `portal/octopus.js` e `isDono()` nas regras). Outro administrador não lê.
+- Clientes com contatos (no mesmo documento, para gastar menos leituras), aniversários (só dia e mês) e catálogo de serviços e materiais. Dados em `octopus/axia/{clientes|catalogo}/{id}`; a mesma regra já cobre orçamentos, contratos e financeiro.
+- "Buscar dados" consulta o CNPJ na BrasilAPI (dado público) e guarda o código IBGE da cidade para a futura NFS-e. Aceita CNPJ com letras.
+- Volta: ramo `backup-antes-octopus-o1` e histórico de regras no console. O painel de marketplaces segue como "Octopus" em Meus sistemas até ganhar outro nome.
