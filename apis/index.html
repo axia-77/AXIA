@@ -28,7 +28,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261228e">
+<link rel="stylesheet" href="/assets/portal.css?v=20261228f">
 </head>
 <body class="portal">
 
@@ -106,7 +106,7 @@
     <span class="p-side-sep" data-grupo="suporte,avisos,octopus,site">AXIA</span>
     <a href="#suporte" class="p-nav" data-nav="suporte"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0116 0"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a4 4 0 01-4 3h-2"/></svg><span class="nav-t" data-curto="Suporte">Suporte Axia</span><span class="nav-cnt" id="cntSuporte" hidden></span></a>
     <a href="#avisos" class="p-nav" data-nav="avisos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 003.4 0"/></svg><span class="nav-t" data-curto="Avisos">Avisos da Axia</span><span class="nav-cnt" id="cntAvisos" hidden></span></a>
-    <a href="#octopus" class="p-nav" data-nav="octopus" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 12V9a5 5 0 0110 0v3"/><path d="M7 12c0 3-1 4-3 4M17 12c0 3 1 4 3 4M10 13c0 4-1 6-3 7M14 13c0 4 1 6 3 7M10 9h.01M14 9h.01"/></svg><span class="nav-t" data-curto="Octopus">Octopus</span></a>
+    <a href="#octopus" class="p-nav" data-nav="octopus" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 12V9a5 5 0 0110 0v3"/><path d="M7 12c0 3-1 4-3 4M17 12c0 3 1 4 3 4M10 13c0 4-1 6-3 7M14 13c0 4 1 6 3 7M10 9h.01M14 9h.01"/></svg><span class="nav-t" data-curto="Octopus">Octopus</span><span class="nav-cnt" id="cntOctopus" hidden></span></a>
     <a href="#site" class="p-nav" data-nav="site" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M8 13h8M8 16h5"/></svg><span class="nav-t" data-curto="Site">Gestão do site</span></a>
     <span class="p-side-sep" data-grupo="chamados,comunicados,checklist">ATENDIMENTO</span>
     <a href="#chamados" class="p-nav" data-nav="chamados"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg><span class="nav-t" data-curto="Chamados">Chamados</span></a>
@@ -706,11 +706,12 @@
     <!-- ===== OCTOPUS: gestão da Axia (só a conta dona; as regras do banco garantem) ===== -->
     <section class="p-page" data-page="octopus" aria-label="Octopus, gestão da Axia" hidden>
       <div class="cfg-tabs" id="ocAbas" role="tablist" aria-label="Octopus">
-        <button type="button" role="tab" class="cfg-tab on" data-aba="clientes">Clientes</button>
-        <button type="button" role="tab" class="cfg-tab" data-aba="aniversarios">Aniversários <span class="nav-cnt oc-cnt" id="ocCntAniv" hidden></span></button>
-        <button type="button" role="tab" class="cfg-tab" data-aba="catalogo">Serviços e materiais</button>
+        <button type="button" role="tab" class="cfg-tab on" data-aba="entidades">Clientes e fornecedores</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="servicos">Serviços</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="produtos">Produtos</button>
       </div>
       <p class="msg" id="ocMsg" role="status" aria-live="polite"></p>
+      <div id="ocAlerta"></div>
       <div class="ck-conteudo" id="ocConteudo"></div>
     </section>
 
@@ -1317,13 +1318,14 @@
   </div>
 </dialog>
 
-<!-- ===== OCTOPUS: cliente ===== -->
+<!-- ===== OCTOPUS: cliente e fornecedor ===== -->
 <dialog class="p-dialog p-dialog-lg" id="dlgOcCliente" aria-labelledby="ocCliTitulo">
   <form id="formOcCliente" method="dialog" novalidate autocomplete="off">
     <h2 id="ocCliTitulo">Cliente</h2>
     <div class="f-grid">
       <label class="f-field"><span>Tipo</span><select id="oc_tipo"><option value="PJ">Empresa (CNPJ)</option><option value="PF">Pessoa física (CPF)</option></select></label>
       <label class="f-field"><span>Situação</span><select id="oc_situacao"><option>Ativo</option><option>Prospecto</option><option>Inativo</option></select></label>
+      <div class="f-span oc-papeis" role="group" aria-label="Este cadastro é"><b>Este cadastro é</b><label class="f-check"><input type="checkbox" id="oc_cliente"> Cliente</label><label class="f-check"><input type="checkbox" id="oc_fornecedor"> Fornecedor</label></div>
       <div class="f-field"><label for="oc_documento" id="ocRotDoc">CNPJ</label><div class="f-pass"><input id="oc_documento" type="text" maxlength="20" autocomplete="off"><button type="button" class="pill-btn btn-ghost" id="btnOcCnpj" data-pj>Buscar dados</button></div></div>
       <label class="f-field"><span id="ocRotNome">Razão social *</span><input id="oc_nome" type="text" maxlength="160" autocomplete="off"></label>
       <label class="f-field" data-pj><span>Nome fantasia</span><input id="oc_fantasia" type="text" maxlength="160" autocomplete="off"></label>
@@ -1332,7 +1334,10 @@
       <label class="f-field"><span>Site</span><input id="oc_site" type="text" maxlength="200" inputmode="url" autocomplete="off"></label>
       <label class="f-field" data-pj><span>Inscrição municipal</span><input id="oc_im" type="text" maxlength="30" autocomplete="off"></label>
       <label class="f-field" data-pj><span>Inscrição estadual</span><input id="oc_ie" type="text" maxlength="30" autocomplete="off"></label>
-      <label class="f-field"><span>Cliente desde</span><input id="oc_clienteDesde" type="date" autocomplete="off"></label>
+      <label class="f-field"><span>Cliente ou fornecedor desde</span><input id="oc_clienteDesde" type="date" autocomplete="off"></label>
+      <label class="f-field" data-pj><span>Fundação da empresa</span><input id="oc_fundacao" type="date" autocomplete="off"></label>
+      <label class="f-field" data-pf><span>Aniversário (dia/mês)</span><input id="oc_nascimento" type="text" maxlength="5" placeholder="05/03" inputmode="numeric" autocomplete="off"></label>
+      <label class="f-check f-span"><input type="checkbox" id="oc_naoEnviar"> Não enviar mensagens nem campanhas para este cadastro</label>
     </div>
     <fieldset class="iv-grupo"><legend>Contatos</legend>
       <div id="ocContatos" class="oc-contatos"></div>
@@ -1359,28 +1364,62 @@
   </form>
 </dialog>
 
-<!-- ===== OCTOPUS: serviço ou material ===== -->
-<dialog class="p-dialog" id="dlgOcItem" aria-labelledby="ocItTitulo">
-  <form id="formOcItem" method="dialog" novalidate autocomplete="off">
-    <h2 id="ocItTitulo">Serviço</h2>
-    <input type="hidden" id="oi_tipo">
+<!-- ===== OCTOPUS: serviço ===== -->
+<dialog class="p-dialog" id="dlgOcServico" aria-labelledby="ocSerTitulo">
+  <form id="formOcServico" method="dialog" novalidate autocomplete="off">
+    <h2 id="ocSerTitulo">Serviço</h2>
     <div class="f-grid">
-      <label class="f-field f-span"><span>Nome *</span><input id="oi_nome" type="text" maxlength="160" autocomplete="off"></label>
-      <label class="f-field f-span"><span>Descrição (sai no orçamento)</span><textarea id="oi_descricao" rows="3" maxlength="2000"></textarea></label>
-      <label class="f-field"><span>Categoria</span><input id="oi_categoria" type="text" maxlength="60" list="oidlCategorias" autocomplete="off"></label>
-      <label class="f-field" data-so="servico"><span>Cobrança</span><select id="oi_cobranca"><option value="hora">Por hora</option><option value="projeto">Por projeto</option><option value="mensal">Por mês</option><option value="unidade">Por unidade</option></select></label>
-      <label class="f-field" data-so="material"><span>Unidade (un, m, cx...)</span><input id="oi_unidade" type="text" maxlength="10" autocomplete="off"></label>
-      <label class="f-field"><span>Preço de venda (R$) *</span><input id="oi_preco" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
-      <label class="f-field"><span>Custo (R$)</span><input id="oi_custo" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
-      <label class="f-field" data-so="servico"><span>Código do serviço na nota (opcional)</span><input id="oi_codigoServico" type="text" maxlength="20" autocomplete="off"></label>
-      <label class="f-check f-span"><input type="checkbox" id="oi_ativo" checked> Disponível para novos orçamentos</label>
+      <label class="f-field f-span"><span>Nome do serviço *</span><input id="os2_nome" type="text" maxlength="160" autocomplete="off"></label>
+      <label class="f-field f-span"><span>Descrição (sai no orçamento)</span><textarea id="os2_descricao" rows="3" maxlength="2000"></textarea></label>
+      <label class="f-field"><span>Categoria</span><input id="os2_categoria" type="text" maxlength="60" list="os2dlCategorias" autocomplete="off"></label>
+      <label class="f-field"><span>Cobrança</span><select id="os2_cobranca"><option value="hora">Por hora</option><option value="projeto">Por projeto</option><option value="mensal">Por mês</option><option value="unidade">Por unidade</option></select></label>
+      <label class="f-field"><span>Preço (R$) *</span><input id="os2_preco" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
+      <label class="f-field"><span>Custo para a Axia (R$)</span><input id="os2_custo" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
+      <label class="f-field f-span"><span>Código do serviço na nota (opcional)</span><input id="os2_codigoServico" type="text" maxlength="20" autocomplete="off"></label>
+      <label class="f-check f-span"><input type="checkbox" id="os2_ativo" checked> Disponível para novos orçamentos</label>
     </div>
-    <datalist id="oidlCategorias"></datalist>
-    <p class="msg" id="ocItMsg" role="status" aria-live="polite"></p>
+    <datalist id="os2dlCategorias"></datalist>
+    <p class="msg" id="ocSerMsg" role="status" aria-live="polite"></p>
     <div class="row-btns dlg-btns">
-      <button type="button" class="pill-btn btn-ghost" id="btnOcItExcluir" hidden>Excluir</button>
+      <button type="button" class="pill-btn btn-ghost" id="btnOcSerExcluir" hidden>Excluir</button>
       <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
-      <button type="submit" class="pill-btn btn-primary" id="btnOcItSalvar">Salvar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnOcSerSalvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== OCTOPUS: produto (revenda ou ativo da Axia) ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgOcProduto" aria-labelledby="ocProTitulo">
+  <form id="formOcProduto" method="dialog" novalidate autocomplete="off">
+    <h2 id="ocProTitulo">Produto</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Finalidade</span><select id="op_finalidade"><option value="revenda">Revenda para clientes</option><option value="ativo">Ativo da Axia (uso próprio)</option></select></label>
+      <label class="f-field"><span>Fornecedor</span><select id="op_fornecedorId"></select></label>
+      <label class="f-field f-span"><span>Nome *</span><input id="op_nome" type="text" maxlength="160" autocomplete="off"></label>
+      <label class="f-field"><span>Marca</span><input id="op_marca" type="text" maxlength="60" autocomplete="off"></label>
+      <label class="f-field"><span>Modelo</span><input id="op_modelo" type="text" maxlength="80" autocomplete="off"></label>
+      <label class="f-field"><span>Código (seu ou do fabricante)</span><input id="op_codigo" type="text" maxlength="60" autocomplete="off"></label>
+      <label class="f-field"><span>Categoria</span><input id="op_categoria" type="text" maxlength="60" list="opdlCategorias" autocomplete="off"></label>
+      <label class="f-field f-span"><span>Descrição</span><textarea id="op_descricao" rows="2" maxlength="2000"></textarea></label>
+      <label class="f-field" data-so="revenda"><span>Preço de venda (R$) *</span><input id="op_preco" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
+      <label class="f-field" data-so="revenda"><span>Custo de compra (R$)</span><input id="op_custo" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
+      <label class="f-field" data-so="revenda"><span>Unidade (un, m, cx...)</span><input id="op_unidade" type="text" maxlength="10" autocomplete="off"></label>
+      <label class="f-field" data-so="revenda"><span>NCM (opcional)</span><input id="op_ncm" type="text" maxlength="10" inputmode="numeric" autocomplete="off"></label>
+      <label class="f-field" data-so="ativo"><span>Número de série</span><input id="op_numSerie" type="text" maxlength="80" autocomplete="off"></label>
+      <label class="f-field" data-so="ativo"><span>Quantidade</span><input id="op_quantidade" type="number" min="1" step="1" autocomplete="off"></label>
+      <label class="f-field" data-so="ativo"><span>Data da compra</span><input id="op_dataCompra" type="date" autocomplete="off"></label>
+      <label class="f-field" data-so="ativo"><span>Valor de compra por unidade (R$)</span><input id="op_valorCompra" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
+      <label class="f-field" data-so="ativo"><span>Garantia até</span><input id="op_garantiaAte" type="date" autocomplete="off"></label>
+      <label class="f-field" data-so="ativo"><span>Situação</span><select id="op_situacao"><option>Em uso</option><option>Guardado</option><option>Emprestado</option><option>Em manutenção</option><option>Baixado</option></select></label>
+      <label class="f-field" data-so="ativo"><span>Onde está ou com quem</span><input id="op_local" type="text" maxlength="120" autocomplete="off"></label>
+      <label class="f-check f-span" data-so="revenda"><input type="checkbox" id="op_ativo" checked> Disponível para novos orçamentos</label>
+    </div>
+    <datalist id="opdlCategorias"></datalist>
+    <p class="msg" id="ocProMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" id="btnOcProExcluir" hidden>Excluir</button>
+      <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnOcProSalvar">Salvar</button>
     </div>
   </form>
 </dialog>
@@ -1885,6 +1924,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261228e"></script>
+<script type="module" src="/portal/portal.js?v=20261228f"></script>
 </body>
 </html>

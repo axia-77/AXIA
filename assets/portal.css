@@ -1318,6 +1318,14 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 .oc-acoes{white-space:nowrap}
 .oc-tabela tr.iv-linha{cursor:pointer}
 .oc-tabela tr.iv-linha:hover td{background:var(--alt)}
-.oc-cnt{display:inline-block;min-width:18px;padding:1px 6px;border-radius:999px;background:#2BC4C4;color:#06121F;font-size:11px;font-weight:700;text-align:center}
-.oc-cnt[hidden],#dlgOcCliente [data-pj][hidden],#dlgOcItem [data-so][hidden]{display:none}
+#dlgOcCliente [data-pj][hidden],#dlgOcCliente [data-pf][hidden],#dlgOcProduto [data-so][hidden]{display:none}
+.oc-papeis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;font-size:14px;color:var(--hd)}
+.oc-etqs{display:flex;flex-wrap:wrap;gap:5px}
+#ocAlerta:empty{display:none}
+.oc-alerta{border-left:4px solid #2BC4C4}
+.oc-aniv{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.oc-aniv li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 0;border-top:1px solid var(--bd);font-size:14px;color:var(--hd)}
+.oc-aniv li:first-child{border-top:0}
+.oc-aniv .badge{min-width:78px;text-align:center}
+.oc-aniv-n{flex:1 1 240px;overflow-wrap:anywhere}
 #dlgOcCliente .f-pass input{min-width:0}

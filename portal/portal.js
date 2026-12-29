@@ -31,7 +31,7 @@ import { criarColaboradores } from "./colaboradores.js?v=20261228c";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
 import { criarLynx } from "./lynx.js?v=20261228c";
 import { unidadesTi } from "./unidade.js?v=20261228c";
-import { criarOctopus, DONO } from "./octopus.js?v=20261228e";
+import { criarOctopus, DONO } from "./octopus.js?v=20261228f";
 import { criarGestaoSite } from "./gestao-site.js?v=20261226c";
 import { criarVisitas } from "./visitas.js?v=20261226d";
 
@@ -134,7 +134,7 @@ const SUBTITULOS = {
   ordens: "Manutenção dos ativos, do chamado à solução", termos: "Quem está com cada equipamento, com termo assinado",
   almoxarifado: "Estoque de insumos de TI, entradas e saídas", servicos: "Domínios, e-mails, certificados, linhas e manutenções, com senhas cifradas",
   lynx: "Disponibilidade dos equipamentos e links das lojas, testados pelas sondas",
-  suporte: "Chamados para a equipe Axia: correções, melhorias e dúvidas", avisos: "Novidades e manutenções dos sistemas da Axia", octopus: "Clientes, contatos, serviços e valores da Axia Suporte PME", site: "Recados, jornal, textos e contato do site da Axia",
+  suporte: "Chamados para a equipe Axia: correções, melhorias e dúvidas", avisos: "Novidades e manutenções dos sistemas da Axia", octopus: "Clientes, fornecedores, serviços e produtos da Axia Suporte PME", site: "Recados, jornal, textos e contato do site da Axia",
   configuracoes: "Acessos, unidades, perfis e chamados",
   conta: "Seus dados, senha e alertas"
 };
@@ -712,7 +712,7 @@ const gestaoSite = criarGestaoSite({
 });
 const octopus = criarOctopus({
   db, estado, el, $, setMsg, baixarCsv: (...a) => baixarCsv(...a),
-  fs: { doc, setDoc, deleteDoc, collection, onSnapshot, serverTimestamp }
+  fs: { doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, serverTimestamp }
 });
 const visitas = criarVisitas({ estado, el, $, setMsg, roboUrl: ROBO_URL });
 const servicos = criarServicos({
@@ -909,6 +909,7 @@ function entrarNoPortal() {
   prepararGruposMenu();
   if (TV) { entrarModoTv(); return; }
   prepararAlertas();
+  if (podeVer("octopus")) octopus.vigiar(); // aniversários no menu
 
 
   show("view-app");

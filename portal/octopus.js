@@ -1,20 +1,24 @@
-// OCTOPUS: gestão da Axia Suporte PME (28/12/2026). Etapa O1: clientes, contatos, aniversários e catálogo.
+// OCTOPUS: gestão da Axia Suporte PME (28/12/2026). Etapa O1: clientes e fornecedores, serviços e produtos.
 //
 // Só a conta dona da Axia abre (DONO). Quem garante são as regras do Firestore (octopus/axia/**), não a tela.
 // Este arquivo é público: nenhum dado de cliente, valor ou chave entra aqui.
 //
-//   octopus/axia/clientes/{id} -> { tipo: "PJ" | "PF", nome, fantasia, documento (só letras e números), im, ie, email, telefone, site,
-//                                   endereco: { cep, logradouro, numero, complemento, bairro, cidade, uf, ibge },
-//                                   situacao: "Ativo" | "Prospecto" | "Inativo", clienteDesde (AAAA-MM-DD), observacoes,
-//                                   contatos: [{ id, nome, cargo, email, telefone, aniversario: "MM-DD", financeiro, principal }],
-//                                   criadoEm, atualizadoEm, atualizadoPor }
-//   octopus/axia/catalogo/{id} -> { tipo: "servico" | "material", nome, descricao, categoria, cobranca: "hora" | "projeto" | "mensal" | "unidade",
-//                                   unidade, preco, custo, codigoServico, ativo, criadoEm, atualizadoEm, atualizadoPor }
-// Do aniversário guardamos só dia e mês. O orçamento (O2) vai copiar os dados do cliente e dos itens, como os termos do APIS.
+//   octopus/axia/entidades/{id} -> cadastro único de empresas e pessoas, que podem ser cliente, fornecedor ou os dois:
+//       { tipo: "PJ" | "PF", cliente, fornecedor, nome, fantasia, documento (só letras e números), im, ie, email, telefone, site,
+//         endereco: { cep, logradouro, numero, complemento, bairro, cidade, uf, ibge }, situacao: "Ativo" | "Prospecto" | "Inativo",
+//         clienteDesde, fundacao (AAAA-MM-DD, só PJ), aniversario ("MM-DD"), naoEnviar, observacoes,
+//         contatos: [{ id, nome, cargo, email, telefone, aniversario, financeiro, principal, naoEnviar }],
+//         parabens: { [id do contato ou "empresa"]: ano em que a mensagem foi enviada }, criadoEm, atualizadoEm, atualizadoPor }
+//   octopus/axia/servicos/{id}  -> { nome, descricao, categoria, cobranca: "hora" | "projeto" | "mensal" | "unidade", preco, custo, codigoServico, ativo, ... }
+//   octopus/axia/produtos/{id}  -> { finalidade: "revenda" | "ativo", nome, descricao, categoria, marca, modelo, codigo, fornecedorId,
+//         revenda: { unidade, preco, custo, ncm }, patrimonio: { quantidade, numSerie, dataCompra, valorCompra, garantiaAte, situacao, local }, ativo, ... }
+// Dos contatos guardamos só dia e mês do aniversário. O orçamento (O2) vai copiar os dados do cliente e dos itens, como os termos do APIS.
 
 export const DONO = "contato@axiasuporte.com.br";
 export const SITUACOES_CLIENTE = ["Ativo", "Prospecto", "Inativo"];
 export const COBRANCAS = { hora: "por hora", projeto: "por projeto", mensal: "por mês", unidade: "por unidade" };
+export const FINALIDADES = { revenda: "Revenda", ativo: "Ativo da Axia" };
+const DIAS_ALERTA = 7; // avisa dos próximos 7 dias e cobra o que passou nos últimos 7
 const CLASSE_SIT = { Ativo: "b-ok", Prospecto: "b-lento", Inativo: "b-sem-dados" };
 
 const semAcento = (t) => String(t === undefined || t === null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -57,14 +61,24 @@ export function lerAniversario(t) {
   return String(mes).padStart(2, "0") + "-" + String(d).padStart(2, "0");
 }
 export const mostrarAniversario = (a) => (a ? a.slice(3) + "/" + a.slice(0, 2) : "");
-/** Dias até o próximo aniversário (0 = hoje). 29/02 conta como 28/02 em ano comum. */
-export function diasParaAniversario(a, hoje) {
+/** Aniversário mais perto de hoje: { dias, ano }. Negativo = passou há pouco (até "atras" dias); senão, o próximo. 29/02 vira 28/02 em ano comum. */
+export function ocorrencia(a, hoje, atras) {
   if (!a) return null;
-  const h = hoje || new Date(), base = Date.UTC(h.getFullYear(), h.getMonth(), h.getDate());
-  const em = (ano) => { const m = Number(a.slice(0, 2)), bis = new Date(Date.UTC(ano, 1, 29)).getUTCMonth() === 1; return Date.UTC(ano, m - 1, a === "02-29" && !bis ? 28 : Number(a.slice(3))); };
-  let q = em(h.getFullYear());
-  if (q < base) q = em(h.getFullYear() + 1);
-  return Math.round((q - base) / 86400000);
+  const h = hoje || new Date(), base = Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()), limite = -(atras === undefined ? DIAS_ALERTA : atras);
+  for (let ano = h.getFullYear() - 1; ano <= h.getFullYear() + 1; ano++) {
+    const bis = new Date(Date.UTC(ano, 1, 29)).getUTCMonth() === 1;
+    const dias = Math.round((Date.UTC(ano, Number(a.slice(0, 2)) - 1, a === "02-29" && !bis ? 28 : Number(a.slice(3))) - base) / 86400000);
+    if (dias >= limite) return { dias, ano };
+  }
+  return null;
+}
+/** Aniversários de uma entidade (a empresa e os contatos) que podem receber mensagem. */
+export function aniversariosDe(e) {
+  const l = [];
+  if (!e || e.situacao === "Inativo") return l;
+  if (e.aniversario && !e.naoEnviar) l.push({ chave: "empresa", empresa: e.tipo !== "PF", nome: e.fantasia || e.nome, aniversario: e.aniversario, fundacao: e.fundacao || "", telefone: e.telefone, email: e.email });
+  (e.contatos || []).forEach((k) => { if (k.aniversario && !k.naoEnviar) l.push({ chave: k.id, empresa: false, nome: k.nome, cargo: k.cargo, aniversario: k.aniversario, telefone: k.telefone, email: k.email }); });
+  return l;
 }
 /** "1.234,56", "1234,56" ou "1234.56" -> 1234.56; vazio -> 0; inválido -> null. */
 export function lerValor(t) {
@@ -80,47 +94,90 @@ const siteSeguro = (u) => { const s = String(u || "").trim(); if (!s) return "";
 
 export function criarOctopus(ctx) {
   const { db, fs, estado, el, $, setMsg, baixarCsv } = ctx;
-  const { doc, setDoc, deleteDoc, collection, onSnapshot, serverTimestamp } = fs;
-  const st = { iniciado: false, aba: "clientes", clientes: [], catalogo: [], carregou: {}, unsubs: [], busca: "", situacao: "", tipoCat: "", edCli: null, edCat: null, contatos: [], ibge: "", ibgeCidade: "" };
+  const { doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, serverTimestamp } = fs;
+  const st = { iniciado: false, aba: "entidades", entidades: [], servicos: [], produtos: [], carregou: {}, unsubs: {}, busca: "", papel: "", situacao: "", mes: "", finalidade: "",
+    edEnt: null, edSer: null, edPro: null, contatos: [], ibge: "", ibgeCidade: "" };
   const col = (n) => collection(db, "octopus", "axia", n);
   const moeda = (v) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const valorCampo = (v) => (v ? Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "");
   const novoId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const nomeCli = (c) => c.fantasia || c.nome || "";
+  const nomeEnt = (c) => (c && (c.fantasia || c.nome)) || "";
   const whats = (t, texto) => { const d = digitos(t); return d.length < 10 ? "" : "https://wa.me/" + (d.length <= 11 ? "55" + d : d) + (texto ? "?text=" + encodeURIComponent(texto) : ""); };
-  const link = (href, text) => el("a", { href, text, class: "lnk-btn", target: "_blank", rel: "noopener" });
+  const link = (href, text) => { const a = el("a", { href, text, class: "lnk-btn", target: "_blank", rel: "noopener" }); a.addEventListener("click", (e) => e.stopPropagation()); return a; };
   const kpi = (r, v, s) => el("div", { class: "kpi-card" }, [el("span", { class: "kpi-label", text: r }), el("span", { class: "kpi-val", text: v }), s ? el("span", { class: "kpi-sub", text: s }) : null]);
   const botao = (text, classe, fn) => { const b = el("button", { type: "button", class: classe, text }); b.addEventListener("click", (e) => { e.stopPropagation(); fn(e); }); return b; };
+  const carimbo = (novo) => Object.assign({ atualizadoEm: serverTimestamp(), atualizadoPor: estado.email }, novo ? { criadoEm: serverTimestamp() } : {});
+  const falha = (o, err) => "Não foi possível " + o + ": " + (err.code || err.message);
 
   /* ---------- entrada ---------- */
+  function ouvir(nome) {
+    if (st.unsubs[nome]) return;
+    const chave = nome === "entidades" ? nomeEnt : (x) => x.nome;
+    st.unsubs[nome] = onSnapshot(col(nome), (s) => {
+      st[nome] = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(chave(a)).localeCompare(String(chave(b)), "pt-BR"));
+      st.carregou[nome] = true;
+      contador(); render();
+    }, (err) => { delete st.unsubs[nome]; if (st.iniciado) setMsg($("ocMsg"), falha("carregar", err), true); });
+  }
+  /** Chamado no login do dono: mantém o número de aniversários no menu, mesmo sem abrir o Octopus. */
+  function vigiar() { ouvir("entidades"); }
   async function entrar() {
-    if (!st.iniciado) { st.iniciado = true; ligarEventos(); escutar(); }
+    if (!st.iniciado) { st.iniciado = true; ligarEventos(); }
+    ["entidades", "servicos", "produtos"].forEach(ouvir);
     render();
   }
   function sair() {
-    st.unsubs.forEach((u) => u());
-    Object.assign(st, { unsubs: [], iniciado: false, clientes: [], catalogo: [], carregou: {}, busca: "", situacao: "", tipoCat: "" });
-    const b = $("ocConteudo"); if (b) b.textContent = "";
+    Object.values(st.unsubs).forEach((u) => u());
+    Object.assign(st, { unsubs: {}, iniciado: false, entidades: [], servicos: [], produtos: [], carregou: {}, busca: "", papel: "", situacao: "", mes: "", finalidade: "", edEnt: null, edSer: null, edPro: null, contatos: [] });
+    ["ocConteudo", "ocAlerta"].forEach((i) => { if ($(i)) $(i).textContent = ""; });
+    contador();
   }
-  function escutar() {
-    const ouvir = (nome) => st.unsubs.push(onSnapshot(col(nome), (s) => {
-      st[nome] = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(nome === "clientes" ? nomeCli(a) : a.nome).localeCompare(String(nome === "clientes" ? nomeCli(b) : b.nome), "pt-BR"));
-      st.carregou[nome] = true;
-      render();
-    }, (err) => setMsg($("ocMsg"), "Não foi possível carregar: " + (err.code || err.message), true)));
-    ouvir("clientes"); ouvir("catalogo");
+
+  /* ---------- alerta de aniversários ---------- */
+  function alertas() {
+    return st.entidades.flatMap((e) => aniversariosDe(e).map((a) => Object.assign({ e }, a, ocorrencia(a.aniversario))))
+      .filter((a) => a.dias <= DIAS_ALERTA && ((a.e.parabens || {})[a.chave] || 0) < a.ano).sort((x, y) => x.dias - y.dias || String(x.nome).localeCompare(String(y.nome)));
   }
-  const aniversarios = () => st.clientes.filter((c) => c.situacao !== "Inativo").flatMap((c) => (c.contatos || []).filter((k) => k.aniversario).map((k) => ({ c, k, dias: diasParaAniversario(k.aniversario) }))).sort((a, b) => a.dias - b.dias || String(a.k.nome).localeCompare(String(b.k.nome)));
+  function contador() {
+    const b = $("cntOctopus"); if (!b) return;
+    const n = alertas().filter((a) => a.dias <= 0).length;
+    b.hidden = !n; b.textContent = String(n); b.title = n + " aniversário(s) sem mensagem";
+  }
+  function mensagem(a) {
+    if (!a.empresa) return "Olá, " + String(a.nome || "").split(" ")[0] + "! A equipe da Axia Suporte PME deseja um feliz aniversário, com muita saúde e sucesso.";
+    const anos = a.fundacao ? a.ano - Number(a.fundacao.slice(0, 4)) : 0;
+    return "Parabéns, " + a.nome + ", " + (anos > 0 ? (anos === 1 ? "por 1 ano" : "pelos " + anos + " anos") + " de história!" : "por mais um ano de história!") + " É uma satisfação para a Axia Suporte PME fazer parte dessa caminhada.";
+  }
+  const quando = (d) => (d === 0 ? "Hoje" : d === 1 ? "Amanhã" : d > 1 ? "Em " + d + " dias" : d === -1 ? "Ontem" : "Há " + -d + " dias");
+  function renderAlerta() {
+    const box = $("ocAlerta"), l = alertas();
+    box.textContent = "";
+    if (!l.length) return;
+    const ul = el("ul", { class: "oc-aniv" });
+    l.forEach((a) => {
+      const texto = mensagem(a), wa = whats(a.telefone, texto);
+      const feito = botao("Já enviei", "lnk-btn", async () => {
+        feito.disabled = true;
+        try { await updateDoc(doc(col("entidades"), a.e.id), Object.assign({ ["parabens." + a.chave]: a.ano }, carimbo())); }
+        catch (err) { setMsg($("ocMsg"), falha("marcar", err), true); feito.disabled = false; }
+      });
+      ul.appendChild(el("li", {}, [
+        el("span", { class: "badge " + (a.dias === 0 ? "b-ok" : a.dias < 0 ? "b-fora" : "b-lento"), text: quando(a.dias) }),
+        el("span", { class: "oc-aniv-n" }, [el("b", { text: a.nome }), el("span", { class: "muted small", text: " " + mostrarAniversario(a.aniversario) + " · " + (a.empresa ? "aniversário da empresa" : a.chave === "empresa" ? "aniversário" : [a.cargo, nomeEnt(a.e)].filter(Boolean).join(" · ")) })]),
+        el("span", { class: "oc-acoes" }, [wa ? link(wa, "WhatsApp") : null, a.email ? link("mailto:" + encodeURIComponent(a.email) + "?subject=" + encodeURIComponent("Parabéns!") + "&body=" + encodeURIComponent(texto), "E-mail") : null, feito])
+      ]));
+    });
+    box.appendChild(el("section", { class: "p-card oc-alerta", "aria-label": "Aniversários" }, [el("h2", { text: "Aniversários" }), ul, el("p", { class: "muted small", text: "A mensagem abre pronta para você revisar e enviar. O aviso some quando você marca \"Já enviei\"." })]));
+  }
 
   /* ---------- telas ---------- */
   function render() {
     if (!st.iniciado) return;
     document.querySelectorAll("#ocAbas .cfg-tab").forEach((b) => { b.classList.toggle("on", b.dataset.aba === st.aba); b.setAttribute("aria-selected", b.dataset.aba === st.aba ? "true" : "false"); });
-    const hoje = aniversarios().filter((a) => a.dias === 0).length, cnt = $("ocCntAniv");
-    cnt.hidden = !hoje; cnt.textContent = String(hoje);
+    renderAlerta();
     const box = $("ocConteudo"), foco = document.activeElement && document.activeElement.id === "ocBusca" ? document.activeElement.selectionStart : null;
     box.textContent = "";
-    if (st.aba === "clientes") renderClientes(box); else if (st.aba === "aniversarios") renderAniversarios(box); else renderCatalogo(box);
+    ({ entidades: renderEntidades, servicos: renderServicos, produtos: renderProdutos })[st.aba](box);
     if (foco !== null && $("ocBusca")) { $("ocBusca").focus(); $("ocBusca").setSelectionRange(foco, foco); }
   }
   function campoBusca(rotulo) {
@@ -129,112 +186,99 @@ export function criarOctopus(ctx) {
     i.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { st.busca = i.value; render(); }, 220); });
     return i;
   }
-  function seletor(rotulo, opcoes, valor, mudar) {
+  function seletor(rotulo, chave, opcoes) {
     const s = el("select", { "aria-label": rotulo });
     opcoes.forEach(([v, t]) => s.appendChild(el("option", { value: v, text: t })));
-    s.value = valor;
-    s.addEventListener("change", () => { mudar(s.value); render(); });
+    s.value = st[chave];
+    s.addEventListener("change", () => { st[chave] = s.value; render(); });
     return s;
   }
   const vazio = (titulo, texto) => el("div", { class: "p-card" }, [el("h2", { text: titulo }), el("p", { class: "muted", text: texto })]);
-  function tabela(colunas, corpo, classe) {
-    return el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table " + (classe || "") }, [el("thead", {}, [el("tr", {}, colunas.map((c) => el("th", { text: c })))]), corpo])]);
+  const dupla = (a, b, classe) => el("td", { class: classe || null }, [el("b", { text: a || "—" }), el("span", { class: "muted small td-sub", text: b || "" })]);
+  const etiqueta = (texto, classe) => el("span", { class: "badge " + classe, text: texto });
+  function lista(box, nome, itens, semNada, colunas, linha, abrir, inativo) {
+    if (!st.carregou[nome]) { box.appendChild(el("p", { class: "muted", text: "Carregando..." })); return; }
+    if (!st[nome].length) { box.appendChild(vazio(semNada[0], semNada[1])); return; }
+    if (!itens.length) { box.appendChild(vazio("Nada encontrado", "Mude a busca ou os filtros.")); return; }
+    const tb = el("tbody");
+    itens.forEach((i) => { const tr = el("tr", { class: "iv-linha" + (inativo(i) ? " off" : "") }, linha(i)); tr.addEventListener("click", () => abrir(i.id)); tb.appendChild(tr); });
+    box.appendChild(el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table oc-tabela" }, [el("thead", {}, [el("tr", {}, colunas.map((c) => el("th", { text: c })))]), tb])]));
   }
 
-  function renderClientes(box) {
-    const n = (s) => st.clientes.filter((c) => (c.situacao || "Ativo") === s).length, prox = aniversarios().filter((a) => a.dias <= 30).length;
-    box.appendChild(el("div", { class: "kpis" }, [kpi("CLIENTES ATIVOS", String(n("Ativo"))), kpi("PROSPECTOS", String(n("Prospecto")), "ainda não fecharam"), kpi("ANIVERSÁRIOS", String(prox), "nos próximos 30 dias")]));
-    box.appendChild(el("div", { class: "row-btns iv-barra" }, [botao("+ Novo cliente", "pill-btn btn-primary sq-btn", () => abrirCliente(null)), botao("Exportar CSV", "pill-btn btn-ghost", exportarClientes)]));
+  function renderEntidades(box) {
+    const ok = st.entidades.filter((e) => e.situacao !== "Inativo");
+    box.appendChild(el("div", { class: "kpis" }, [kpi("CLIENTES", String(ok.filter((e) => e.cliente && e.situacao !== "Prospecto").length), "ativos"), kpi("PROSPECTOS", String(ok.filter((e) => e.cliente && e.situacao === "Prospecto").length), "ainda não fecharam"), kpi("FORNECEDORES", String(ok.filter((e) => e.fornecedor).length), "ativos")]));
+    box.appendChild(el("div", { class: "row-btns iv-barra" }, [botao("+ Novo cliente", "pill-btn btn-primary sq-btn", () => abrirEntidade(null, "cliente")), botao("+ Novo fornecedor", "pill-btn btn-ghost", () => abrirEntidade(null, "fornecedor")), botao("Exportar CSV", "pill-btn btn-ghost", exportarEntidades)]));
     box.appendChild(el("div", { class: "cfg-filtros" }, [campoBusca("Buscar por nome, documento, cidade ou contato..."),
-      seletor("Situação", [["", "Todas as situações"]].concat(SITUACOES_CLIENTE.map((s) => [s, s])), st.situacao, (v) => { st.situacao = v; })]));
-    if (!st.carregou.clientes) { box.appendChild(el("p", { class: "muted", text: "Carregando..." })); return; }
-    if (!st.clientes.length) { box.appendChild(vazio("Nenhum cliente cadastrado", "Use + Novo cliente. Pelo CNPJ, a razão social e o endereço são preenchidos sozinhos.")); return; }
-    const lista = clientesFiltrados();
-    if (!lista.length) { box.appendChild(vazio("Nada encontrado", "Mude a busca ou a situação.")); return; }
-    const tb = el("tbody");
-    lista.forEach((c) => {
-      const p = (c.contatos || []).find((k) => k.principal) || (c.contatos || [])[0], e = c.endereco || {};
-      const wa = whats((p && p.telefone) || c.telefone);
-      const tr = el("tr", { class: "iv-linha" + (c.situacao === "Inativo" ? " off" : "") }, [
-        el("td", {}, [el("b", { text: nomeCli(c) }), el("span", { class: "muted small td-sub", text: [c.fantasia && c.nome !== c.fantasia ? c.nome : "", formatarDoc(c.documento)].filter(Boolean).join(" · ") })]),
-        el("td", {}, [el("span", { text: p ? p.nome : "—" }), el("span", { class: "muted small td-sub", text: p ? [p.cargo, formatarTel(p.telefone)].filter(Boolean).join(" · ") : formatarTel(c.telefone) })]),
-        el("td", { text: [e.cidade, e.uf].filter(Boolean).join("/") || "—" }),
-        el("td", {}, [el("span", { class: "badge " + (CLASSE_SIT[c.situacao] || "b-ok"), text: c.situacao || "Ativo" })]),
-        el("td", { class: "oc-acoes" }, [botao("Editar", "lnk-btn", () => abrirCliente(c.id)), wa ? link(wa, "WhatsApp") : null])
-      ]);
-      tr.querySelectorAll("a").forEach((a) => a.addEventListener("click", (ev) => ev.stopPropagation()));
-      tr.addEventListener("click", () => abrirCliente(c.id));
-      tb.appendChild(tr);
-    });
-    box.appendChild(tabela(["Cliente", "Contato", "Cidade", "Situação", "Ações"], tb, "oc-tabela"));
+      seletor("Tipo de cadastro", "papel", [["", "Clientes e fornecedores"], ["cliente", "Só clientes"], ["fornecedor", "Só fornecedores"]]),
+      seletor("Situação", "situacao", [["", "Todas as situações"]].concat(SITUACOES_CLIENTE.map((s) => [s, s]))),
+      seletor("Aniversário", "mes", [["", "Aniversário: qualquer mês"], ["0", "Aniversariantes deste mês"], ["1", "Aniversariantes do próximo mês"]])]));
+    lista(box, "entidades", entidadesFiltradas(), ["Nenhum cadastro ainda", "Cadastre clientes e fornecedores no mesmo lugar. Pelo CNPJ, a razão social, o endereço e a data de fundação são preenchidos sozinhos."],
+      ["Nome", "Contato", "Cidade", "Cadastro", "Ações"], (c) => {
+        const p = (c.contatos || []).find((k) => k.principal) || (c.contatos || [])[0], e = c.endereco || {}, wa = whats((p && p.telefone) || c.telefone);
+        return [dupla(nomeEnt(c), [c.fantasia && c.nome !== c.fantasia ? c.nome : "", formatarDoc(c.documento)].filter(Boolean).join(" · ")),
+          el("td", {}, [el("span", { text: p ? p.nome : "—" }), el("span", { class: "muted small td-sub", text: p ? [p.cargo, formatarTel(p.telefone)].filter(Boolean).join(" · ") : formatarTel(c.telefone) })]),
+          el("td", { text: [e.cidade, e.uf].filter(Boolean).join("/") || "—" }),
+          el("td", {}, [el("div", { class: "oc-etqs" }, [c.cliente ? etiqueta("Cliente", "b-ok") : null, c.fornecedor ? etiqueta("Fornecedor", "b-lento") : null, c.situacao && c.situacao !== "Ativo" ? etiqueta(c.situacao, CLASSE_SIT[c.situacao] || "b-sem-dados") : null])]),
+          el("td", { class: "oc-acoes" }, [botao("Editar", "lnk-btn", () => abrirEntidade(c.id)), wa ? link(wa, "WhatsApp") : null])];
+      }, abrirEntidade, (c) => c.situacao === "Inativo");
   }
-  function clientesFiltrados() {
-    const b = semAcento(st.busca), d = limparDoc(st.busca);
-    return st.clientes.filter((c) => (!st.situacao || (c.situacao || "Ativo") === st.situacao)
+  function entidadesFiltradas() {
+    const b = semAcento(st.busca), d = limparDoc(st.busca), mes = st.mes === "" ? "" : String(((new Date().getMonth() + Number(st.mes)) % 12) + 1).padStart(2, "0");
+    return st.entidades.filter((c) => (!st.papel || c[st.papel]) && (!st.situacao || (c.situacao || "Ativo") === st.situacao)
+      && (!mes || aniversariosDe(c).some((a) => a.aniversario.startsWith(mes)))
       && (!b || semAcento([c.nome, c.fantasia, c.email, (c.endereco || {}).cidade].concat((c.contatos || []).flatMap((k) => [k.nome, k.email, k.cargo])).join(" ")).includes(b) || (d.length > 2 && /\d/.test(d) && String(c.documento || "").includes(d))));
   }
-  function exportarClientes() {
-    const l = [["Cliente", "Nome fantasia", "CNPJ/CPF", "Situação", "E-mail", "Telefone", "Cidade", "UF", "Contato", "Cargo", "E-mail do contato", "Telefone do contato", "Aniversário"]];
-    clientesFiltrados().forEach((c) => ((c.contatos || []).length ? c.contatos : [{}]).forEach((k) => l.push([c.nome, c.fantasia || "", formatarDoc(c.documento), c.situacao || "Ativo", c.email || "", formatarTel(c.telefone), (c.endereco || {}).cidade || "", (c.endereco || {}).uf || "", k.nome || "", k.cargo || "", k.email || "", formatarTel(k.telefone), mostrarAniversario(k.aniversario)])));
-    baixarCsv("octopus-clientes-" + new Date().toISOString().slice(0, 10) + ".csv", l);
+  function exportarEntidades() {
+    const l = [["Nome", "Nome fantasia", "CNPJ/CPF", "Cliente", "Fornecedor", "Situação", "E-mail", "Telefone", "Cidade", "UF", "Aniversário", "Aceita mensagens", "Contato", "Cargo", "E-mail do contato", "Telefone do contato", "Aniversário do contato", "Contato aceita mensagens"]];
+    const sn = (v) => (v ? "Sim" : "Não");
+    entidadesFiltradas().forEach((c) => ((c.contatos || []).length ? c.contatos : [null]).forEach((k) => l.push([c.nome, c.fantasia || "", formatarDoc(c.documento), sn(c.cliente), sn(c.fornecedor), c.situacao || "Ativo", c.email || "", formatarTel(c.telefone), (c.endereco || {}).cidade || "", (c.endereco || {}).uf || "", mostrarAniversario(c.aniversario), sn(!c.naoEnviar)]
+      .concat(k ? [k.nome || "", k.cargo || "", k.email || "", formatarTel(k.telefone), mostrarAniversario(k.aniversario), sn(!k.naoEnviar)] : ["", "", "", "", "", ""]))));
+    baixarCsv("octopus-cadastros-" + new Date().toISOString().slice(0, 10) + ".csv", l);
   }
 
-  function renderAniversarios(box) {
-    const l = aniversarios();
-    if (!l.length) { box.appendChild(vazio("Nenhum aniversário cadastrado", "Preencha o dia e o mês no contato do cliente. Os próximos aparecem aqui, em ordem.")); return; }
-    const tb = el("tbody");
-    l.forEach(({ c, k, dias }) => {
-      const texto = "Olá, " + String(k.nome || "").split(" ")[0] + "! A equipe da Axia Suporte PME deseja um feliz aniversário, com muita saúde e sucesso.";
-      const wa = whats(k.telefone, texto);
-      tb.appendChild(el("tr", {}, [
-        el("td", {}, [el("b", { text: mostrarAniversario(k.aniversario) })]),
-        el("td", {}, [el("b", { text: k.nome }), el("span", { class: "muted small td-sub", text: [k.cargo, nomeCli(c)].filter(Boolean).join(" · ") })]),
-        el("td", {}, [el("span", { class: "badge " + (dias === 0 ? "b-ok" : dias <= 7 ? "b-lento" : "b-sem-dados"), text: dias === 0 ? "Hoje" : dias === 1 ? "Amanhã" : "Em " + dias + " dias" })]),
-        el("td", { class: "oc-acoes" }, [wa ? link(wa, "Parabéns por WhatsApp") : null, k.email ? link("mailto:" + k.email + "?subject=" + encodeURIComponent("Feliz aniversário!") + "&body=" + encodeURIComponent(texto), "E-mail") : null])
-      ]));
-    });
-    box.appendChild(el("p", { class: "muted small", text: "A mensagem abre pronta para você revisar e enviar. Nada sai sozinho." }));
-    box.appendChild(tabela(["Data", "Contato", "Quando", "Mensagem"], tb));
+  const busca = (campos) => { const b = semAcento(st.busca); return (i) => !b || semAcento(campos(i).join(" ")).includes(b); };
+  const margem = (preco, custo) => (custo && preco ? "margem " + Math.round(((preco - custo) / preco) * 100) + "%" : "");
+  function renderServicos(box) {
+    box.appendChild(el("div", { class: "row-btns iv-barra" }, [botao("+ Novo serviço", "pill-btn btn-primary sq-btn", () => abrirServico(null))]));
+    box.appendChild(el("div", { class: "cfg-filtros" }, [campoBusca("Buscar serviço...")]));
+    lista(box, "servicos", st.servicos.filter(busca((i) => [i.nome, i.descricao, i.categoria])), ["Nenhum serviço cadastrado", "Cadastre o que você vende por hora, projeto ou mês. No orçamento, o serviço entra com um clique."],
+      ["Serviço", "Cobrança", "Preço", "Custo", "Ações"], (i) => [dupla(i.nome, [i.categoria, i.ativo === false ? "inativo" : ""].filter(Boolean).join(" · ")), el("td", { text: COBRANCAS[i.cobranca] || "—" }), el("td", { class: "num" }, [el("b", { text: moeda(i.preco) })]),
+        el("td", { class: "num" }, [el("span", { text: i.custo ? moeda(i.custo) : "—" }), el("span", { class: "muted small td-sub", text: margem(i.preco, i.custo) })]), el("td", { class: "oc-acoes" }, [botao("Editar", "lnk-btn", () => abrirServico(i.id))])], abrirServico, (i) => i.ativo === false);
+  }
+  function renderProdutos(box) {
+    const ok = st.produtos.filter((p) => p.ativo !== false), pat = ok.filter((p) => p.finalidade === "ativo" && (p.patrimonio || {}).situacao !== "Baixado");
+    box.appendChild(el("div", { class: "kpis" }, [kpi("PARA REVENDA", String(ok.filter((p) => p.finalidade === "revenda").length), "produtos"), kpi("ATIVOS DA AXIA", String(pat.reduce((s, p) => s + ((p.patrimonio || {}).quantidade || 1), 0)), "itens próprios"),
+      kpi("VALOR DOS ATIVOS", moeda(pat.reduce((s, p) => s + ((p.patrimonio || {}).valorCompra || 0) * ((p.patrimonio || {}).quantidade || 1), 0)), "pelo valor de compra")]));
+    box.appendChild(el("div", { class: "row-btns iv-barra" }, [botao("+ Produto para revenda", "pill-btn btn-primary sq-btn", () => abrirProduto(null, "revenda")), botao("+ Ativo da Axia", "pill-btn btn-ghost", () => abrirProduto(null, "ativo"))]));
+    box.appendChild(el("div", { class: "cfg-filtros" }, [campoBusca("Buscar por nome, marca, código ou número de série..."), seletor("Finalidade", "finalidade", [["", "Revenda e ativos"], ["revenda", "Só revenda"], ["ativo", "Só ativos da Axia"]])]));
+    lista(box, "produtos", st.produtos.filter((p) => !st.finalidade || p.finalidade === st.finalidade).filter(busca((p) => [p.nome, p.descricao, p.categoria, p.marca, p.modelo, p.codigo, (p.patrimonio || {}).numSerie])),
+      ["Nenhum produto cadastrado", "Cadastre os materiais que você revende e os equipamentos da própria Axia."], ["Produto", "Finalidade", "Fornecedor", "Valor", "Ações"], (p) => {
+        const rv = p.revenda || {}, pt = p.patrimonio || {}, rev = p.finalidade === "revenda";
+        return [dupla(p.nome, [p.marca, p.modelo, p.codigo, p.ativo === false ? "inativo" : ""].filter(Boolean).join(" · ")),
+          el("td", {}, [etiqueta(FINALIDADES[p.finalidade], rev ? "b-ok" : "b-lento"), rev ? null : el("span", { class: "muted small td-sub", text: [pt.situacao, pt.local].filter(Boolean).join(" · ") })]),
+          el("td", { text: nomeEnt(st.entidades.find((e) => e.id === p.fornecedorId)) || "—" }),
+          rev ? dupla(moeda(rv.preco), ["por " + (rv.unidade || "un"), margem(rv.preco, rv.custo)].filter(Boolean).join(" · "), "num") : dupla(pt.valorCompra ? moeda(pt.valorCompra) : "—", (pt.quantidade || 1) > 1 ? pt.quantidade + " unidades" : "", "num"),
+          el("td", { class: "oc-acoes" }, [botao("Editar", "lnk-btn", () => abrirProduto(p.id))])];
+      }, abrirProduto, (p) => p.ativo === false || (p.patrimonio || {}).situacao === "Baixado");
   }
 
-  function renderCatalogo(box) {
-    const ativos = st.catalogo.filter((i) => i.ativo !== false);
-    box.appendChild(el("div", { class: "kpis" }, [kpi("SERVIÇOS", String(ativos.filter((i) => i.tipo === "servico").length), "ativos"), kpi("MATERIAIS", String(ativos.filter((i) => i.tipo === "material").length), "ativos")]));
-    box.appendChild(el("div", { class: "row-btns iv-barra" }, [botao("+ Novo serviço", "pill-btn btn-primary sq-btn", () => abrirItem(null, "servico")), botao("+ Novo material", "pill-btn btn-ghost", () => abrirItem(null, "material"))]));
-    box.appendChild(el("div", { class: "cfg-filtros" }, [campoBusca("Buscar serviço ou material..."),
-      seletor("Tipo", [["", "Serviços e materiais"], ["servico", "Só serviços"], ["material", "Só materiais"]], st.tipoCat, (v) => { st.tipoCat = v; })]));
-    if (!st.carregou.catalogo) { box.appendChild(el("p", { class: "muted", text: "Carregando..." })); return; }
-    if (!st.catalogo.length) { box.appendChild(vazio("Catálogo vazio", "Cadastre os serviços (por hora, projeto ou mês) e os materiais. Eles entram com um clique no orçamento.")); return; }
-    const b = semAcento(st.busca);
-    const lista = st.catalogo.filter((i) => (!st.tipoCat || i.tipo === st.tipoCat) && (!b || semAcento([i.nome, i.descricao, i.categoria].join(" ")).includes(b)));
-    if (!lista.length) { box.appendChild(vazio("Nada encontrado", "Mude a busca ou o tipo.")); return; }
-    const tb = el("tbody");
-    lista.forEach((i) => {
-      const tr = el("tr", { class: "iv-linha" + (i.ativo === false ? " off" : "") }, [
-        el("td", {}, [el("b", { text: i.nome }), el("span", { class: "muted small td-sub", text: [i.categoria, i.ativo === false ? "inativo" : ""].filter(Boolean).join(" · ") })]),
-        el("td", { text: i.tipo === "material" ? "Material" : "Serviço" }),
-        el("td", { class: "num" }, [el("b", { text: moeda(i.preco) }), el("span", { class: "muted small td-sub", text: i.tipo === "material" ? "por " + (i.unidade || "un") : COBRANCAS[i.cobranca] || "" })]),
-        el("td", { class: "num" }, [el("span", { text: i.custo ? moeda(i.custo) : "—" }), i.custo && i.preco ? el("span", { class: "muted small td-sub", text: "margem " + Math.round(((i.preco - i.custo) / i.preco) * 100) + "%" }) : null]),
-        el("td", { class: "oc-acoes" }, [botao("Editar", "lnk-btn", () => abrirItem(i.id))])
-      ]);
-      tr.addEventListener("click", () => abrirItem(i.id));
-      tb.appendChild(tr);
-    });
-    box.appendChild(tabela(["Nome", "Tipo", "Preço", "Custo", "Ações"], tb, "oc-tabela"));
-  }
-
-  /* ---------- cliente ---------- */
-  const CAMPOS = ["nome", "fantasia", "documento", "im", "ie", "email", "telefone", "site", "clienteDesde", "observacoes"];
+  /* ---------- cliente e fornecedor ---------- */
+  const CAMPOS = ["nome", "fantasia", "documento", "im", "ie", "email", "telefone", "site", "clienteDesde", "fundacao", "observacoes"];
   const CAMPOS_END = ["cep", "logradouro", "numero", "complemento", "bairro", "cidade", "uf"];
-  function abrirCliente(id) {
-    const c = id ? st.clientes.find((x) => x.id === id) : null;
-    st.edCli = c;
-    $("ocCliTitulo").textContent = c ? "Editar cliente" : "Novo cliente";
+  function abrirEntidade(id, papel) {
+    const c = id ? st.entidades.find((x) => x.id === id) : null;
+    st.edEnt = c;
+    $("ocCliTitulo").textContent = c ? "Editar cadastro" : papel === "fornecedor" ? "Novo fornecedor" : "Novo cliente";
     $("oc_tipo").value = (c && c.tipo) || "PJ";
+    $("oc_cliente").checked = c ? !!c.cliente : papel !== "fornecedor";
+    $("oc_fornecedor").checked = c ? !!c.fornecedor : papel === "fornecedor";
+    $("oc_naoEnviar").checked = !!(c && c.naoEnviar);
     $("oc_situacao").value = (c && c.situacao) || "Ativo";
     CAMPOS.forEach((k) => { $("oc_" + k).value = (c && c[k]) || ""; });
     $("oc_documento").value = formatarDoc(c && c.documento);
     $("oc_telefone").value = formatarTel(c && c.telefone);
+    $("oc_nascimento").value = c && c.tipo === "PF" ? mostrarAniversario(c.aniversario) : "";
     const e = (c && c.endereco) || {};
     CAMPOS_END.forEach((k) => { $("oc_" + k).value = e[k] || ""; });
     st.ibge = e.ibge || ""; st.ibgeCidade = e.cidade || "";
@@ -249,6 +293,7 @@ export function criarOctopus(ctx) {
     $("ocRotNome").textContent = pj ? "Razão social *" : "Nome completo *";
     $("ocRotDoc").textContent = pj ? "CNPJ" : "CPF";
     document.querySelectorAll("#dlgOcCliente [data-pj]").forEach((n) => { n.hidden = !pj; });
+    document.querySelectorAll("#dlgOcCliente [data-pf]").forEach((n) => { n.hidden = pj; });
   }
   function renderContatos() {
     const box = $("ocContatos");
@@ -268,7 +313,7 @@ export function criarOctopus(ctx) {
       const tirar = botao("Remover", "lnk-btn danger", () => { st.contatos.splice(i, 1); if (k.principal && st.contatos[0]) st.contatos[0].principal = true; renderContatos(); });
       box.appendChild(el("div", { class: "oc-contato", role: "group", "aria-label": "Contato " + (i + 1) }, [
         el("div", { class: "f-grid" }, [campo("nome", "Nome"), campo("cargo", "Cargo"), campo("email", "E-mail", { type: "email" }), campo("telefone", "WhatsApp / telefone", { type: "tel" }), campo("aniversario", "Aniversário (dia/mês)", { placeholder: "05/03", maxlength: "5", inputmode: "numeric" })]),
-        el("div", { class: "oc-contato-pe" }, [marca("principal", "Contato principal", "radio"), marca("financeiro", "Recebe cobranças", "checkbox"), tirar])
+        el("div", { class: "oc-contato-pe" }, [marca("principal", "Contato principal", "radio"), marca("financeiro", "Recebe cobranças", "checkbox"), marca("naoEnviar", "Não enviar mensagens", "checkbox"), tirar])
       ]));
     });
     if (!st.contatos.length) box.appendChild(el("p", { class: "muted small", text: "Nenhum contato." }));
@@ -285,6 +330,7 @@ export function criarOctopus(ctx) {
       if (limparDoc($("oc_documento").value) !== d || !$("dlgOcCliente").open) return;
       const por = (k, v) => { const i = $("oc_" + k); if (!i.value.trim() && v) i.value = String(v).trim(); };
       por("nome", j.razao_social); por("fantasia", j.nome_fantasia); por("telefone", formatarTel(j.ddd_telefone_1)); por("email", String(j.email || "").toLowerCase());
+      if (/^\d{4}-\d{2}-\d{2}$/.test(j.data_inicio_atividade || "")) por("fundacao", j.data_inicio_atividade);
       if (!$("oc_logradouro").value.trim() && !$("oc_cidade").value.trim()) {
         por("cep", String(j.cep || "").replace(/^(\d{5})(\d{3})$/, "$1-$2")); por("logradouro", [j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(" ")); por("numero", j.numero);
         por("complemento", j.complemento); por("bairro", j.bairro); por("cidade", j.municipio); por("uf", j.uf);
@@ -295,27 +341,32 @@ export function criarOctopus(ctx) {
     } catch (err) { setMsg(msg, "Não foi possível buscar o CNPJ (" + (err.message || "sem conexão") + "). Preencha à mão.", true); }
     finally { btn.disabled = false; }
   }
-  async function salvarCliente(ev) {
+  async function salvarEntidade(ev) {
     ev.preventDefault();
     const msg = $("ocCliMsg"), btn = $("btnOcCliSalvar"), v = (k) => $("oc_" + k).value.trim();
-    const d = { tipo: $("oc_tipo").value, situacao: $("oc_situacao").value };
+    const d = { tipo: $("oc_tipo").value, situacao: $("oc_situacao").value, cliente: $("oc_cliente").checked, fornecedor: $("oc_fornecedor").checked, naoEnviar: $("oc_naoEnviar").checked };
     CAMPOS.forEach((k) => { d[k] = v(k); });
     if (!d.nome) return setMsg(msg, d.tipo === "PJ" ? "Informe a razão social." : "Informe o nome.", true);
+    if (!d.cliente && !d.fornecedor) return setMsg(msg, "Marque se é cliente, fornecedor ou os dois.", true);
     d.documento = limparDoc(d.documento);
     if (d.documento && !documentoValido(d.documento, d.tipo)) return setMsg(msg, (d.tipo === "PJ" ? "CNPJ" : "CPF") + " inválido.", true);
-    const igual = d.documento && st.clientes.find((c) => c.documento === d.documento && (!st.edCli || c.id !== st.edCli.id));
-    if (igual) return setMsg(msg, "Esse documento já está no cadastro de " + nomeCli(igual) + ".", true);
+    const igual = d.documento && st.entidades.find((c) => c.documento === d.documento && (!st.edEnt || c.id !== st.edEnt.id));
+    if (igual) return setMsg(msg, "Esse documento já está no cadastro de " + nomeEnt(igual) + ". Abra esse cadastro e marque cliente e fornecedor.", true);
     d.email = d.email.toLowerCase(); d.telefone = digitos(d.telefone);
-    if (!emailOk(d.email)) return setMsg(msg, "E-mail do cliente inválido.", true);
+    if (!emailOk(d.email)) return setMsg(msg, "E-mail do cadastro inválido.", true);
     if (d.site && !siteSeguro(d.site)) return setMsg(msg, "Endereço do site inválido.", true);
-    if (d.tipo === "PF") { d.fantasia = ""; d.im = ""; d.ie = ""; }
+    if (d.tipo === "PF") {
+      d.fantasia = ""; d.im = ""; d.ie = ""; d.fundacao = "";
+      d.aniversario = lerAniversario($("oc_nascimento").value);
+      if (d.aniversario === null) return setMsg(msg, "Aniversário inválido. Use dia/mês, como 05/03.", true);
+    } else d.aniversario = d.fundacao ? d.fundacao.slice(5) : "";
     d.endereco = {};
     CAMPOS_END.forEach((k) => { d.endereco[k] = v(k); });
     d.endereco.uf = d.endereco.uf.toUpperCase();
     d.endereco.ibge = d.endereco.cidade === st.ibgeCidade ? st.ibge : ""; // o código do município só vale para a cidade em que veio
     d.contatos = [];
     for (const k of st.contatos) {
-      const c = { id: k.id || novoId("k"), nome: String(k.nome || "").trim(), cargo: String(k.cargo || "").trim(), email: String(k.email || "").trim().toLowerCase(), telefone: digitos(k.telefone), aniversario: lerAniversario(k.aniversario), financeiro: !!k.financeiro, principal: !!k.principal };
+      const c = { id: k.id || novoId("k"), nome: String(k.nome || "").trim(), cargo: String(k.cargo || "").trim(), email: String(k.email || "").trim().toLowerCase(), telefone: digitos(k.telefone), aniversario: lerAniversario(k.aniversario), financeiro: !!k.financeiro, principal: !!k.principal, naoEnviar: !!k.naoEnviar };
       if (!c.nome && !c.email && !c.telefone && !c.cargo && !k.aniversario) continue;
       if (!c.nome) return setMsg(msg, "Há um contato sem nome.", true);
       if (!emailOk(c.email)) return setMsg(msg, "E-mail de " + c.nome + " inválido.", true);
@@ -325,47 +376,92 @@ export function criarOctopus(ctx) {
     if (d.contatos.length && !d.contatos.some((k) => k.principal)) d.contatos[0].principal = true;
     btn.disabled = true;
     try {
-      await setDoc(doc(col("clientes"), st.edCli ? st.edCli.id : novoId("c")), Object.assign(d, { atualizadoEm: serverTimestamp(), atualizadoPor: estado.email }, st.edCli ? {} : { criadoEm: serverTimestamp() }), { merge: true });
+      await setDoc(doc(col("entidades"), st.edEnt ? st.edEnt.id : novoId("e")), Object.assign(d, carimbo(!st.edEnt)), { merge: true });
       $("dlgOcCliente").close();
-      setMsg($("ocMsg"), nomeCli(d) + " salvo.");
-    } catch (err) { setMsg(msg, "Não foi possível salvar: " + (err.code || err.message), true); }
+      setMsg($("ocMsg"), nomeEnt(d) + " salvo.");
+    } catch (err) { setMsg(msg, falha("salvar", err), true); }
     finally { btn.disabled = false; }
   }
 
-  /* ---------- serviço e material ---------- */
-  function abrirItem(id, tipo) {
-    const i = id ? st.catalogo.find((x) => x.id === id) : null;
-    st.edCat = i;
-    const t = i ? i.tipo : tipo;
-    $("oi_tipo").value = t;
-    $("ocItTitulo").textContent = (i ? "Editar " : "Novo ") + (t === "material" ? "material" : "serviço");
-    ["nome", "descricao", "categoria", "codigoServico"].forEach((k) => { $("oi_" + k).value = (i && i[k]) || ""; });
-    $("oi_cobranca").value = (i && i.cobranca) || (t === "material" ? "unidade" : "hora");
-    $("oi_unidade").value = (i && i.unidade) || "un";
-    $("oi_preco").value = valorCampo(i && i.preco); $("oi_custo").value = valorCampo(i && i.custo);
-    $("oi_ativo").checked = !i || i.ativo !== false;
-    const dl = $("oidlCategorias"); dl.textContent = "";
-    [...new Set(st.catalogo.map((x) => x.categoria).filter(Boolean))].sort().forEach((c) => dl.appendChild(el("option", { value: c })));
-    document.querySelectorAll("#dlgOcItem [data-so]").forEach((n) => { n.hidden = n.dataset.so !== t; });
-    prepararExcluir($("btnOcItExcluir"), !!i);
-    setMsg($("ocItMsg"), "");
-    $("dlgOcItem").showModal();
+  /* ---------- serviço ---------- */
+  const categorias = (dl, itens) => { dl.textContent = ""; [...new Set(itens.map((x) => x.categoria).filter(Boolean))].sort().forEach((c) => dl.appendChild(el("option", { value: c }))); };
+  function abrirServico(id) {
+    const i = id ? st.servicos.find((x) => x.id === id) : null;
+    st.edSer = i;
+    $("ocSerTitulo").textContent = i ? "Editar serviço" : "Novo serviço";
+    ["nome", "descricao", "categoria", "codigoServico"].forEach((k) => { $("os2_" + k).value = (i && i[k]) || ""; });
+    $("os2_cobranca").value = (i && i.cobranca) || "hora";
+    $("os2_preco").value = valorCampo(i && i.preco); $("os2_custo").value = valorCampo(i && i.custo);
+    $("os2_ativo").checked = !i || i.ativo !== false;
+    categorias($("os2dlCategorias"), st.servicos);
+    prepararExcluir($("btnOcSerExcluir"), !!i); setMsg($("ocSerMsg"), "");
+    $("dlgOcServico").showModal();
   }
-  async function salvarItem(ev) {
+  async function salvarServico(ev) {
     ev.preventDefault();
-    const msg = $("ocItMsg"), btn = $("btnOcItSalvar"), v = (k) => $("oi_" + k).value.trim(), tipo = $("oi_tipo").value;
-    const d = { tipo, nome: v("nome"), descricao: v("descricao"), categoria: v("categoria"), cobranca: tipo === "material" ? "unidade" : v("cobranca"), unidade: tipo === "material" ? v("unidade") || "un" : "",
-      codigoServico: tipo === "servico" ? v("codigoServico") : "", preco: lerValor(v("preco")), custo: lerValor(v("custo")), ativo: $("oi_ativo").checked };
-    if (!d.nome) return setMsg(msg, "Informe o nome.", true);
+    const msg = $("ocSerMsg"), btn = $("btnOcSerSalvar"), v = (k) => $("os2_" + k).value.trim();
+    const d = { nome: v("nome"), descricao: v("descricao"), categoria: v("categoria"), cobranca: v("cobranca"), codigoServico: v("codigoServico"), preco: lerValor(v("preco")), custo: lerValor(v("custo")), ativo: $("os2_ativo").checked };
+    if (!d.nome) return setMsg(msg, "Informe o nome do serviço.", true);
     if (d.preco === null || d.custo === null) return setMsg(msg, "Valor inválido. Use, por exemplo, 1.250,00.", true);
     if (!d.preco) return setMsg(msg, "Informe o preço.", true);
-    if (st.catalogo.some((x) => x.tipo === tipo && semAcento(x.nome) === semAcento(d.nome) && x.cobranca === d.cobranca && (!st.edCat || x.id !== st.edCat.id))) return setMsg(msg, "Já existe um item com esse nome e forma de cobrança.", true);
+    if (st.servicos.some((x) => semAcento(x.nome) === semAcento(d.nome) && x.cobranca === d.cobranca && (!st.edSer || x.id !== st.edSer.id))) return setMsg(msg, "Já existe um serviço com esse nome e forma de cobrança.", true);
     btn.disabled = true;
     try {
-      await setDoc(doc(col("catalogo"), st.edCat ? st.edCat.id : novoId("i")), Object.assign(d, { atualizadoEm: serverTimestamp(), atualizadoPor: estado.email }, st.edCat ? {} : { criadoEm: serverTimestamp() }), { merge: true });
-      $("dlgOcItem").close();
+      await setDoc(doc(col("servicos"), st.edSer ? st.edSer.id : novoId("s")), Object.assign(d, carimbo(!st.edSer)), { merge: true });
+      $("dlgOcServico").close();
       setMsg($("ocMsg"), d.nome + " salvo." + (d.custo > d.preco ? " Atenção: o custo está maior que o preço." : ""), d.custo > d.preco);
-    } catch (err) { setMsg(msg, "Não foi possível salvar: " + (err.code || err.message), true); }
+    } catch (err) { setMsg(msg, falha("salvar", err), true); }
+    finally { btn.disabled = false; }
+  }
+
+  /* ---------- produto (revenda ou ativo da Axia) ---------- */
+  const P_GERAL = ["nome", "descricao", "categoria", "marca", "modelo", "codigo"], P_PAT = ["numSerie", "dataCompra", "garantiaAte", "situacao", "local"];
+  function ajustarFinalidade() {
+    const f = $("op_finalidade").value;
+    document.querySelectorAll("#dlgOcProduto [data-so]").forEach((n) => { n.hidden = n.dataset.so !== f; });
+  }
+  function abrirProduto(id, finalidade) {
+    const p = id ? st.produtos.find((x) => x.id === id) : null, rv = (p && p.revenda) || {}, pt = (p && p.patrimonio) || {};
+    st.edPro = p;
+    $("ocProTitulo").textContent = p ? "Editar produto" : "Novo produto";
+    $("op_finalidade").value = p ? p.finalidade : finalidade;
+    P_GERAL.forEach((k) => { $("op_" + k).value = (p && p[k]) || ""; });
+    const sf = $("op_fornecedorId"); sf.textContent = "";
+    sf.appendChild(el("option", { value: "", text: "Sem fornecedor" }));
+    st.entidades.filter((e) => (e.fornecedor && e.situacao !== "Inativo") || (p && e.id === p.fornecedorId)).forEach((e) => sf.appendChild(el("option", { value: e.id, text: nomeEnt(e) })));
+    sf.value = (p && p.fornecedorId) || ""; if (sf.selectedIndex < 0) sf.value = "";
+    $("op_unidade").value = rv.unidade || "un"; $("op_ncm").value = rv.ncm || ""; $("op_preco").value = valorCampo(rv.preco); $("op_custo").value = valorCampo(rv.custo);
+    P_PAT.forEach((k) => { $("op_" + k).value = pt[k] || (k === "situacao" ? "Em uso" : ""); });
+    $("op_quantidade").value = pt.quantidade || 1; $("op_valorCompra").value = valorCampo(pt.valorCompra);
+    $("op_ativo").checked = !p || p.ativo !== false;
+    categorias($("opdlCategorias"), st.produtos);
+    ajustarFinalidade(); prepararExcluir($("btnOcProExcluir"), !!p); setMsg($("ocProMsg"), "");
+    $("dlgOcProduto").showModal();
+  }
+  async function salvarProduto(ev) {
+    ev.preventDefault();
+    const msg = $("ocProMsg"), btn = $("btnOcProSalvar"), v = (k) => $("op_" + k).value.trim(), f = v("finalidade");
+    const d = { finalidade: f, fornecedorId: v("fornecedorId"), ativo: $("op_ativo").checked };
+    P_GERAL.forEach((k) => { d[k] = v(k); });
+    if (!d.nome) return setMsg(msg, "Informe o nome do produto.", true);
+    if (f === "revenda") {
+      d.revenda = { unidade: v("unidade") || "un", ncm: digitos(v("ncm")), preco: lerValor(v("preco")), custo: lerValor(v("custo")) };
+      if (d.revenda.preco === null || d.revenda.custo === null) return setMsg(msg, "Valor inválido. Use, por exemplo, 1.250,00.", true);
+      if (!d.revenda.preco) return setMsg(msg, "Informe o preço de venda.", true);
+      if (d.revenda.ncm && d.revenda.ncm.length !== 8) return setMsg(msg, "O NCM tem 8 números.", true);
+    } else {
+      d.patrimonio = { quantidade: Math.round(Number(v("quantidade"))), valorCompra: lerValor(v("valorCompra")) };
+      P_PAT.forEach((k) => { d.patrimonio[k] = v(k); });
+      if (!(d.patrimonio.quantidade >= 1)) return setMsg(msg, "Informe a quantidade.", true);
+      if (d.patrimonio.valorCompra === null) return setMsg(msg, "Valor de compra inválido.", true);
+    }
+    btn.disabled = true;
+    try {
+      await setDoc(doc(col("produtos"), st.edPro ? st.edPro.id : novoId("p")), Object.assign(d, carimbo(!st.edPro)), { merge: true });
+      $("dlgOcProduto").close();
+      const caro = f === "revenda" && d.revenda.custo > d.revenda.preco;
+      setMsg($("ocMsg"), d.nome + " salvo." + (caro ? " Atenção: o custo está maior que o preço." : ""), caro);
+    } catch (err) { setMsg(msg, falha("salvar", err), true); }
     finally { btn.disabled = false; }
   }
 
@@ -373,6 +469,8 @@ export function criarOctopus(ctx) {
   function prepararExcluir(btn, mostrar) { btn.hidden = !mostrar; btn.dataset.ok = ""; btn.textContent = "Excluir"; }
   async function excluir(btn, colecao, reg, dlg, msg) {
     if (!reg) return;
+    const usado = colecao === "entidades" && st.produtos.filter((p) => p.fornecedorId === reg.id).length;
+    if (usado) return setMsg(msg, "É fornecedor de " + usado + " produto(s). Mude a situação para Inativo ou troque o fornecedor antes.", true);
     if (btn.dataset.ok !== reg.id) { btn.dataset.ok = reg.id; btn.textContent = "Confirmar exclusão"; return setMsg(msg, "Não dá para desfazer. Para guardar o histórico, prefira deixar inativo.", true); }
     btn.disabled = true;
     try { await deleteDoc(doc(col(colecao), reg.id)); dlg.close(); setMsg($("ocMsg"), "Cadastro excluído."); }
@@ -387,11 +485,14 @@ export function criarOctopus(ctx) {
     $("oc_tipo").addEventListener("change", ajustarTipo);
     $("btnOcCnpj").addEventListener("click", buscarCnpj);
     $("btnOcContato").addEventListener("click", () => { st.contatos.push({ id: novoId("k"), principal: !st.contatos.length }); renderContatos(); const g = $("ocContatos").lastElementChild; if (g) g.querySelector("input").focus(); });
-    $("formOcCliente").addEventListener("submit", salvarCliente);
-    $("formOcItem").addEventListener("submit", salvarItem);
-    $("btnOcCliExcluir").addEventListener("click", () => excluir($("btnOcCliExcluir"), "clientes", st.edCli, $("dlgOcCliente"), $("ocCliMsg")));
-    $("btnOcItExcluir").addEventListener("click", () => excluir($("btnOcItExcluir"), "catalogo", st.edCat, $("dlgOcItem"), $("ocItMsg")));
-    ["dlgOcCliente", "dlgOcItem"].forEach((id) => $(id).querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => $(id).close())));
+    $("op_finalidade").addEventListener("change", ajustarFinalidade);
+    $("formOcCliente").addEventListener("submit", salvarEntidade);
+    $("formOcServico").addEventListener("submit", salvarServico);
+    $("formOcProduto").addEventListener("submit", salvarProduto);
+    $("btnOcCliExcluir").addEventListener("click", () => excluir($("btnOcCliExcluir"), "entidades", st.edEnt, $("dlgOcCliente"), $("ocCliMsg")));
+    $("btnOcSerExcluir").addEventListener("click", () => excluir($("btnOcSerExcluir"), "servicos", st.edSer, $("dlgOcServico"), $("ocSerMsg")));
+    $("btnOcProExcluir").addEventListener("click", () => excluir($("btnOcProExcluir"), "produtos", st.edPro, $("dlgOcProduto"), $("ocProMsg")));
+    ["dlgOcCliente", "dlgOcServico", "dlgOcProduto"].forEach((id) => $(id).querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => $(id).close())));
   }
-  return { entrar, sair };
+  return { entrar, sair, vigiar };
 }

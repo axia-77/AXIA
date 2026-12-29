@@ -346,3 +346,7 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Clientes com contatos (no mesmo documento, para gastar menos leituras), aniversários (só dia e mês) e catálogo de serviços e materiais. Dados em `octopus/axia/{clientes|catalogo}/{id}`; a mesma regra já cobre orçamentos, contratos e financeiro.
 - "Buscar dados" consulta o CNPJ na BrasilAPI (dado público) e guarda o código IBGE da cidade para a futura NFS-e. Aceita CNPJ com letras.
 - Volta: ramo `backup-antes-octopus-o1` e histórico de regras no console. O painel de marketplaces segue como "Octopus" em Meus sistemas até ganhar outro nome.
+
+### OCTOPUS O1, ajuste dos cadastros (pedido em 28/12/2026)
+- Cadastro único em `octopus/axia/entidades` (cliente, fornecedor ou os dois); `servicos` e `produtos` (revenda ou ativo da Axia) separados. Substitui `clientes` e `catalogo`, que estavam vazios. Regras do Firestore não mudam.
+- Aniversários sem aba: aviso no topo do Octopus e número no menu do portal. Conta a empresa (data de fundação, que vem do CNPJ) e os contatos; avisa 7 dias antes e cobra até 7 dias depois, até marcar "Já enviei" (`parabens.{chave}` = ano). "Não enviar mensagens" tira o cadastro ou o contato dos avisos.
