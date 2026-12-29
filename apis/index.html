@@ -28,7 +28,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261228b">
+<link rel="stylesheet" href="/assets/portal.css?v=20261228d">
 </head>
 <body class="portal">
 
@@ -1305,6 +1305,19 @@
   </div>
 </dialog>
 
+<!-- ===== Diálogo: mover ativos para outra empresa ===== -->
+<dialog class="p-dialog" id="dlgIvMover" aria-labelledby="ivMvTitulo">
+  <h2 id="ivMvTitulo">Mover ativos para outra empresa</h2>
+  <p class="muted small" id="ivMvTexto"></p>
+  <label class="f-field"><span>Empresa de destino</span><select id="ivMvEmpresa"></select></label>
+  <div id="ivMvUnidades" class="iv-mv-unid"></div>
+  <p class="msg" id="ivMvMsg" role="status" aria-live="polite"></p>
+  <div class="row-btns dlg-btns">
+    <button type="button" class="pill-btn btn-ghost" data-close>Cancelar</button>
+    <button type="button" class="pill-btn btn-primary" id="btnIvMover" disabled>Mover</button>
+  </div>
+</dialog>
+
 <!-- ===== Diálogo: ordem de serviço ===== -->
 <dialog class="p-dialog p-dialog-lg" id="dlgOs" aria-labelledby="osEdTitulo">
   <form id="formOs" method="dialog" novalidate>
@@ -1792,6 +1805,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261228c"></script>
+<script type="module" src="/portal/portal.js?v=20261228d"></script>
 </body>
 </html>

@@ -115,6 +115,14 @@ const cabNorm = (c) => normalizar(c).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/
  * Converte as linhas da planilha (objetos { CABEÇALHO: valor }) em ativos.
  * Devolve { ativos, erros: [{ linha, erro }] }. Linhas sem QR e sem nome são ignoradas.
  */
+/** Unidade de destino com as mesmas palavras do nome antigo ("Valpemec São José" = "Valpemec | São José"). Só vale se for uma só. */
+export function acharUnidade(nome, unidades) {
+  const palavras = (t) => normalizar(t).split(/[^a-z0-9]+/).filter(Boolean);
+  const p = palavras(nome);
+  if (!p.length) return null;
+  const achadas = (unidades || []).filter((u) => { const d = new Set(palavras(u.nome)); return p.every((x) => d.has(x)); });
+  return achadas.length === 1 ? achadas[0] : null;
+}
 export function lerLinhasPlanilha(linhas, unidades) {
   const porNome = new Map((unidades || []).map((u) => [normalizar(u.nome), u]));
   const ativos = [], erros = [], vistos = new Set();
@@ -394,6 +402,12 @@ export function criarInventario(ctx) {
     const etq = el("button", { type: "button", class: "pill-btn btn-ghost", text: st.selecionados.size ? "Etiquetas (" + st.selecionados.size + ")" : "Etiquetas QR" });
     etq.addEventListener("click", () => imprimirEtiquetas(st.selecionados.size ? st.ativos.filter((a) => st.selecionados.has(a.id)) : lista));
     barra.append(novo, imp, exp, etq);
+    if (estado.admin && st.empresas.length > 1 && lista.length) {
+      const alvo = st.selecionados.size ? st.ativos.filter((a) => st.selecionados.has(a.id)) : lista;
+      const mv = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Mover para outra empresa (" + alvo.length + ")" });
+      mv.addEventListener("click", () => abrirMover(alvo));
+      barra.appendChild(mv);
+    }
     box.appendChild(barra);
 
     if (!st.ativos.length) {
@@ -958,6 +972,118 @@ export function criarInventario(ctx) {
       btn.disabled = false;
     }
   }
+  /* ---------- mover para outra empresa (só a Axia) ---------- */
+  function abrirMover(ativos) {
+    st.mover = { ativos: ativos.slice(), origem: st.empresaId, unidades: [] };
+    const sel = $("ivMvEmpresa");
+    sel.textContent = "";
+    sel.appendChild(el("option", { value: "", text: "Escolha a empresa" }));
+    st.empresas.filter((e) => e.id !== st.empresaId).forEach((e) => sel.appendChild(el("option", { value: e.id, text: e.nome })));
+    const nome = (st.empresas.find((e) => e.id === st.empresaId) || {}).nome || "";
+    $("ivMvTexto").textContent = ativos.length + " ativo(s) saem de " + nome + " com o histórico, os links das fotos do SigaTI e as credenciais que ainda faltam migrar.";
+    $("ivMvUnidades").textContent = "";
+    $("btnIvMover").disabled = true;
+    setMsg($("ivMvMsg"), "");
+    $("dlgIvMover").showModal();
+  }
+  async function unidadesDoDestino() {
+    const mv = st.mover, destino = $("ivMvEmpresa").value, box = $("ivMvUnidades"), msg = $("ivMvMsg");
+    box.textContent = ""; $("btnIvMover").disabled = true;
+    if (!destino) return;
+    setMsg(msg, "Lendo as unidades...");
+    try {
+      const us = await getDocs(collection(db, "empresas", destino, "unidades"));
+      if ($("ivMvEmpresa").value !== destino) return;
+      mv.unidades = us.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((u) => u.situacao !== "desligada").sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+      const grupos = new Map();
+      mv.ativos.forEach((a) => { const k = String(a.unidadeNome || "").trim(); grupos.set(k, (grupos.get(k) || 0) + 1); });
+      const tb = el("tbody");
+      [...grupos].sort((a, b) => b[1] - a[1]).forEach(([k, n]) => {
+        const s = el("select", { "aria-label": "Unidade de destino de " + (k || "sem unidade") });
+        s.dataset.unidade = k;
+        s.appendChild(el("option", { value: "", text: "Escolha" }));
+        mv.unidades.forEach((u) => s.appendChild(el("option", { value: u.id, text: u.nome })));
+        s.appendChild(el("option", { value: "-", text: "Deixar sem unidade" }));
+        const u = acharUnidade(k, mv.unidades);
+        s.value = u ? u.id : "";
+        s.addEventListener("change", conferirMover);
+        tb.appendChild(el("tr", {}, [el("td", { text: k && k !== "-" ? k : "Sem unidade" }), el("td", { class: "num", text: String(n) }), el("td", {}, [s])]));
+      });
+      box.appendChild(el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table" }, [
+        el("thead", {}, [el("tr", {}, [el("th", { text: "Unidade hoje" }), el("th", { class: "num", text: "Ativos" }), el("th", { text: "Unidade no destino" })])]), tb])]));
+      setMsg(msg, "");
+      conferirMover();
+    } catch (err) { setMsg(msg, "Não foi possível ler as unidades: " + (err.code || err.message), true); }
+  }
+  function conferirMover() {
+    const s = [...$("ivMvUnidades").querySelectorAll("select")];
+    $("btnIvMover").disabled = !s.length || s.some((x) => !x.value);
+  }
+  async function confirmarMover() {
+    const mv = st.mover, destino = $("ivMvEmpresa").value, btn = $("btnIvMover"), msg = $("ivMvMsg");
+    if (!mv || !destino) return;
+    if (mv.origem !== st.empresaId) return setMsg(msg, "A empresa da tela mudou. Feche e comece de novo.", true);
+    const para = new Map([...$("ivMvUnidades").querySelectorAll("select")].map((s) => [s.dataset.unidade, mv.unidades.find((u) => u.id === s.value) || null]));
+    const na = (emp, nome) => collection(db, "empresas", emp, nome);
+    btn.disabled = true; $("ivMvEmpresa").disabled = true;
+    let feitos = 0;
+    try {
+      setMsg(msg, "Conferindo...");
+      const [la, os, tm] = await Promise.all([getDocs(na(destino, "ativos")), getDocs(na(mv.origem, "ordens")), getDocs(na(mv.origem, "termos"))]);
+      const jaExiste = new Set(la.docs.map((d) => d.id)), emUso = new Set();
+      os.docs.forEach((d) => { if (d.data().ativoId) emUso.add(d.data().ativoId); });
+      tm.docs.forEach((d) => (d.data().ativoIds || []).forEach((i) => emUso.add(i)));
+      const cheio = (o) => !!(o && Object.keys(o).length);
+      // Ficam na origem: QR que já existe no destino, arquivo no Drive ou senha já cifrada (só o robô grava) e ativo com OS ou termo.
+      const motivo = (a) => jaExiste.has(a.id) ? "já existe no destino" : (a.fotos || []).length || a.nf ? "tem arquivo guardado no APIS" : cheio(a.segredos) ? "tem senha já migrada" : emUso.has(a.id) ? "tem OS ou termo" : "";
+      const ficam = mv.ativos.filter(motivo), itens = mv.ativos.filter((a) => !motivo(a));
+      await levarListas(mv.origem, destino);
+      const ms = (t) => (t && t.toMillis ? t.toMillis() : 0);
+      let lote = writeBatch(db), ops = 0, noLote = 0;
+      const enviar = async () => { if (!ops) return; await lote.commit(); feitos += noLote; setMsg(msg, "Movidos " + feitos + " de " + itens.length + "..."); lote = writeBatch(db); ops = 0; noLote = 0; };
+      for (const a of itens) {
+        // Só importado e nunca mexido não tem histórico: evita uma leitura por ativo.
+        const intocado = ms(a.importadoEm) && ms(a.importadoEm) === ms(a.atualizadoEm);
+        const evs = intocado ? [] : (await getDocs(collection(doc(na(mv.origem, "ativos"), a.id), "eventos"))).docs.map((d) => ({ id: d.id, d: d.data() }));
+        if (evs.length > 440) { ficam.push(a); continue; }
+        if (ops + evs.length + 2 > 450) await enviar();
+        const u = para.get(String(a.unidadeNome || "").trim());
+        const { id, segredos, ...dados } = a;
+        const ref = doc(na(destino, "ativos"), id);
+        lote.set(ref, Object.assign(dados, { unidadeId: u ? u.id : "", unidadeNome: u ? u.nome : "", movidoDe: mv.origem, atualizadoEm: serverTimestamp(), atualizadoPor: estado.email }));
+        // As regras só aceitam evento com o próprio e-mail: o autor original fica em porOriginal.
+        evs.forEach((ev) => lote.set(doc(collection(ref, "eventos"), ev.id), Object.assign({}, ev.d, { por: estado.email, porOriginal: ev.d.por || "" })));
+        lote.delete(doc(na(mv.origem, "ativos"), id)); // copia e apaga juntos: ou vão os dois, ou nenhum
+        ops += evs.length + 2; noLote++;
+      }
+      await enviar();
+      st.selecionados.clear();
+      $("dlgIvMover").close();
+      st.empresaId = destino; $("ivEmpresa").value = destino;
+      try { localStorage.setItem("axia-inv-empresa", destino); } catch (e) {}
+      escutar(); render();
+      const nome = (st.empresas.find((e) => e.id === destino) || {}).nome || destino;
+      setMsg($("ivMsg"), feitos + " ativo(s) movidos para " + nome + "." + (ficam.length ? " " + ficam.length + " ficaram na origem: " + ficam.slice(0, 5).map((a) => a.qr + " (" + (motivo(a) || "histórico muito longo") + ")").join(", ") + (ficam.length > 5 ? "..." : "") : ""), !!ficam.length);
+    } catch (err) {
+      setMsg(msg, "Parou depois de mover " + feitos + ": " + (err.code || err.message) + ". Nada se perdeu; feche e repita para mover o resto.", true);
+    } finally { btn.disabled = false; $("ivMvEmpresa").disabled = false; }
+  }
+  /** Leva as listas de apoio e as regras de depreciação sem apagar nem trocar o que o destino já tem. */
+  async function levarListas(origem, destino) {
+    const cfg = (emp, id) => doc(db, "empresas", emp, "inventarioConfig", id);
+    const [lo, ld, ro, rd] = await Promise.all([getDoc(cfg(origem, "listas")), getDoc(cfg(destino, "listas")), getDoc(cfg(origem, "depreciacao")), getDoc(cfg(destino, "depreciacao"))]);
+    if (lo.exists()) {
+      const o = lo.data(), d = ld.exists() ? ld.data() : {}, novo = {};
+      Object.keys(o).filter((k) => Array.isArray(o[k])).forEach((k) => {
+        const m = new Map((d[k] || []).map((v) => [normalizar(v), v]));
+        o[k].forEach((v) => { if (!m.has(normalizar(v))) m.set(normalizar(v), v); });
+        novo[k] = [...m.values()].sort((a, b) => String(a).localeCompare(String(b)));
+      });
+      if (o.prefixoQr && !d.prefixoQr) novo.prefixoQr = o.prefixoQr;
+      if (Object.keys(novo).length) await setDoc(cfg(destino, "listas"), novo, { merge: true });
+    }
+    if (ro.exists()) await setDoc(cfg(destino, "depreciacao"), { regras: Object.assign({}, ro.data().regras || {}, (rd.exists() && rd.data().regras) || {}), atualizadoEm: serverTimestamp(), atualizadoPor: estado.email }, { merge: true });
+  }
   async function exportar(lista) {
     const cab = COLUNAS.map((c) => c[0]).concat(["VALOR_ATUAL"]);
     const linhas = lista.map((a) => COLUNAS.map(([, campo]) => {
@@ -1052,7 +1178,9 @@ export function criarInventario(ctx) {
     $("btnIvExcluir").addEventListener("click", excluirAtivo);
     $("ivImpArquivo").addEventListener("change", lerArquivoImportacao);
     $("btnIvImpConfirmar").addEventListener("click", confirmarImportacao);
-    ["dlgAtivo", "dlgAtivoDet", "dlgIvImportar"].forEach((id) => {
+    $("ivMvEmpresa").addEventListener("change", unidadesDoDestino);
+    $("btnIvMover").addEventListener("click", confirmarMover);
+    ["dlgAtivo", "dlgAtivoDet", "dlgIvImportar", "dlgIvMover"].forEach((id) => {
       $(id).querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => $(id).close()));
     });
   }

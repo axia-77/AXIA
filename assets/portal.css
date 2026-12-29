@@ -664,8 +664,10 @@ body.side-compacta .p-side-logo > svg{height:34px!important}
 .sv-abas{flex-wrap:wrap}
 .sv-tabela tr.iv-linha{cursor:pointer}
 .sv-tabela tr.iv-linha:hover td{background:var(--alt)}
-#dlgSvAcao,#dlgSvImportar{padding:24px}
-#dlgSvAcao[open],#dlgSvImportar[open]{display:flex;flex-direction:column;gap:14px}
+#dlgSvAcao,#dlgSvImportar,#dlgIvMover,#dlgIvImportar{padding:24px}
+.iv-mv-unid .u-table{min-width:0;width:100%}
+.iv-mv-unid select{width:100%;height:38px;border-radius:10px;border:1px solid var(--bd2);background:var(--bg);color:var(--hd);padding:0 10px}
+#dlgSvAcao[open],#dlgSvImportar[open],#dlgIvMover[open],#dlgIvImportar[open]{display:flex;flex-direction:column;gap:14px}
 #svAcDestinoBox[hidden]{display:none}
 .sv-ck{width:34px}.sv-ck input{width:18px;height:18px;cursor:pointer}
 .sv-acoes{white-space:nowrap}

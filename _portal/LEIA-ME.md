@@ -335,3 +335,8 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Fora do limite: LYNX, almoxarifado e as listas de sugestão do inventário.
 - Publicado nesta ordem: regras do Firestore, robô v33 e site. Volta: versão 32 do robô, histórico de regras no console e ramo `backup-antes-restricao-unidade`.
 - Robô: a versão no ar não tem o teste de velocidade automático (S2). Ela é o `Codigo.gs` deste repositório SEM o S2: não colar o arquivo inteiro daqui.
+
+## Inventário: mover ativos entre empresas (publicado em 28/12/2026; validação a partir de 06/01/2027)
+- Botão "Mover para outra empresa" no Inventário (só a Axia): move os marcados ou, sem marcação, todos os do filtro. Liga cada unidade antiga à do destino pelas palavras do nome (`acharUnidade`), com conferência na tela.
+- Copia e apaga no mesmo lote, com o histórico (autor original em `porOriginal`), listas e regras de depreciação que faltarem no destino. Se cair no meio, é só repetir.
+- Ficam na origem: QR já existente no destino, ativo com arquivo no Drive, senha já migrada, OS ou termo.

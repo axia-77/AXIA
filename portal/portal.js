@@ -18,7 +18,7 @@ import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
 import { criarChamados } from "./chamados.js?v=20261226e";
 import { criarComunicados } from "./comunicados.js?v=20261207c";
 import { criarChecklist } from "./checklist.js?v=20261207d";
-import { criarInventario } from "./inventario.js?v=20261228c";
+import { criarInventario } from "./inventario.js?v=20261228d";
 import { criarOrdens } from "./ordens.js?v=20261228c";
 import { criarTermos } from "./termos.js?v=20261228c";
 import { criarAlmox } from "./almox.js?v=20261228c";
