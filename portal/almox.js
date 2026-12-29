@@ -7,6 +7,7 @@
 //                                       documento, destino, unidadeNome, osNumero, por, nome, quando }
 // O saldo muda dentro de uma transação junto com a movimentação (nunca fica negativo).
 
+import { ler, podeUnidade } from "./unidade.js?v=20261228c";
 import { normalizar, numero } from "./inventario.js?v=20261206d";
 
 export function lerLinhasAlmox(linhas) {
@@ -76,8 +77,8 @@ export function criarAlmox(ctx) {
       st.movs = s.docs.map((d) => Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" })));
       if (st.aba === "movs") render();
     }, () => {}));
-    getDocs(col("unidades")).then((us) => { st.unidades = us.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((u) => u.situacao !== "desligada").sort((a, b) => String(a.nome).localeCompare(String(b.nome))); }).catch(() => {});
-    getDocs(col("colaboradores")).then((cs) => { st.colaboradores = cs.docs.map((d) => d.data().nome).filter(Boolean).sort(); }).catch(() => {});
+    getDocs(col("unidades")).then((us) => { st.unidades = us.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((u) => u.situacao !== "desligada" && podeUnidade(estado, u.id)).sort((a, b) => String(a.nome).localeCompare(String(b.nome))); }).catch(() => {});
+    ler(fs, estado, col("colaboradores")).then((cs) => { st.colaboradores = cs.docs.map((d) => d.data().nome).filter(Boolean).sort(); }).catch(() => {});
   }
   function kpi(r, v, s) { return el("div", { class: "kpi-card" }, [el("span", { class: "kpi-label", text: r }), el("span", { class: "kpi-val", text: v }), s ? el("span", { class: "kpi-sub", text: s }) : null]); }
   function render() {

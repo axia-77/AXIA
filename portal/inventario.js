@@ -14,6 +14,7 @@
 // Fotos e nota fiscal: arquivos privados no Google Drive, pelo robô Axia Monitor (acao "anexo", alvo "ativo").
 // O id do documento é o QR code com "/" e caracteres estranhos trocados por "_" (o QR original fica em "qr").
 
+import { ouvir, podeUnidade, erroUnidade } from "./unidade.js?v=20261228c";
 const STATUS = ["Ativo", "Disponível", "Em manutenção", "Inativo", "Descartado"];
 const STATUS_CLASSE = { "Ativo": "b-ok", "Disponível": "b-sem-dados", "Em manutenção": "b-lento", "Inativo": "b-sem-dados", "Descartado": "b-fora" };
 const LISTAS = { tipos: "Tipos", marcas: "Marcas", fornecedores: "Fornecedores", setores: "Setores", responsaveis: "Responsáveis", sos: "Sistemas operacionais", producao: "Softwares" };
@@ -300,7 +301,7 @@ export function criarInventario(ctx) {
     st.ativos = []; st.unidades = []; st.selecionados.clear();
     const erro = (err) => setMsg($("ivMsg"), "Não foi possível carregar o inventário: " + (err.code || err.message), true);
     setMsg($("ivMsg"), "Carregando...");
-    st.unsubs.push(onSnapshot(col("ativos"), (snap) => {
+    st.unsubs.push(ouvir(fs, estado, col("ativos"), (snap) => {
       st.ativos = snap.docs.map((d) => Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" })))
         .sort((a, b) => String(a.qr).localeCompare(String(b.qr), "pt-BR", { numeric: true }));
       if ($("ivMsg").textContent === "Carregando...") setMsg($("ivMsg"), "");
@@ -316,7 +317,7 @@ export function criarInventario(ctx) {
       render();
     }, () => {}));
     getDocs(col("unidades")).then((us) => {
-      st.unidades = us.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((u) => u.situacao !== "desligada")
+      st.unidades = us.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((u) => u.situacao !== "desligada" && podeUnidade(estado, u.id))
         .sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
       render();
     }).catch(() => {});
@@ -387,6 +388,7 @@ export function criarInventario(ctx) {
     novo.addEventListener("click", () => abrirEditor(null));
     const imp = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Importar planilha" });
     imp.addEventListener("click", abrirImportacao);
+    imp.hidden = !!estado.tiUnidades; // importação em massa só para quem vê todas as unidades
     const exp = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Exportar Excel" });
     exp.addEventListener("click", () => exportar(lista));
     const etq = el("button", { type: "button", class: "pill-btn btn-ghost", text: st.selecionados.size ? "Etiquetas (" + st.selecionados.size + ")" : "Etiquetas QR" });
@@ -599,6 +601,7 @@ export function criarInventario(ctx) {
     CAMPOS.forEach((g) => g.c.forEach((c) => { if (!c.senha) v(c.id, dados[c.id]); }));
     if (a && !a.unidadeId && a.unidadeNome) v("unidadeId", "nome:" + a.unidadeNome);
     if (!a) v("qr", sugerirQr());
+    if (!a && estado.tiUnidades && st.unidades.length === 1) v("unidadeId", st.unidades[0].id);
     $("iv_qr").readOnly = !!a;
     $("iv_tipo").addEventListener("input", ajustarGrupos);
     $("iv_dataCompra").addEventListener("change", () => {
@@ -707,6 +710,7 @@ export function criarInventario(ctx) {
     const msg = $("ivEdMsg");
     const d = lerFormulario();
     if (!d.qr || !d.nome || !d.tipo) { setMsg(msg, "Preencha o QR code, o nome e o tipo.", true); return; }
+    if (erroUnidade(estado, d.unidadeId)) { setMsg(msg, erroUnidade(estado, d.unidadeId), true); return; }
     const id = st.edicao ? st.edicao.id : idDoQr(d.qr);
     if (!id) { setMsg(msg, "QR code inválido.", true); return; }
     const btn = $("btnSalvarAtivo");
@@ -715,7 +719,7 @@ export function criarInventario(ctx) {
       const ref = doc(col("ativos"), id);
       const antes = st.edicao;
       if (!antes) {
-        const existe = await getDoc(ref);
+        const existe = await getDoc(ref).catch((err) => { if (estado.tiUnidades && err.code === "permission-denied") return { exists: () => true }; throw err; });
         if (existe.exists()) { setMsg(msg, "Já existe um ativo com o QR " + d.qr + ".", true); return; }
       }
       const dados = Object.assign({}, d, { qr: antes ? antes.qr : d.qr, atualizadoEm: serverTimestamp(), atualizadoPor: estado.email });
@@ -798,7 +802,7 @@ export function criarInventario(ctx) {
     const hist = el("div", { class: "iv-hist" }, [el("p", { class: "muted small", text: "Carregando histórico..." })]);
     box.appendChild(el("section", { class: "p-card" }, [el("h3", { text: "Histórico" }), hist]));
     if (!$("dlgAtivoDet").open) $("dlgAtivoDet").showModal();
-    if (temOs) getDocs(query(col("ordens"), where("ativoId", "==", a.id))).then((s) => {
+    if (temOs) getDocs(estado.tiUnidades ? query(col("ordens"), where("ativoId", "==", a.id), where("unidadeId", "==", a.unidadeId || "")) : query(col("ordens"), where("ativoId", "==", a.id))).then((s) => {
       osBox.textContent = "";
       const ords = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((x, y) => (y.numero || 0) - (x.numero || 0));
       if (!ords.length) osBox.appendChild(el("p", { class: "muted small", text: "Nenhuma OS para este ativo." }));

@@ -18,18 +18,19 @@ import { firebaseConfig, WHATSAPP, ROBO_URL } from "./firebase-config.js";
 import { criarChamados } from "./chamados.js?v=20261226e";
 import { criarComunicados } from "./comunicados.js?v=20261207c";
 import { criarChecklist } from "./checklist.js?v=20261207d";
-import { criarInventario } from "./inventario.js?v=20261207a";
-import { criarOrdens } from "./ordens.js?v=20261206d";
-import { criarTermos } from "./termos.js?v=20261206d";
-import { criarAlmox } from "./almox.js?v=20261206d";
+import { criarInventario } from "./inventario.js?v=20261228c";
+import { criarOrdens } from "./ordens.js?v=20261228c";
+import { criarTermos } from "./termos.js?v=20261228c";
+import { criarAlmox } from "./almox.js?v=20261228c";
 import { criarServicos } from "./servicos.js?v=20261228b";
 import { criarSuporte, criarAvisos } from "./suporte.js?v=20261206e";
 import { criarProjetos } from "./projetos.js?v=20261207f";
 import { criarPesquisas } from "./pesquisas.js?v=20261207g";
 import { criarAnalytics } from "./analytics.js?v=20261207g";
-import { criarColaboradores } from "./colaboradores.js?v=20261207a";
+import { criarColaboradores } from "./colaboradores.js?v=20261228c";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
-import { criarLynx } from "./lynx.js?v=20261214b";
+import { criarLynx } from "./lynx.js?v=20261228c";
+import { unidadesTi } from "./unidade.js?v=20261228c";
 import { criarGestaoSite } from "./gestao-site.js?v=20261226c";
 import { criarVisitas } from "./visitas.js?v=20261226d";
 
@@ -661,7 +662,7 @@ const inventario = criarInventario({
 });
 const termos = criarTermos({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
-  fs: { doc, getDoc, getDocs, setDoc, updateDoc, collection, onSnapshot, serverTimestamp, writeBatch, runTransaction }
+  fs: { doc, getDoc, getDocs, setDoc, updateDoc, collection, onSnapshot, query, where, serverTimestamp, writeBatch, runTransaction }
 });
 const projetos = criarProjetos({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a), roboUrl: ROBO_URL,
@@ -688,11 +689,11 @@ const terceiros = criarTerceiros({
 });
 const colaboradores = criarColaboradores({
   db, estado, el, $, setMsg, baixarCsv: (...a) => baixarCsv(...a),
-  fs: { doc, getDocs, setDoc, collection, onSnapshot, serverTimestamp }
+  fs: { doc, getDocs, setDoc, collection, onSnapshot, query, where, serverTimestamp }
 });
 const almox = criarAlmox({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a),
-  fs: { doc, getDocs, setDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch, runTransaction }
+  fs: { doc, getDocs, setDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch, runTransaction }
 });
 const suporte = criarSuporte({
   db, estado, el, $, setMsg, dataCurta, roboUrl: ROBO_URL,
@@ -713,7 +714,7 @@ const servicos = criarServicos({
 });
 const ordens = criarOrdens({
   db, estado, el, $, setMsg, dataCurta, baixarCsv: (...a) => baixarCsv(...a),
-  fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, writeBatch, runTransaction }
+  fs: { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, writeBatch, runTransaction }
 });
 let timerMetricas = null;
 
@@ -812,6 +813,9 @@ async function carregarPermissoes(u) {
   // O que a empresa não contratou não aparece para ninguém dela (o administrador Axia vê tudo).
   const contratados = estado.admin ? MODULOS.map((m) => m.id) : contratadosDe(estado.empresa);
   estado.modulos = new Set(expandirLegado(base).filter((m) => contratados.includes(m)));
+  // Restrição por unidade na Gestão de TI: sem Serviços de TI (contas, certificados e senhas são da empresa toda).
+  estado.tiUnidades = unidadesTi(u, estado.gestor);
+  if (estado.tiUnidades) estado.modulos.delete("servicos");
   // Menus ocultos vêm do perfil de acesso e valem para quem não é gestor (master e Axia veem todos os menus).
   estado.menusOcultos = new Set(!estado.gestor && estado.perfilAcesso ? estado.perfilAcesso.menusOcultos || [] : []);
   const ids = Array.isArray(u.unidades) ? u.unidades.slice(0, 30) : [];
@@ -1741,6 +1745,9 @@ $("uModulosInd").addEventListener("change", () => { $("uModulos").hidden = !$("u
 /** Caixa "LYNX: onde pode abrir": sempre visível no editar usuário.
  *  Administrador da Axia abre em todos os aparelhos (caixas marcadas e travadas).
  *  Para os demais, vale quando a pessoa tem o módulo LYNX; o aviso abaixo diz quando ela ainda não tem. */
+/** O limite por unidade só existe para o papel de usuário: master e Axia veem todas. */
+function mostrarTiSoUnid() { $("boxTiSoUnid").hidden = $("uPapel").value !== "usuario"; }
+$("uPapel").addEventListener("change", mostrarTiSoUnid);
 function mostrarLynxDisp() {
   const papel = $("uPapel").value;
   const admin = papel === "admin";
@@ -1799,6 +1806,8 @@ function abrirUsuario(u) {
   preencherModulos(u ? u.modulos : (estado.admin ? [] : [...estado.modulos].filter((m) => m !== "configuracoes")), $("uPapel").value);
   preencherUnidadesEPerfis(empresaPadrao, u ? u.unidades : [], u ? u.perfilId : "", $("uPapel").value);
   preencherAcessosTerc(empresaPadrao, u ? u.terceiros : [], $("uPapel").value);
+  $("uTiSoUnid").checked = !!(u && u.tiSoUnidades === true);
+  mostrarTiSoUnid();
   const la = (u && u.lynxAcesso) || {};
   $("uLynxPc").checked = la.pc !== false;
   $("uLynxMovel").checked = la.movel !== false;
@@ -1818,6 +1827,7 @@ $("formUsuario").addEventListener("submit", async (e) => {
   const senha = $("uSenha").value.trim();
   const sistemas = papel === "admin" ? [] : lerMarcados($("uSistemas"));
   const unidades = lerMarcados($("uUnidades"));
+  const tiSoUnidades = papel === "usuario" && $("uTiSoUnid").checked;
   const terceirosLib = papel === "usuario" ? lerMarcados($("uAcessosTerc")) : [];
   const perfilId = papel === "usuario" ? $("uPerfil").value : "";
   const modulos = papel !== "admin" && $("uModulosInd").checked ? lerMarcados($("uModulos")) : [];
@@ -1828,6 +1838,8 @@ $("formUsuario").addEventListener("submit", async (e) => {
     return setMsg(msg, "Marque a liberação individual de módulos: o seu acesso também é limitado.", true);
   }
   if (!nome) return setMsg(msg, "Informe o nome do usuário.", true);
+  if (tiSoUnidades && !unidades.length) return setMsg(msg, "Marque pelo menos uma unidade para limitar a Gestão de TI.", true);
+  if (tiSoUnidades && unidades.length > 30) return setMsg(msg, "O limite da Gestão de TI aceita até 30 unidades.", true);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg(msg, "Informe um e-mail válido.", true);
   if (!empresaId) return setMsg(msg, "Escolha a empresa.", true);
   if (!estado.admin && papel === "admin") return setMsg(msg, "Papel não permitido.", true);
@@ -1846,7 +1858,7 @@ $("formUsuario").addEventListener("submit", async (e) => {
     } else if ((editando.ativo !== false) !== ativo) {
       await chamarRobo({ op: "ativo", email, ativo });
     }
-    const dados = { nome, empresaId, papel, sistemas, unidades, terceiros: terceirosLib, perfilId, modulos, ativo, trocarSenha: $("uTrocar").checked, atualizadoEm: serverTimestamp() };
+    const dados = { nome, empresaId, papel, sistemas, unidades, tiSoUnidades, terceiros: terceirosLib, perfilId, modulos, ativo, trocarSenha: $("uTrocar").checked, atualizadoEm: serverTimestamp() };
     // LYNX por tipo de aparelho (Ajustes S2). Administrador da Axia abre em todos.
     dados.lynxAcesso = papel === "admin" ? { pc: true, movel: true } : { pc: $("uLynxPc").checked, movel: $("uLynxMovel").checked };
     if (!editando) dados.criadoEm = serverTimestamp();

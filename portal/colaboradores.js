@@ -11,6 +11,7 @@
 // menos os de prioridade crítica) em empresas/{e}/avisosRetidos e entrega quando a pessoa fica disponível.
 // Quem não tem cadastro, não tem jornada ou está inativo recebe sempre, como antes.
 
+import { ouvir, podeUnidade, erroUnidade } from "./unidade.js?v=20261228c";
 import { normalizar } from "./inventario.js?v=20261206d";
 import { soDigitos, formatarCpf, mascararCpf, idColaborador } from "./termos.js?v=20261206d";
 
@@ -135,12 +136,12 @@ export function criarColaboradores(ctx) {
   function escutar() {
     st.unsubs.forEach((u) => u());
     st.unsubs = []; st.lista = [];
-    st.unsubs.push(onSnapshot(col("colaboradores"), (s) => {
+    st.unsubs.push(ouvir(fs, estado, col("colaboradores"), (s) => {
       st.lista = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
       render();
     }, (err) => setMsg($("cbMsg"), "Não foi possível carregar: " + (err.code || err.message), true)));
     getDocs(col("unidades")).then((us) => {
-      st.unidades = us.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((u) => u.situacao !== "desligada").sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+      st.unidades = us.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((u) => u.situacao !== "desligada" && podeUnidade(estado, u.id)).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
       render();
     }).catch(() => {});
   }
@@ -294,6 +295,7 @@ export function criarColaboradores(ctx) {
     if (jr.erro) return setMsg(msg, jr.erro, true);
     d.jornada = jr.jornada;
     d.unidadeId = $("cb_unidadeId").value;
+    if (erroUnidade(estado, d.unidadeId)) return setMsg(msg, erroUnidade(estado, d.unidadeId), true);
     const u = st.unidades.find((x) => x.id === d.unidadeId);
     d.unidadeNome = u ? u.nome : (st.ed && st.ed.unidadeNome) || "";
     const id = st.ed ? st.ed.id : idColaborador(d);

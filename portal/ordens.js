@@ -11,6 +11,7 @@
 // Ativo em manutenção: ao abrir a OS (se marcado) o ativo vai para "Em manutenção"; ao concluir ou cancelar volta ao status anterior.
 // Mesmo módulo de permissão do inventário ("inventario").
 
+import { ouvir, podeUnidade, erroUnidade } from "./unidade.js?v=20261228c";
 import { normalizar, numero as numeroBr, idDoQr } from "./inventario.js?v=20261206d";
 
 export const STATUS_OS = ["Aberta", "Em andamento", "Aguardando peça", "Aguardando terceiro", "Concluída", "Cancelada"];
@@ -136,19 +137,19 @@ export function criarOrdens(ctx) {
     st.ordens = []; st.ativos = [];
     const erro = (err) => setMsg($("osMsg"), "Não foi possível carregar as ordens de serviço: " + (err.code || err.message), true);
     setMsg($("osMsg"), "Carregando...");
-    st.unsubs.push(onSnapshot(col("ordens"), (snap) => {
+    st.unsubs.push(ouvir(fs, estado, col("ordens"), (snap) => {
       st.ordens = snap.docs.map((d) => Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" }))).sort((a, b) => (b.numero || 0) - (a.numero || 0));
       if ($("osMsg").textContent === "Carregando...") setMsg($("osMsg"), "");
       render();
       if (st.detalhe && $("dlgOsDet").open) { const n = st.ordens.find((x) => x.id === st.detalhe.id); if (n) { st.detalhe = n; renderDetalhe(); } }
       tratarPendente();
     }, erro));
-    st.unsubs.push(onSnapshot(col("ativos"), (snap) => {
+    st.unsubs.push(ouvir(fs, estado, col("ativos"), (snap) => {
       st.ativos = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(a.qr).localeCompare(String(b.qr), "pt-BR", { numeric: true }));
       tratarPendente();
     }, () => {}));
     getDocs(col("unidades")).then((us) => {
-      st.unidades = us.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((u) => u.situacao !== "desligada").sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+      st.unidades = us.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((u) => u.situacao !== "desligada" && podeUnidade(estado, u.id)).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
     }).catch(() => {});
   }
   /** Abre o que veio no endereço: #ordens?id=..., #ordens?chamado=... (nova OS do chamado), #ordens?ativo=... (nova OS do ativo). */
@@ -339,6 +340,8 @@ export function criarOrdens(ctx) {
     let unidadeId = $("os_unidade").value, unidadeNome = "";
     if (unidadeId.startsWith("nome:")) { unidadeNome = unidadeId.slice(5); unidadeId = ""; }
     else { const u = st.unidades.find((x) => x.id === unidadeId); unidadeNome = u ? u.nome : (ativo && ativo.unidadeNome) || ""; }
+    if (estado.tiUnidades && !unidadeId && ativo) { unidadeId = ativo.unidadeId || ""; unidadeNome = ativo.unidadeNome || ""; }
+    if (erroUnidade(estado, unidadeId)) return setMsg(msg, erroUnidade(estado, unidadeId), true);
     const agora = new Date();
     const dados = {
       titulo: titulo.slice(0, 200), descricao: $("os_descricao").value.trim().slice(0, 5000),

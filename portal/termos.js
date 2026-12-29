@@ -15,6 +15,7 @@
 // O termo guarda uma cópia dos dados na emissão: reimprimir sai igual, mesmo que o cadastro mude depois.
 // PDF: pela impressão do navegador ("Salvar como PDF"). Termo assinado: arquivo privado no Drive, pelo robô (alvo "termo").
 
+import { ouvir, podeUnidade, erroUnidade } from "./unidade.js?v=20261228c";
 import { normalizar, idDoQr } from "./inventario.js?v=20261206d";
 
 export const CLAUSULAS_PADRAO = [
@@ -189,16 +190,16 @@ export function criarTermos(ctx) {
     st.unsubs = [];
     st.termos = []; st.colaboradores = []; st.ativos = [];
     const erro = (err) => setMsg($("tmMsg"), "Não foi possível carregar: " + (err.code || err.message), true);
-    st.unsubs.push(onSnapshot(col("termos"), (s) => {
+    st.unsubs.push(ouvir(fs, estado, col("termos"), (s) => {
       st.termos = s.docs.map((d) => Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" }))).sort((a, b) => (b.numero || 0) - (a.numero || 0));
       render(); tratarPendente();
       if (st.detalhe && $("dlgTermo").open) { const n = st.termos.find((x) => x.id === st.detalhe.id); if (n) { st.detalhe = n; renderDetalhe(); } }
     }, erro));
-    st.unsubs.push(onSnapshot(col("colaboradores"), (s) => {
+    st.unsubs.push(ouvir(fs, estado, col("colaboradores"), (s) => {
       st.colaboradores = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
       render(); tratarPendente();
     }, erro));
-    st.unsubs.push(onSnapshot(col("ativos"), (s) => {
+    st.unsubs.push(ouvir(fs, estado, col("ativos"), (s) => {
       st.ativos = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(a.qr).localeCompare(String(b.qr), "pt-BR", { numeric: true }));
     }, () => {}));
     st.unsubs.push(onSnapshot(doc(db, "empresas", st.empresaId, "inventarioConfig", "termos"), (s) => {
@@ -207,7 +208,7 @@ export function criarTermos(ctx) {
       if (st.aba === "clausulas") render();
     }, () => {}));
     getDocs(col("unidades")).then((us) => {
-      st.unidades = us.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((u) => u.situacao !== "desligada").sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+      st.unidades = us.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((u) => u.situacao !== "desligada" && podeUnidade(estado, u.id)).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
     }).catch(() => {});
   }
   function tratarPendente() {
@@ -279,6 +280,7 @@ export function criarTermos(ctx) {
     novo.addEventListener("click", () => abrirColaborador(null));
     const imp = el("button", { type: "button", class: "pill-btn btn-ghost", text: "Importar planilha" });
     imp.addEventListener("click", () => abrirImportacao("colaboradores"));
+    imp.hidden = !!estado.tiUnidades;
     barra.append(novo, imp);
     box.appendChild(barra);
     barraBusca(box, "Buscar nome, cargo, setor, e-mail...");
@@ -356,6 +358,7 @@ export function criarTermos(ctx) {
     d.cpf = formatarCpf(d.cpf);
     d.email = d.email.toLowerCase();
     d.unidadeId = $("tc_unidadeId").value;
+    if (erroUnidade(estado, d.unidadeId)) return setMsg(msg, erroUnidade(estado, d.unidadeId), true);
     const u = st.unidades.find((x) => x.id === d.unidadeId);
     d.unidadeNome = u ? u.nome : (st.edCol && st.edCol.unidadeNome) || "";
     const id = st.edCol ? st.edCol.id : idColaborador(d);
@@ -422,6 +425,7 @@ export function criarTermos(ctx) {
     const unidadesIt = [...new Set(itensA.map((a) => a.unidadeId || a.unidadeNome || ""))];
     if (unidadesIt.length > 1) return setMsg(msg, "Os equipamentos são de unidades diferentes. Emita um termo por unidade.", true);
     const uId = itensA[0].unidadeId || c.unidadeId || "";
+    if (erroUnidade(estado, uId)) return setMsg(msg, "O equipamento está sem unidade no inventário. Peça à gestão para corrigir.", true);
     const u = st.unidades.find((x) => x.id === uId) || {};
     btn.disabled = true;
     try {

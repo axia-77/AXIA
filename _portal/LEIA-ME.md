@@ -322,3 +322,16 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - "Login" (topo e rodapé) abre `/portal/?entrar=1`, sem menu de escolha. Depois de entrar: quem só tem o APIS liberado vai direto para `/apis/`; os demais (e sempre admin e master) ficam no Portal, em Meus sistemas. A regra só vale com `?entrar`, então "← Portal Axia" e os favoritos continuam iguais.
 - Envelope (`#mailBtn`): visitante escreve para o e-mail de contato do site; aparelho da equipe (`axia-nao-contar`) abre o Gmail na conta padrão do navegador.
 - Voltar atrás: ramo `backup-antes-login-unico`.
+
+## Serviços de TI: editar, excluir e mover (publicado em 28/12/2026, aguardando validação)
+- Editar e Excluir em cada linha; seleção com "Mover para outra empresa" (só a Axia) e "Excluir" (gestão). A importação pede a empresa de destino.
+- Mover copia e apaga no mesmo lote. Ficam na origem: cadastros com senha já migrada ou arquivo no Drive, e os que já existem no destino.
+- Volta: ramo `backup-antes-servicos-mover`.
+
+## Restrição por unidade na Gestão de TI (preparada em 28/12/2026, NÃO publicada)
+- `usuarios/{email}.tiSoUnidades = true` limita ativos, OS, termos e colaboradores às `unidades` do usuário (até 30) e bloqueia Serviços de TI. Master e Axia nunca são restritos. Sem o campo, nada muda.
+- Tela: Configurações > Editar acesso > Unidades > "Na Gestão de TI, ver só as unidades marcadas acima" (só papel Usuário). Código em `portal/unidade.js`.
+- Registros sem `unidadeId` (só com o nome vindo do SigaTI) não aparecem para o usuário restrito.
+- Fora do limite: LYNX, almoxarifado e as listas de sugestão do inventário.
+- Publicar NESTA ORDEM: 1) regras do Firestore, 2) robô, 3) site. Só depois marcar a opção em um usuário.
+- Robô: a versão no ar não tem o teste de velocidade automático (S2). Usar o arquivo feito a partir dela, não o `Codigo.gs` deste repositório.

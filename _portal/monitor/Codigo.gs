@@ -366,6 +366,7 @@ function alvoAnexo_(u, b, empresaId) {
     var servicoId = String(b.servicoId || '').replace(/[^a-z0-9._-]/gi, '');
     if (!servicoId) return { erro: 'Serviço inválido.' };
     if (!gestor && u.empresaId !== empresaId) return { erro: 'Este serviço não é da sua empresa.' };
+    if (u.tiUnidades) return { erro: 'Serviços de TI não estão liberados para o seu acesso.' };
     var servico = fsGet_('empresas/' + empresaId + '/servicos/' + servicoId);
     if (!servico) return { erro: 'Serviço não encontrado. Salve o cadastro antes de anexar.' };
     // Arquivo de certificado digital só sai para quem pode ver senhas.
@@ -385,6 +386,7 @@ function alvoAnexo_(u, b, empresaId) {
     if (!gestor && u.empresaId !== empresaId) return { erro: 'Este termo não é da sua empresa.' };
     var termo = fsGet_('empresas/' + empresaId + '/termos/' + termoId);
     if (!termo) return { erro: 'Termo não encontrado.' };
+    if (tiForaDaUnidade_(u, termo)) return { erro: 'Este termo é de outra unidade.' };
     if (termo.status === 'Cancelado' && b.op === 'enviar') return { erro: 'Termo cancelado não recebe assinatura.' };
     return {
       podeEnviar: true,
@@ -399,6 +401,7 @@ function alvoAnexo_(u, b, empresaId) {
     if (!gestor && u.empresaId !== empresaId) return { erro: 'Este ativo não é da sua empresa.' };
     var ativo = fsGet_('empresas/' + empresaId + '/ativos/' + ativoId);
     if (!ativo) return { erro: 'Ativo não encontrado. Salve o cadastro antes de anexar.' };
+    if (tiForaDaUnidade_(u, ativo)) return { erro: 'Este ativo é de outra unidade.' };
     return {
       podeEnviar: true,
       descricao: 'axia:' + empresaId + '/ativo/' + ativoId,
@@ -449,7 +452,12 @@ function verificarUsuario_(idToken) {
   var perfil = fsGet_('usuarios/' + email);
   if (!perfil || perfil.ativo !== true) return null;
   return { email: email, nome: perfil.nome || email, papel: perfil.papel || 'usuario', empresaId: perfil.empresaId || '',
-    modulos: Array.isArray(perfil.modulos) ? perfil.modulos : [], perfilId: perfil.perfilId || '' };
+    modulos: Array.isArray(perfil.modulos) ? perfil.modulos : [], perfilId: perfil.perfilId || '',
+    tiUnidades: perfil.tiSoUnidades === true && ['admin', 'master'].indexOf(perfil.papel) === -1 ? (Array.isArray(perfil.unidades) ? perfil.unidades : []) : null };
+}
+/** Restrição por unidade na Gestão de TI (mesma regra do Firestore): true = o registro é de outra unidade. */
+function tiForaDaUnidade_(u, dados) {
+  return !!u.tiUnidades && u.tiUnidades.indexOf(String((dados && dados.unidadeId) || '')) === -1;
 }
 
 /** Rode uma vez no editor depois de atualizar o robô, para autorizar o acesso ao Google Drive (anexos). */
@@ -1167,6 +1175,7 @@ function segredoAcao_(b) {
   var caminho = 'empresas/' + empresaId + '/' + colecao + '/' + docId;
   var doc = fsGet_(caminho);
   if (!doc) return { ok: false, erro: 'Registro não encontrado. Salve o cadastro antes da senha.' };
+  if (u.tiUnidades && (colecao === 'servicos' || tiForaDaUnidade_(u, doc))) return { ok: false, erro: 'Este registro não está liberado para o seu acesso.' };
 
   if (b.op === 'gravar') {
     if (!tem(colecao === 'servicos' ? 'servicos' : 'inventario')) return { ok: false, erro: 'Sem permissão para alterar senhas.' };

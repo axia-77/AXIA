@@ -14,6 +14,7 @@
 //   sondas[].rec -> recursos do servidor da sonda (Tatu 1.1+): { ramTotalMB, ramLivreMB, cpu, ligadoH, so, discos: [{ u, rot, totalGB, livreGB }] }
 // Estados (do coletor): OK, DEGRADADO, DOWN, VERIFICANDO, FORA_HORARIO, SEM_DADOS.
 
+import { ler } from "./unidade.js?v=20261228c";
 export const CATEGORIAS = [
   { id: "LINK", nome: "Links de internet", dica: "IP público do link, testado pela sonda de OUTRA loja." },
   { id: "VPN", nome: "Túneis VPN", dica: "IP interno da outra loja, testado pela sonda desta loja através do túnel." },
@@ -1100,7 +1101,7 @@ export function criarLynx(ctx) {
     const sel = $("lxInvSonda"); sel.textContent = "";
     lojas().forEach((l) => sel.appendChild(el("option", { value: l, text: l })));
     try {
-      const s = await getDocs(col("ativos"));
+      const s = await ler(fs, estado, col("ativos"));
       const hosts = new Set(st.cadastro.map((a) => String(a.host).trim()));
       const ativos = s.docs.map((d) => Object.assign({ id: d.id }, d.data()))
         .filter((a) => a.enderecoIp && /^[0-9.]{7,15}$/.test(String(a.enderecoIp).trim()) && !/baixad|descart|inativ/i.test(String(a.status || "")) && !hosts.has(String(a.enderecoIp).trim()))

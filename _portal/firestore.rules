@@ -128,6 +128,18 @@ service cloud.firestore {
     function gestorCom(empresaId, modulo) {
       return isMaster() && myEmpresa() == empresaId && modulo in expandir(meusModulos()) && contratado(empresaId, modulo);
     }
+    // ---------- Restrição por unidade na Gestão de TI (28/12/2026) ----------
+    // usuarios/{email}.tiSoUnidades = true: só as unidades do usuário. Master e Axia nunca são restritos. Sem o campo, nada muda.
+    function restritoTI() {
+      return me().get('tiSoUnidades', false) == true && !(me().get('papel', '') in ['admin', 'master']);
+    }
+    // Comparação direta do campo (sem .get no documento): é o que permite as consultas where unidadeId == X.
+    function unidLer(dados) {
+      return !restritoTI() || dados.unidadeId in me().get('unidades', []);
+    }
+    function unidGravar(dados) {
+      return !restritoTI() || dados.get('unidadeId', '') in me().get('unidades', []);
+    }
     // Algum módulo da Gestão de TI (os ativos são usados pelo inventário, OS, termos, almoxarifado e serviços).
     function comTI(empresaId) {
       return naEmpresaCom(empresaId, 'inventario') || naEmpresaCom(empresaId, 'ordens') || naEmpresaCom(empresaId, 'termos')
@@ -401,13 +413,14 @@ service cloud.firestore {
       // ---------- Inventário de ativos (APIS, fase 1 da migração do SigaTI) ----------
       // Quem tem o módulo "inventario" lê e cadastra; só master e administrador excluem.
       match /ativos/{ativoId} {
-        allow read: if isAdmin() || comTI(empresaId);
-        allow create: if (isAdmin() || comTI(empresaId))
+        allow get: if isAdmin() || (comTI(empresaId) && (resource == null ? true : unidLer(resource.data)));
+        allow list: if isAdmin() || (comTI(empresaId) && unidLer(resource.data));
+        allow create: if (isAdmin() || (comTI(empresaId) && unidGravar(request.resource.data)))
           && request.resource.data.get('qr', '') is string
           && request.resource.data.get('qr', '').size() > 0
           && request.resource.data.get('atualizadoPor', '') == myEmail()
           && !('segredos' in request.resource.data);
-        allow update: if (isAdmin() || comTI(empresaId))
+        allow update: if (isAdmin() || (comTI(empresaId) && unidGravar(resource.data) && unidGravar(request.resource.data)))
           && request.resource.data.get('qr', '') is string
           && request.resource.data.get('qr', '').size() > 0
           && request.resource.data.get('atualizadoPor', '') == myEmail()
@@ -415,23 +428,24 @@ service cloud.firestore {
         allow delete: if isAdmin() || gestorCom(empresaId, 'inventario');
         // Linha do tempo do ativo: só acrescenta, com o próprio e-mail.
         match /eventos/{eventoId} {
-          allow read: if isAdmin() || comTI(empresaId);
-          allow create: if (isAdmin() || comTI(empresaId))
+          allow read: if isAdmin() || (comTI(empresaId) && (!restritoTI() || unidGravar(get(/databases/$(database)/documents/empresas/$(empresaId)/ativos/$(ativoId)).data)));
+          allow create: if (isAdmin() || (comTI(empresaId) && (!restritoTI() || unidGravar(get(/databases/$(database)/documents/empresas/$(empresaId)/ativos/$(ativoId)).data))))
             && request.resource.data.get('por', '') == myEmail();
           allow update, delete: if false;
         }
       }
       // ---------- Ordens de serviço (APIS, fase 2) ----------
       match /ordens/{osId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'ordens');
-        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'ordens'))
+        allow get: if isAdmin() || (naEmpresaCom(empresaId, 'ordens') && (resource == null ? true : unidLer(resource.data)));
+        allow list: if isAdmin() || (naEmpresaCom(empresaId, 'ordens') && unidLer(resource.data));
+        allow create, update: if (isAdmin() || (naEmpresaCom(empresaId, 'ordens') && (resource == null ? true : unidGravar(resource.data)) && unidGravar(request.resource.data)))
           && request.resource.data.get('numero', 0) is int
           && request.resource.data.get('numero', 0) > 0
           && request.resource.data.get('atualizadoPor', '') == myEmail();
         allow delete: if isAdmin() || gestorCom(empresaId, 'ordens');
         match /eventos/{eventoId} {
-          allow read: if isAdmin() || naEmpresaCom(empresaId, 'ordens');
-          allow create: if (isAdmin() || naEmpresaCom(empresaId, 'ordens'))
+          allow read: if isAdmin() || (naEmpresaCom(empresaId, 'ordens') && (!restritoTI() || unidGravar(get(/databases/$(database)/documents/empresas/$(empresaId)/ordens/$(osId)).data)));
+          allow create: if (isAdmin() || (naEmpresaCom(empresaId, 'ordens') && (!restritoTI() || unidGravar(get(/databases/$(database)/documents/empresas/$(empresaId)/ordens/$(osId)).data))))
             && request.resource.data.get('por', '') == myEmail();
           allow update, delete: if false;
         }
@@ -439,13 +453,13 @@ service cloud.firestore {
       // ---------- Serviços de TI (APIS, fase 4) ----------
       // "segredos" (senhas cifradas) só o robô grava; "segredosSigati" (cifra do SigaTI, até migrar) só a gestão importa.
       match /servicos/{servicoId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'servicos');
-        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'servicos'))
+        allow read: if isAdmin() || (naEmpresaCom(empresaId, 'servicos') && !restritoTI());
+        allow create: if (isAdmin() || (naEmpresaCom(empresaId, 'servicos') && !restritoTI()))
           && request.resource.data.get('tipo', '') is string && request.resource.data.get('tipo', '').size() > 0
           && request.resource.data.get('atualizadoPor', '') == myEmail()
           && !('segredos' in request.resource.data)
           && (!('segredosSigati' in request.resource.data) || isAdmin() || gestorCom(empresaId, 'servicos'));
-        allow update: if (isAdmin() || naEmpresaCom(empresaId, 'servicos'))
+        allow update: if (isAdmin() || (naEmpresaCom(empresaId, 'servicos') && !restritoTI()))
           && request.resource.data.get('atualizadoPor', '') == myEmail()
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['segredos'])
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['segredosSigati']) || isAdmin() || gestorCom(empresaId, 'servicos'));
@@ -460,9 +474,12 @@ service cloud.firestore {
       // ---------- Colaboradores, termos e almoxarifado (APIS, fase 3) ----------
       // Ajustes 07/12: cadastro central com jornada (módulo "colaboradores"); Termos e almoxarifado seguem usando.
       match /colaboradores/{colId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'termos') || naEmpresaCom(empresaId, 'almoxarifado')
-          || naEmpresaCom(empresaId, 'colaboradores');
-        allow create, update: if (isAdmin() || naEmpresaCom(empresaId, 'termos') || naEmpresaCom(empresaId, 'colaboradores'))
+        allow get: if isAdmin() || ((naEmpresaCom(empresaId, 'termos') || naEmpresaCom(empresaId, 'almoxarifado')
+          || naEmpresaCom(empresaId, 'colaboradores')) && (resource == null ? true : unidLer(resource.data)));
+        allow list: if isAdmin() || ((naEmpresaCom(empresaId, 'termos') || naEmpresaCom(empresaId, 'almoxarifado')
+          || naEmpresaCom(empresaId, 'colaboradores')) && unidLer(resource.data));
+        allow create, update: if (isAdmin() || ((naEmpresaCom(empresaId, 'termos') || naEmpresaCom(empresaId, 'colaboradores'))
+            && (resource == null ? true : unidGravar(resource.data)) && unidGravar(request.resource.data)))
           && request.resource.data.get('nome', '') is string && request.resource.data.get('nome', '').size() > 0
           && request.resource.data.get('jornada', {}) is map
           && request.resource.data.get('atualizadoPor', '') == myEmail();
@@ -507,11 +524,12 @@ service cloud.firestore {
       }
       // Termo: não se apaga (cancela). Depois de emitido, os dados copiados (colaborador, itens, cláusulas) não mudam.
       match /termos/{termoId} {
-        allow read: if isAdmin() || naEmpresaCom(empresaId, 'termos');
-        allow create: if (isAdmin() || naEmpresaCom(empresaId, 'termos'))
+        allow get: if isAdmin() || (naEmpresaCom(empresaId, 'termos') && (resource == null ? true : unidLer(resource.data)));
+        allow list: if isAdmin() || (naEmpresaCom(empresaId, 'termos') && unidLer(resource.data));
+        allow create: if (isAdmin() || (naEmpresaCom(empresaId, 'termos') && unidGravar(request.resource.data)))
           && request.resource.data.get('numero', 0) is int && request.resource.data.get('numero', 0) > 0
           && request.resource.data.get('atualizadoPor', '') == myEmail();
-        allow update: if (isAdmin() || naEmpresaCom(empresaId, 'termos'))
+        allow update: if (isAdmin() || (naEmpresaCom(empresaId, 'termos') && unidGravar(resource.data) && unidGravar(request.resource.data)))
           && request.resource.data.get('atualizadoPor', '') == myEmail()
           && (resource.data.get('origem', '') == 'sigati' || isAdmin()
               || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['numero', 'colaborador', 'itens', 'ativoIds', 'clausulas', 'empresa', 'emitidoEm', 'emitidoPor']));
