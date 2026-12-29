@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261228g">
+<link rel="stylesheet" href="/assets/portal.css?v=20261228h">
 </head>
 <body class="portal">
 
@@ -717,6 +717,8 @@
     <section class="p-page" data-page="octopus" aria-label="Octopus, gestão da Axia" hidden>
       <div class="cfg-tabs" id="ocAbas" role="tablist" aria-label="Octopus">
         <button type="button" role="tab" class="cfg-tab on" data-aba="orcamentos">Orçamentos</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="contratos">Contratos</button>
+        <button type="button" role="tab" class="cfg-tab" data-aba="financeiro">Financeiro</button>
         <button type="button" role="tab" class="cfg-tab" data-aba="entidades">Clientes e fornecedores</button>
         <button type="button" role="tab" class="cfg-tab" data-aba="servicos">Serviços</button>
         <button type="button" role="tab" class="cfg-tab" data-aba="produtos">Produtos</button>
@@ -1425,6 +1427,127 @@
   </form>
 </dialog>
 
+<!-- ===== OCTOPUS: contrato ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgOcContrato" aria-labelledby="fcTitulo">
+  <form id="formOcContrato" method="dialog" novalidate autocomplete="off">
+    <h2 id="fcTitulo">Contrato</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Cliente *</span><select id="fc_clienteId"></select></label>
+      <label class="f-field"><span>Situação</span><select id="fc_situacao"><option>Ativo</option><option>Suspenso</option><option>Encerrado</option></select></label>
+      <label class="f-field f-span"><span>Título *</span><input id="fc_titulo" type="text" autocomplete="off" maxlength="160"></label>
+      <label class="f-field"><span>Início *</span><input id="fc_inicio" type="date" autocomplete="off"></label>
+      <label class="f-field"><span>Término (vazio = sem prazo)</span><input id="fc_fim" type="date" autocomplete="off"></label>
+      <label class="f-field"><span>Valor mensal (R$) *</span><input id="fc_valor" type="text" autocomplete="off" maxlength="20" inputmode="decimal"></label>
+      <label class="f-field"><span>Dia do vencimento</span><input id="fc_dia" type="number" autocomplete="off" min="1" max="31"></label>
+      <label class="f-field"><span>Índice de reajuste</span><select id="fc_indice"></select></label>
+      <label class="f-field"><span>Próximo reajuste</span><input id="fc_proximoReajuste" type="date" autocomplete="off"></label>
+      <label class="f-field"><span>Avisar antes do término (dias)</span><input id="fc_avisoDias" type="number" autocomplete="off" min="1" max="365"></label>
+      <label class="f-field"><span>Link do contrato assinado</span><input id="fc_link" type="url" autocomplete="off" placeholder="https://" maxlength="500"></label>
+      <label class="f-field f-span"><span>O que está incluído</span><textarea id="fc_objeto" rows="3" maxlength="4000"></textarea></label>
+      <label class="f-field f-span"><span>Observações internas</span><textarea id="fc_observacoes" rows="2" maxlength="4000"></textarea></label>
+    </div>
+    <fieldset class="iv-grupo" id="fcAcoes"><legend>Reajuste e renovação</legend>
+    <div class="f-grid">
+      <label class="f-field"><span>Reajuste (%)</span><input id="fc_pct" type="text" autocomplete="off" maxlength="10" inputmode="decimal" placeholder="4,83"></label>
+      <label class="f-field"><span>Vale a partir de</span><input id="fc_desde" type="date" autocomplete="off"></label>
+    </div>
+    <div class="row-btns">
+      <button type="button" class="pill-btn btn-ghost" id="btnFcReajustar">Aplicar reajuste</button>
+      <button type="button" class="pill-btn btn-ghost" id="btnFcRenovar">Renovar por 12 meses</button>
+    </div></fieldset>
+    <div id="fcHistBox"><p class="muted small">Valores do contrato</p><ul class="fn-hist" id="fcHistorico"></ul></div>
+    <p class="msg" id="fcMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" id="btnFcExcluir" hidden>Excluir</button>
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnFcSalvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== OCTOPUS: conta a pagar ou a receber ===== -->
+<dialog class="p-dialog" id="dlgOcLanc" aria-labelledby="flTitulo">
+  <form id="formOcLanc" method="dialog" novalidate autocomplete="off">
+    <h2 id="flTitulo">Conta a pagar ou a receber</h2>
+    <div class="f-grid">
+      <label class="f-field f-span"><span>Descrição *</span><input id="fl_descricao" type="text" autocomplete="off" maxlength="200"></label>
+      <label class="f-field"><span>Cliente ou fornecedor</span><select id="fl_entidadeId"></select></label>
+      <label class="f-field"><span>Categoria</span><input id="fl_categoria" type="text" autocomplete="off" maxlength="60" list="fldlCategorias"></label>
+      <label class="f-field"><span>Vencimento *</span><input id="fl_vencimento" type="date" autocomplete="off"></label>
+      <label class="f-field"><span>Valor (R$) *</span><input id="fl_valor" type="text" autocomplete="off" maxlength="20" inputmode="decimal"></label>
+      <label class="f-field"><span>Tipo</span><select id="fl_natureza"><option value="variavel">Variável</option><option value="fixa">Fixa</option></select></label>
+      <label class="f-field" id="flBoxVezes"><span>Repetir por (meses)</span><input id="fl_vezes" type="number" min="1" max="60" autocomplete="off"></label>
+      <label class="f-field"><span>Nota fiscal</span><input id="fl_nf" type="text" autocomplete="off" maxlength="60"></label>
+      <label class="f-field f-span"><span>Observações</span><textarea id="fl_observacoes" rows="2" maxlength="4000"></textarea></label>
+    </div>
+    <datalist id="fldlCategorias"></datalist>
+    <p class="msg" id="flMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" id="btnFlCancelar" hidden>Cancelar conta</button>
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnFlSalvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== OCTOPUS: registrar pagamento ===== -->
+<dialog class="p-dialog" id="dlgOcBaixa" aria-labelledby="fbTitulo">
+  <form id="formOcBaixa" method="dialog" novalidate autocomplete="off">
+    <h2 id="fbTitulo">Registrar pagamento</h2>
+    <p class="muted small" id="fbDesc"></p>
+    <div class="f-grid">
+      <label class="f-field"><span>Data</span><input id="fb_data" type="date" autocomplete="off"></label>
+      <label class="f-field"><span>Valor (R$)</span><input id="fb_valor" type="text" autocomplete="off" maxlength="20" inputmode="decimal"></label>
+      <label class="f-field"><span>Forma</span><select id="fb_forma"></select></label>
+      <label class="f-check f-span" id="fbBoxResto" hidden><input type="checkbox" id="fb_resto" checked> <span id="fbResto"></span></label>
+    </div>
+    <p class="msg" id="fbMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnFbSalvar">Registrar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== OCTOPUS: conta fixa ===== -->
+<dialog class="p-dialog" id="dlgOcFixa" aria-labelledby="frTitulo">
+  <form id="formOcFixa" method="dialog" novalidate autocomplete="off">
+    <h2 id="frTitulo">Conta fixa</h2>
+    <div class="f-grid">
+      <label class="f-field"><span>Tipo</span><select id="fr_tipo"><option value="pagar">A pagar</option><option value="receber">A receber</option></select></label>
+      <label class="f-field"><span>Cliente ou fornecedor</span><select id="fr_entidadeId"></select></label>
+      <label class="f-field f-span"><span>Descrição *</span><input id="fr_descricao" type="text" autocomplete="off" maxlength="160"></label>
+      <label class="f-field"><span>Categoria</span><input id="fr_categoria" type="text" autocomplete="off" maxlength="60" list="fldlCategorias"></label>
+      <label class="f-field"><span>Valor mensal (R$) *</span><input id="fr_valor" type="text" autocomplete="off" maxlength="20" inputmode="decimal"></label>
+      <label class="f-field"><span>Dia do vencimento</span><input id="fr_dia" type="number" autocomplete="off" min="1" max="31"></label>
+      <label class="f-field"><span>Início *</span><input id="fr_inicio" type="date" autocomplete="off"></label>
+      <label class="f-field"><span>Término (opcional)</span><input id="fr_fim" type="date" autocomplete="off"></label>
+      <label class="f-check f-span"><input type="checkbox" id="fr_ativo" checked> Ativa: criar a conta de cada mês</label>
+    </div>
+    <p class="msg" id="frMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnFrSalvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== OCTOPUS: contas a receber ===== -->
+<dialog class="p-dialog" id="dlgOcParcelas" aria-labelledby="fpTitulo">
+  <form id="formOcParcelas" method="dialog" novalidate autocomplete="off">
+    <h2 id="fpTitulo">Contas a receber</h2>
+    <p class="muted small">Confira as datas e os valores antes de gerar.</p>
+    <div class="oc-contatos" id="fpLinhas"></div>
+    <p class="small" id="fpSoma" aria-live="polite"></p>
+    <p class="msg" id="fpMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Agora não</button>
+      <button type="button" class="pill-btn btn-ghost" id="fpContrato">Criar contrato</button>
+      <button type="button" class="pill-btn btn-primary" id="btnFpGerar">Gerar contas</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ===== OCTOPUS: serviço ===== -->
 <dialog class="p-dialog" id="dlgOcServico" aria-labelledby="ocSerTitulo">
   <form id="formOcServico" method="dialog" novalidate autocomplete="off">
@@ -1985,6 +2108,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261228g"></script>
+<script type="module" src="/portal/portal.js?v=20261228h"></script>
 </body>
 </html>

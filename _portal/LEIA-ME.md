@@ -357,3 +357,13 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Pagamento de projetos: 50% na aprovação e saldo em até 3x quando o total passa de R$ 3.000; até esse valor, saldo na entrega (suposição, a confirmar). Demais: a combinar. Validade padrão de 15 dias (suposição).
 - Numeração em transação (`contadores/orcamentos`), única para os dois modelos. Mudar depois de Enviado soma revisão; Aprovado trava o conteúdo.
 - Regras do Firestore não mudam. Volta: ramo `backup-antes-octopus-o2`.
+
+## OCTOPUS, etapas O3 (contratos) e O4 (financeiro) (publicadas em 28/12/2026, aguardando validação)
+- `portal/octopus-financeiro.js`. Coleções em `octopus/axia/`: `contratos`, `recorrentes` (contas fixas), `lancamentos` (a pagar e a receber), `contadores/contratos`. As regras do Firestore não mudam.
+- Geração mensal: ao abrir o Octopus, contratos ativos e contas fixas criam as contas do mês atual e do próximo, em transação que avança `geradoAte`. O id do lançamento leva o mês (`ctr-{id}-AAAA-MM`), então nunca duplica. Cadastro novo não cria conta com vencimento que já passou.
+- Contrato: histórico de valores com data (`valores`), reajuste corrige as contas em aberto a partir da data, suspender ou encerrar cancela as futuras (`canceladoAuto`), renovar estende o término sem pular mês.
+- Orçamento aprovado: "Gerar contas" cria a entrada na aprovação e o saldo a cada 30 dias (datas editáveis; suposição a confirmar); a parte mensal vira contrato. Com contas geradas, a situação do orçamento não volta.
+- Baixa parcial mantém o restante em aberto. "Reserve para o DAS" = recebido no mês x alíquota efetiva (estimativa; quem define é o contador).
+- Leituras: no login só `entidades`, `contratos` e lançamentos em aberto; os pagos são lidos por ano.
+- "Cobrar" só abre o WhatsApp com a mensagem pronta. Boleto/Pix automático (O5) depende do banco; NFS-e (O6) depois.
+- Volta: ramo `backup-antes-octopus-o3o4`.

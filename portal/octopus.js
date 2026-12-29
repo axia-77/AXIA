@@ -1,4 +1,4 @@
-// OCTOPUS: gestão da Axia Suporte PME (28/12/2026). Etapa O1: clientes e fornecedores, serviços e produtos.
+// OCTOPUS: gestão da Axia Suporte PME (28/12/2026). Cadastros e avisos; orçamentos, contratos e financeiro ficam em arquivos próprios.
 //
 // Só a conta dona da Axia abre (DONO). Quem garante são as regras do Firestore (octopus/axia/**), não a tela.
 // Este arquivo é público: nenhum dado de cliente, valor ou chave entra aqui.
@@ -14,7 +14,8 @@
 //         revenda: { unidade, preco, custo, ncm }, patrimonio: { quantidade, numSerie, dataCompra, valorCompra, garantiaAte, situacao, local }, ativo, ... }
 // Dos contatos guardamos só dia e mês do aniversário. O orçamento (O2) vai copiar os dados do cliente e dos itens, como os termos do APIS.
 
-import { criarOrcamentos } from "./octopus-orcamentos.js?v=20261228g";
+import { criarOrcamentos } from "./octopus-orcamentos.js?v=20261228h";
+import { criarFinanceiro } from "./octopus-financeiro.js?v=20261228h";
 
 export const DONO = "contato@axiasuporte.com.br";
 export const SITUACOES_CLIENTE = ["Ativo", "Prospecto", "Inativo"];
@@ -97,8 +98,9 @@ const siteSeguro = (u) => { const s = String(u || "").trim(); if (!s) return "";
 export function criarOctopus(ctx) {
   const { db, fs, estado, el, $, setMsg, baixarCsv } = ctx;
   const { doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, serverTimestamp } = fs;
-  const COLECOES = ["entidades", "servicos", "produtos", "orcamentos", "config"];
-  const st = { iniciado: false, aba: "orcamentos", entidades: [], servicos: [], produtos: [], orcamentos: [], config: [], sitOrc: "", carregou: {}, unsubs: {}, busca: "", papel: "", situacao: "", mes: "", finalidade: "",
+  const COLECOES = ["entidades", "servicos", "produtos", "orcamentos", "config"]; // contratos e financeiro: octopus-financeiro.js
+  const FIN = () => ({ contratos: [], recorrentes: [], abertos: [], pagos: [], anoPagos: "", mesFin: "", sitCtr: "", visaoFin: "contas", tipoFin: "", sitFin: "" });
+  const st = { ...FIN(), iniciado: false, aba: "orcamentos", entidades: [], servicos: [], produtos: [], orcamentos: [], config: [], sitOrc: "", carregou: {}, unsubs: {}, busca: "", papel: "", situacao: "", mes: "", finalidade: "",
     edEnt: null, edSer: null, edPro: null, contatos: [], ibge: "", ibgeCidade: "" };
   const col = (n) => collection(db, "octopus", "axia", n);
   const moeda = (v) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -113,25 +115,29 @@ export function criarOctopus(ctx) {
   const falha = (o, err) => "Não foi possível " + o + ": " + (err.code || err.message);
 
   /* ---------- entrada ---------- */
-  function ouvir(nome) {
+  const parar = (nome) => { if (st.unsubs[nome]) st.unsubs[nome](); delete st.unsubs[nome]; st.carregou[nome] = false; };
+  function ouvir(nome, consulta) {
     if (st.unsubs[nome]) return;
     const chave = nome === "entidades" ? nomeEnt : (x) => x.nome || "";
-    st.unsubs[nome] = onSnapshot(col(nome), (s) => {
+    st.unsubs[nome] = onSnapshot(consulta || col(nome), (s) => {
       st[nome] = s.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(chave(a)).localeCompare(String(chave(b)), "pt-BR"));
       st.carregou[nome] = true;
       contador(); render();
+      if (st.iniciado) fin.gerar();
     }, (err) => { delete st.unsubs[nome]; if (st.iniciado) setMsg($("ocMsg"), falha("carregar", err), true); });
   }
-  /** Chamado no login do dono: mantém o número de aniversários no menu, mesmo sem abrir o Octopus. */
-  function vigiar() { ouvir("entidades"); }
+  /** Chamado no login do dono: mantém o número de avisos no menu, mesmo sem abrir o Octopus. */
+  function vigiar() { ouvir("entidades"); fin.escutarBase(); }
   async function entrar() {
     if (!st.iniciado) { st.iniciado = true; ligarEventos(); }
-    COLECOES.forEach(ouvir);
+    COLECOES.forEach((n) => ouvir(n));
+    fin.escutarTudo();
     render();
+    fin.gerar();
   }
   function sair() {
     Object.values(st.unsubs).forEach((u) => u());
-    Object.assign(st, { unsubs: {}, iniciado: false, entidades: [], servicos: [], produtos: [], orcamentos: [], config: [], carregou: {}, busca: "", sitOrc: "", papel: "", situacao: "", mes: "", finalidade: "", edEnt: null, edSer: null, edPro: null, contatos: [] });
+    Object.assign(st, FIN(), { unsubs: {}, iniciado: false, entidades: [], servicos: [], produtos: [], orcamentos: [], config: [], carregou: {}, busca: "", sitOrc: "", papel: "", situacao: "", mes: "", finalidade: "", edEnt: null, edSer: null, edPro: null, contatos: [] });
     ["ocConteudo", "ocAlerta"].forEach((i) => { if ($(i)) $(i).textContent = ""; });
     contador();
   }
@@ -143,8 +149,8 @@ export function criarOctopus(ctx) {
   }
   function contador() {
     const b = $("cntOctopus"); if (!b) return;
-    const n = alertas().filter((a) => a.dias <= 0).length;
-    b.hidden = !n; b.textContent = String(n); b.title = n + " aniversário(s) sem mensagem";
+    const n = alertas().filter((a) => a.dias <= 0).length + fin.avisos().reduce((s, a) => s + a.n, 0);
+    b.hidden = !n; b.textContent = String(n); b.title = n + " aviso(s) no Octopus";
   }
   function mensagem(a) {
     if (!a.empresa) return "Olá, " + String(a.nome || "").split(" ")[0] + "! A equipe da Axia Suporte PME deseja um feliz aniversário, com muita saúde e sucesso.";
@@ -155,6 +161,8 @@ export function criarOctopus(ctx) {
   function renderAlerta() {
     const box = $("ocAlerta"), l = alertas();
     box.textContent = "";
+    const av = fin.avisos();
+    if (av.length) box.appendChild(el("section", { class: "p-card oc-alerta", "aria-label": "Avisos do financeiro" }, [el("h2", { text: "Atenção" }), el("ul", { class: "oc-aniv" }, av.map((a) => el("li", {}, [etiqueta(a.etiqueta, a.classe), el("span", { class: "oc-aniv-n", text: a.texto }), el("span", { class: "oc-acoes" }, [botao(a.acao[0], "lnk-btn", a.acao[1])])])))]));
     if (!l.length) return;
     const ul = el("ul", { class: "oc-aniv" });
     l.forEach((a) => {
@@ -173,7 +181,9 @@ export function criarOctopus(ctx) {
     box.appendChild(el("section", { class: "p-card oc-alerta", "aria-label": "Aniversários" }, [el("h2", { text: "Aniversários" }), ul, el("p", { class: "muted small", text: "A mensagem abre pronta para você revisar e enviar. O aviso some quando você marca \"Já enviei\"." })]));
   }
 
-  const orc = criarOrcamentos({ db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, semAcento, formatarDoc, formatarTel, limparDoc, documentoValido,
+  const fin = criarFinanceiro({ db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, semAcento, baixarCsv, ouvir, parar,
+    etiqueta: (...a) => etiqueta(...a), campoBusca: (...a) => campoBusca(...a), seletor: (...a) => seletor(...a), lista: (...a) => lista(...a), dupla: (...a) => dupla(...a), vazio: (...a) => vazio(...a), prepararExcluir: (...a) => prepararExcluir(...a), render: () => render() });
+  const orc = criarOrcamentos({ fin, db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, semAcento, formatarDoc, formatarTel, limparDoc, documentoValido,
     etiqueta: (...a) => etiqueta(...a), campoBusca: (...a) => campoBusca(...a), seletor: (...a) => seletor(...a), lista: (...a) => lista(...a), dupla: (...a) => dupla(...a), render: () => render() });
 
   /* ---------- telas ---------- */
@@ -184,7 +194,7 @@ export function criarOctopus(ctx) {
     if (st.aba === "config" && $("ocConteudo").querySelector("form") && $("ocConteudo").contains(document.activeElement)) return; // não apaga o que está sendo digitado
     const box = $("ocConteudo"), foco = document.activeElement && document.activeElement.id === "ocBusca" ? document.activeElement.selectionStart : null;
     box.textContent = "";
-    ({ orcamentos: orc.renderLista, config: orc.renderConfig, entidades: renderEntidades, servicos: renderServicos, produtos: renderProdutos })[st.aba](box);
+    ({ orcamentos: orc.renderLista, config: orc.renderConfig, entidades: renderEntidades, servicos: renderServicos, produtos: renderProdutos, contratos: fin.renderContratos, financeiro: fin.renderFinanceiro })[st.aba](box);
     if (foco !== null && $("ocBusca")) { $("ocBusca").focus(); $("ocBusca").setSelectionRange(foco, foco); }
   }
   function campoBusca(rotulo) {
@@ -478,6 +488,7 @@ export function criarOctopus(ctx) {
     if (!reg) return;
     const usado = colecao === "entidades" && st.produtos.filter((p) => p.fornecedorId === reg.id).length;
     if (colecao === "entidades" && st.orcamentos.some((o) => o.clienteId === reg.id)) return setMsg(msg, "Este cadastro tem orçamentos. Mude a situação para Inativo.", true);
+    if (colecao === "entidades" && (st.contratos.some((c) => c.clienteId === reg.id) || st.abertos.concat(st.pagos).some((l) => l.entidadeId === reg.id) || st.recorrentes.some((l) => l.entidadeId === reg.id))) return setMsg(msg, "Este cadastro tem contrato ou contas no financeiro. Mude a situação para Inativo.", true);
     if (usado) return setMsg(msg, "É fornecedor de " + usado + " produto(s). Mude a situação para Inativo ou troque o fornecedor antes.", true);
     if (btn.dataset.ok !== reg.id) { btn.dataset.ok = reg.id; btn.textContent = "Confirmar exclusão"; return setMsg(msg, "Não dá para desfazer. Para guardar o histórico, prefira deixar inativo.", true); }
     btn.disabled = true;
@@ -489,7 +500,7 @@ export function criarOctopus(ctx) {
   function ligarEventos() {
     if (ligarEventos.feito) return;
     ligarEventos.feito = true;
-    orc.ligarEventos();
+    orc.ligarEventos(); fin.ligarEventos();
     document.querySelectorAll("#ocAbas .cfg-tab").forEach((b) => b.addEventListener("click", () => { b.focus(); st.aba = b.dataset.aba; st.busca = ""; setMsg($("ocMsg"), ""); render(); }));
     $("oc_tipo").addEventListener("change", ajustarTipo);
     $("btnOcCnpj").addEventListener("click", buscarCnpj);

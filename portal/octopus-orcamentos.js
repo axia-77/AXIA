@@ -61,7 +61,7 @@ export function somarDias(iso, n) { const [a, m, d] = String(iso).split("-").map
 export const situacaoReal = (o, hoje) => (o.situacao === "Enviado" && somarDias(o.data, o.validadeDias) < hoje ? "Vencido" : o.situacao || "Rascunho");
 
 export function criarOrcamentos(h) {
-  const { db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, etiqueta, campoBusca, seletor, lista, dupla, semAcento, formatarDoc, formatarTel, limparDoc, documentoValido, render } = h;
+  const { db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, etiqueta, campoBusca, seletor, lista, dupla, fin, semAcento, formatarDoc, formatarTel, limparDoc, documentoValido, render } = h;
   const { doc, setDoc, deleteDoc, runTransaction } = fs;
   const hojeIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const dataBr = (i) => (i ? i.split("-").reverse().join("/") : "");
@@ -83,7 +83,7 @@ export function criarOrcamentos(h) {
       const s = situacaoReal(o, hoje), t = o.totais || { unico: {}, mensal: {} };
       return [dupla(o.codigo + (o.revisao ? " rev. " + o.revisao : ""), dataBr(o.data) + " · " + (o.modelo === "proposta" ? "Proposta" : "Orçamento")), dupla(nomeEnt(o.cliente), o.titulo),
         dupla(t.unico.total || !t.mensal.total ? moeda(t.unico.total) : moeda(t.mensal.total) + "/mês", t.unico.total && t.mensal.total ? "+ " + moeda(t.mensal.total) + "/mês" : "", "num"),
-        el("td", {}, [etiqueta(s, CLASSE[s])]), el("td", { class: "oc-acoes" }, [botao(o.situacao === "Aprovado" ? "Ver" : "Editar", "lnk-btn", () => abrir(o.id)), botao("PDF", "lnk-btn", () => imprimir(o)), botao("Duplicar", "lnk-btn", () => duplicar(o))])];
+        el("td", {}, [etiqueta(s, CLASSE[s])]), el("td", { class: "oc-acoes" }, [botao(o.situacao === "Aprovado" ? "Ver" : "Editar", "lnk-btn", () => abrir(o.id)), botao("PDF", "lnk-btn", () => imprimir(o)), botao("Duplicar", "lnk-btn", () => duplicar(o)), fin.pendente(o) ? botao("Gerar contas", "lnk-btn", () => fin.abrirParcelas(o)) : null])];
     }, abrir, (o) => o.situacao === "Recusado");
   }
 
@@ -99,7 +99,7 @@ export function criarOrcamentos(h) {
   function abrir(id) { const o = st.orcamentos.find((x) => x.id === id); if (!o) return; ref = o; ed = Object.assign(base(o.modelo), copia(o)); mostrar(); }
   function duplicar(o) {
     const n = Object.assign(base(o.modelo), copia(o)), b = base(o.modelo);
-    ["id", "numero", "codigo", "enviadoEm", "aprovadoEm", "recusadoEm", "totais", "atualizadoPor"].forEach((k) => delete n[k]);
+    ["id", "numero", "codigo", "enviadoEm", "aprovadoEm", "recusadoEm", "totais", "faturado", "atualizadoPor"].forEach((k) => delete n[k]);
     // Cópia nova: data, validade, alíquotas e condições de hoje; os preços são os do original.
     Object.assign(n, { situacao: "Rascunho", revisao: 0, data: b.data, validadeDias: b.validadeDias, aliqServico: b.aliqServico, aliqMaterial: b.aliqMaterial, condicoes: b.condicoes });
     ref = null; ed = n; mostrar();
@@ -243,6 +243,8 @@ export function criarOrcamentos(h) {
       if (ref && ref.situacao === "Enviado" && cano(ed) !== cano(Object.assign(base(ref.modelo), copia(ref)))) ed.revisao = (ref.revisao || 0) + 1;
     }
     if (ed.situacao !== (ref ? ref.situacao : "Rascunho")) { const c = { Enviado: "enviadoEm", Aprovado: "aprovadoEm", Recusado: "recusadoEm" }[ed.situacao]; if (c) ed[c] = hoje; }
+    if (travado() && ed.situacao !== "Aprovado" && fin.temContas(ref)) return erro("Este orçamento já gerou contas a receber ou contrato. Cancele-os antes de mudar a situação.");
+    const aprovou = ed.situacao === "Aprovado" && !travado();
     btns.forEach((b) => { b.disabled = true; });
     try {
       if (!ref) {
@@ -255,11 +257,12 @@ export function criarOrcamentos(h) {
         ed.id = novoId("o");
       }
       const { id, ...dados } = ed;
-      await setDoc(doc(col("orcamentos"), id), Object.assign({}, travado() ? { situacao: ed.situacao, aprovadoEm: ed.aprovadoEm || "", enviadoEm: ed.enviadoEm || "", recusadoEm: ed.recusadoEm || "" } : dados, carimbo(!ref)), { merge: true });
+      await setDoc(doc(col("orcamentos"), id), Object.assign({}, travado() ? { situacao: ed.situacao, aprovadoEm: ed.aprovadoEm || "", enviadoEm: ed.enviadoEm || "", recusadoEm: ed.recusadoEm || "", faturado: ed.situacao === "Aprovado" && !!ref.faturado } : dados, carimbo(!ref)), { merge: true });
       const salvo = copia(ed);
       $("dlgOcOrc").close(); ref = null;
       setMsg($("ocMsg"), salvo.codigo + " salvo.");
       if (imprimirDepois) imprimir(salvo);
+      else if (aprovou) fin.abrirParcelas(salvo);
     } catch (err) { erro(falha("salvar", err)); }
     finally { btns.forEach((b) => { b.disabled = false; }); }
   }
