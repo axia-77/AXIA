@@ -323,7 +323,7 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Envelope (`#mailBtn`): visitante escreve para o e-mail de contato do site; aparelho da equipe (`axia-nao-contar`) abre o Gmail na conta padrão do navegador.
 - Voltar atrás: ramo `backup-antes-login-unico`.
 
-## Serviços de TI: editar, excluir e mover (publicado em 28/12/2026, aguardando validação)
+## Serviços de TI: editar, excluir e mover (publicado e VALIDADO em 28/12/2026)
 - Editar e Excluir em cada linha; seleção com "Mover para outra empresa" (só a Axia) e "Excluir" (gestão). A importação pede a empresa de destino.
 - Mover copia e apaga no mesmo lote. Ficam na origem: cadastros com senha já migrada ou arquivo no Drive, e os que já existem no destino.
 - Volta: ramo `backup-antes-servicos-mover`.
