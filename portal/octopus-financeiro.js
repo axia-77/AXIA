@@ -8,7 +8,7 @@
 // Contratos e contas fixas geram o mês atual e o próximo quando o Octopus abre, numa transação que avança "geradoAte": nunca duplica.
 // Este arquivo é público: valores e nomes ficam só no banco.
 
-import { parcelar, aliquotaEm, somarDias } from "./octopus-orcamentos.js?v=20261228h";
+import { parcelar, aliquotaEm, somarDias } from "./octopus-orcamentos.js?v=20261229a";
 
 const CAT_REC = ["Projetos", "Serviços avulsos", "Contratos", "Revenda de produtos", "Outras receitas"];
 const CAT_PAG = ["Impostos (DAS)", "Contador", "Software e hospedagem", "Telefone e internet", "Produtos para revenda", "Combustível e transporte", "Equipamentos", "Taxas bancárias", "Terceiros", "Pró-labore", "Outras despesas"];
@@ -61,7 +61,7 @@ export function resumoMes(lancs, ym, hoje, aliqDe) {
 }
 
 export function criarFinanceiro(h) {
-  const { db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, etiqueta, campoBusca, seletor, lista, dupla, vazio, semAcento, baixarCsv, ouvir, parar, render, prepararExcluir } = h;
+  const { db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, etiqueta, campoBusca, seletor, lista, dupla, vazio, semAcento, baixarCsv, ouvir, parar, render, prepararExcluir, cob } = h;
   const { doc, setDoc, getDocs, runTransaction, writeBatch, query, where } = fs;
   const hoje = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const br = (i) => (i ? i.split("-").reverse().join("/") : "");
@@ -118,6 +118,8 @@ export function criarFinanceiro(h) {
     if (p.length) l.push({ n: p.length, classe: "b-fora", etiqueta: "Atrasado", texto: p.length + " conta(s) a pagar, " + soma(p), acao: ["Ver", fin("pagar")] });
     if (r.length) l.push({ n: r.length, classe: "b-fora", etiqueta: "Atrasado", texto: r.length + " conta(s) a receber, " + soma(r), acao: ["Ver", fin("receber")] });
     if (b.length) l.push({ n: b.length, classe: "b-lento", etiqueta: "Até 3 dias", texto: b.length + " conta(s) a pagar, " + soma(b), acao: ["Ver", () => { fin("pagar")(); st.sitFin = "proximos"; render(); }] });
+    const q = cob.fila();
+    if (q.length) l.push({ n: q.length, classe: "b-lento", etiqueta: "Cobrar", texto: q.length + " lembrete(s) ou cobrança(s) para enviar, " + soma(q.map((x) => x.l)), acao: ["Ver", () => { fin("receber")(); st.visaoFin = "cobrancas"; render(); }] });
     st.contratos.filter((c) => c.situacao === "Ativo").forEach((c) => {
       const abrir = ["Abrir", () => abrirContrato(c.id)];
       if (c.fim && c.fim <= somarDias(h0, c.avisoDias || 60)) l.push({ n: 1, classe: c.fim < h0 ? "b-fora" : "b-lento", etiqueta: c.fim < h0 ? "Vencido" : "Vence", texto: "Contrato " + c.codigo + " de " + c.clienteNome + (c.fim < h0 ? " terminou em " : " termina em ") + br(c.fim), acao: abrir });
@@ -261,7 +263,8 @@ export function criarFinanceiro(h) {
       kpi("RESERVE PARA O DAS", r.semAliquota ? "—" : moeda(r.das), r.semAliquota ? "informe a alíquota em Dados da Axia" : "estimativa sobre o recebido")]));
     box.appendChild(el("div", { class: "row-btns iv-barra" }, [botao("+ A receber", "pill-btn btn-primary sq-btn", () => abrirLanc(null, "receber")), botao("+ A pagar", "pill-btn btn-ghost", () => abrirLanc(null, "pagar")), botao("+ Conta fixa", "pill-btn btn-ghost", () => abrirFixa(null))]));
     const v = st.visaoFin || "contas";
-    box.appendChild(el("div", { class: "cfg-filtros" }, [seletor("Visão", "visaoFin", [["contas", "Contas do mês"], ["fixas", "Contas fixas"], ["fluxo", "Fluxo de caixa"], ["categorias", "Por categoria"]])]));
+    box.appendChild(el("div", { class: "cfg-filtros" }, [seletor("Visão", "visaoFin", [["contas", "Contas do mês"], ["cobrancas", "Cobranças de hoje"], ["fixas", "Contas fixas"], ["fluxo", "Fluxo de caixa"], ["categorias", "Por categoria"]])]));
+    if (v === "cobrancas") return cob.renderFila(box);
     if (v === "fixas") return renderFixas(box);
     if (v === "fluxo") return renderFluxo(box);
     if (v === "categorias") return renderCategorias(box);
@@ -277,17 +280,12 @@ export function criarFinanceiro(h) {
       const rec = l.tipo === "receber", pago = l.situacao === "pago", atras = !pago && l.vencimento < h0;
       const tr = el("tr", { class: "iv-linha" }, [dupla(br(l.vencimento), pago ? (rec ? "recebida " : "paga ") + br(l.pagoEm) : ""), dupla(l.descricao, [l.entidadeNome, l.categoria].filter(Boolean).join(" · ")), el("td", { class: "num " + (rec ? "fn-rec" : "fn-pag") }, [el("b", { text: (rec ? "+ " : "- ") + moeda(pago ? l.valorPago : l.valor) })]),
         el("td", {}, [etiqueta(pago ? (rec ? "Recebida" : "Paga") : atras ? "Atrasada" : "Em aberto", pago ? "b-ok" : atras ? "b-fora" : "b-lento")]),
-        el("td", { class: "oc-acoes" }, [pago ? botao("Desfazer", "lnk-btn", () => desfazer(l)) : botao(rec ? "Receber" : "Pagar", "lnk-btn", () => abrirBaixa(l)), !pago && rec ? cobrar(l, atras) : null])]);
+        el("td", { class: "oc-acoes" }, [pago ? botao("Desfazer", "lnk-btn", () => desfazer(l)) : botao(rec ? "Receber" : "Pagar", "lnk-btn", () => abrirBaixa(l)), !pago && rec ? botao("Cobrar", "lnk-btn", () => cob.abrir(l)) : null])]);
       tr.addEventListener("click", () => abrirLanc(l.id)); tb.appendChild(tr);
     });
     box.appendChild(tabela(["Vencimento", "Conta", "Valor", "Situação", "Ações"], tb));
   }
   const tabela = (cab, tb) => el("div", { class: "tbl-wrap" }, [el("table", { class: "u-table oc-tabela" }, [el("thead", {}, [el("tr", {}, cab.map((c) => el("th", { text: c })))]), tb])]);
-  function cobrar(l, atras) {
-    const e = st.entidades.find((x) => x.id === l.entidadeId), k = e && ((e.contatos || []).find((x) => x.financeiro) || (e.contatos || []).find((x) => x.principal));
-    const wa = e && whats((k && k.telefone) || e.telefone, "Olá" + (k ? ", " + k.nome.split(" ")[0] : "") + "! " + (atras ? "Consta em aberto" : "Lembrete do vencimento de") + " " + l.descricao + ", no valor de " + moeda(l.valor) + ", com vencimento em " + br(l.vencimento) + ". " + (atras ? "Se já pagou, por favor desconsidere e me envie o comprovante." : "Qualquer dúvida, estou à disposição.") + " Axia Suporte PME");
-    return wa ? link(wa, "Cobrar") : null;
-  }
   function renderFixas(box) {
     lista(box, "recorrentes", st.recorrentes, ["Nenhuma conta fixa", "Cadastre o que se repete todo mês: contador, internet, sistemas. O lançamento do mês é criado sozinho."], ["Conta", "Dia", "Valor", "Vigência", "Situação"], (r) => [dupla(r.descricao, [r.tipo === "pagar" ? "A pagar" : "A receber", r.entidadeNome, r.categoria].filter(Boolean).join(" · ")), el("td", { text: String(r.dia) }), el("td", { class: "num", text: moeda(r.valor) }), el("td", { text: br(r.inicio) + (r.fim ? " a " + br(r.fim) : "") }), el("td", {}, [etiqueta(r.ativo === false ? "Parada" : "Ativa", r.ativo === false ? "b-sem-dados" : "b-ok")])], abrirFixa, (r) => r.ativo === false);
   }

@@ -14,8 +14,9 @@
 //         revenda: { unidade, preco, custo, ncm }, patrimonio: { quantidade, numSerie, dataCompra, valorCompra, garantiaAte, situacao, local }, ativo, ... }
 // Dos contatos guardamos só dia e mês do aniversário. O orçamento (O2) vai copiar os dados do cliente e dos itens, como os termos do APIS.
 
-import { criarOrcamentos } from "./octopus-orcamentos.js?v=20261228h";
-import { criarFinanceiro } from "./octopus-financeiro.js?v=20261228h";
+import { criarOrcamentos } from "./octopus-orcamentos.js?v=20261229a";
+import { criarCobranca } from "./octopus-cobranca.js?v=20261229a";
+import { criarFinanceiro } from "./octopus-financeiro.js?v=20261229a";
 
 export const DONO = "contato@axiasuporte.com.br";
 export const SITUACOES_CLIENTE = ["Ativo", "Prospecto", "Inativo"];
@@ -127,7 +128,7 @@ export function criarOctopus(ctx) {
     }, (err) => { delete st.unsubs[nome]; if (st.iniciado) setMsg($("ocMsg"), falha("carregar", err), true); });
   }
   /** Chamado no login do dono: mantém o número de avisos no menu, mesmo sem abrir o Octopus. */
-  function vigiar() { ouvir("entidades"); fin.escutarBase(); }
+  function vigiar() { ouvir("entidades"); fin.escutarBase(); ouvir("config"); }
   async function entrar() {
     if (!st.iniciado) { st.iniciado = true; ligarEventos(); }
     COLECOES.forEach((n) => ouvir(n));
@@ -181,7 +182,9 @@ export function criarOctopus(ctx) {
     box.appendChild(el("section", { class: "p-card oc-alerta", "aria-label": "Aniversários" }, [el("h2", { text: "Aniversários" }), ul, el("p", { class: "muted small", text: "A mensagem abre pronta para você revisar e enviar. O aviso some quando você marca \"Já enviei\"." })]));
   }
 
-  const fin = criarFinanceiro({ db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, semAcento, baixarCsv, ouvir, parar,
+  const cob = criarCobranca({ db, fs, el, $, setMsg, st, col, moeda, nomeEnt, whats, botao, carimbo, falha, documentoValido, formatarDoc, formatarTel,
+    etiqueta: (...a) => etiqueta(...a), dupla: (...a) => dupla(...a), vazio: (...a) => vazio(...a), render: () => render() });
+  const fin = criarFinanceiro({ cob, db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, semAcento, baixarCsv, ouvir, parar,
     etiqueta: (...a) => etiqueta(...a), campoBusca: (...a) => campoBusca(...a), seletor: (...a) => seletor(...a), lista: (...a) => lista(...a), dupla: (...a) => dupla(...a), vazio: (...a) => vazio(...a), prepararExcluir: (...a) => prepararExcluir(...a), render: () => render() });
   const orc = criarOrcamentos({ fin, db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, semAcento, formatarDoc, formatarTel, limparDoc, documentoValido,
     etiqueta: (...a) => etiqueta(...a), campoBusca: (...a) => campoBusca(...a), seletor: (...a) => seletor(...a), lista: (...a) => lista(...a), dupla: (...a) => dupla(...a), render: () => render() });
@@ -194,7 +197,7 @@ export function criarOctopus(ctx) {
     if (st.aba === "config" && $("ocConteudo").querySelector("form") && $("ocConteudo").contains(document.activeElement)) return; // não apaga o que está sendo digitado
     const box = $("ocConteudo"), foco = document.activeElement && document.activeElement.id === "ocBusca" ? document.activeElement.selectionStart : null;
     box.textContent = "";
-    ({ orcamentos: orc.renderLista, config: orc.renderConfig, entidades: renderEntidades, servicos: renderServicos, produtos: renderProdutos, contratos: fin.renderContratos, financeiro: fin.renderFinanceiro })[st.aba](box);
+    ({ orcamentos: orc.renderLista, config: (b) => { orc.renderConfig(b); cob.renderConfig(b); }, entidades: renderEntidades, servicos: renderServicos, produtos: renderProdutos, contratos: fin.renderContratos, financeiro: fin.renderFinanceiro })[st.aba](box);
     if (foco !== null && $("ocBusca")) { $("ocBusca").focus(); $("ocBusca").setSelectionRange(foco, foco); }
   }
   function campoBusca(rotulo) {
@@ -500,7 +503,7 @@ export function criarOctopus(ctx) {
   function ligarEventos() {
     if (ligarEventos.feito) return;
     ligarEventos.feito = true;
-    orc.ligarEventos(); fin.ligarEventos();
+    orc.ligarEventos(); fin.ligarEventos(); cob.ligarEventos();
     document.querySelectorAll("#ocAbas .cfg-tab").forEach((b) => b.addEventListener("click", () => { b.focus(); st.aba = b.dataset.aba; st.busca = ""; setMsg($("ocMsg"), ""); render(); }));
     $("oc_tipo").addEventListener("change", ajustarTipo);
     $("btnOcCnpj").addEventListener("click", buscarCnpj);

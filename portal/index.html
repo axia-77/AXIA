@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261228h">
+<link rel="stylesheet" href="/assets/portal.css?v=20261229a">
 </head>
 <body class="portal">
 
@@ -1509,6 +1509,23 @@
   </form>
 </dialog>
 
+<!-- ===== OCTOPUS: cobrança ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgOcCobranca" aria-labelledby="fkTitulo">
+  <form id="formOcCobranca" method="dialog" novalidate autocomplete="off">
+    <h2 id="fkTitulo">Cobrança</h2>
+    <p class="muted small" id="fkDesc"></p>
+    <label class="f-field"><span>Mensagem (pode ajustar antes de enviar)</span><textarea id="fk_texto" rows="11" maxlength="3000"></textarea></label>
+    <div class="row-btns"><a class="pill-btn btn-primary" id="fkWhats" target="_blank" rel="noopener">Abrir no WhatsApp</a><a class="pill-btn btn-ghost" id="fkMail" target="_blank" rel="noopener">Abrir no e-mail</a><button type="button" class="pill-btn btn-ghost" id="btnFkCopiar">Copiar mensagem</button></div>
+    <div class="fk-pix" id="fkBoxPix" hidden><div id="fkQr"></div><div class="fk-pix-t"><label class="f-field"><span>Pix copia e cola, com o valor da conta</span><textarea id="fk_pix" rows="4" readonly></textarea></label><button type="button" class="pill-btn btn-ghost" id="btnFkPix">Copiar código Pix</button></div></div>
+    <div id="fkBoxHist"><p class="muted small">Já enviado</p><ul class="fn-hist" id="fkHist"></ul></div>
+    <p class="msg" id="fkMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnFkMarcar">Marcar como enviada</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ===== OCTOPUS: conta fixa ===== -->
 <dialog class="p-dialog" id="dlgOcFixa" aria-labelledby="frTitulo">
   <form id="formOcFixa" method="dialog" novalidate autocomplete="off">
@@ -2108,6 +2125,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261228h"></script>
+<script type="module" src="/portal/portal.js?v=20261229a"></script>
 </body>
 </html>

@@ -31,7 +31,7 @@ import { criarColaboradores } from "./colaboradores.js?v=20261228c";
 import { criarTerceiros, ordemDivisoes } from "./terceiros.js?v=20261207a";
 import { criarLynx } from "./lynx.js?v=20261228c";
 import { unidadesTi } from "./unidade.js?v=20261228c";
-import { criarOctopus, DONO } from "./octopus.js?v=20261228h";
+import { criarOctopus, DONO } from "./octopus.js?v=20261229a";
 import { criarGestaoSite } from "./gestao-site.js?v=20261226c";
 import { criarVisitas } from "./visitas.js?v=20261226d";
 

@@ -1353,6 +1353,11 @@ a.prc-card:hover,a.prc-card:focus-visible{border-color:#2BC4C4;transform:transla
 [data-theme="light"] .fn-rec b{color:#17803D}[data-theme="light"] .fn-pag b{color:#B42318}
 .fn-h{font-size:15px;color:var(--hd);margin:6px 0 0}
 .fn-hist{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--hd)}
+.fk-pix{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.fk-pix[hidden],#dlgOcCobranca a[hidden]{display:none}
+.fk-pix canvas{width:170px;height:170px;border-radius:10px;border:1px solid var(--bd)}
+.fk-pix-t{flex:1 1 240px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;min-width:0}
+.fk-pix-t .f-field{width:100%}.fk-pix-t textarea{font-size:12px;word-break:break-all}
 @page orc{size:A4;margin:12mm 13mm 12mm}
 @media print{
 #areaImpressao .oq-doc{display:block;page:orc;font:9.8pt/1.45 Inter,Arial,sans-serif;color:#14202C;-webkit-print-color-adjust:exact;print-color-adjust:exact}

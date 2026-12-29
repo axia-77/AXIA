@@ -367,3 +367,11 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Leituras: no login só `entidades`, `contratos` e lançamentos em aberto; os pagos são lidos por ano.
 - "Cobrar" só abre o WhatsApp com a mensagem pronta. Boleto/Pix automático (O5) depende do banco; NFS-e (O6) depois.
 - Volta: ramo `backup-antes-octopus-o3o4`.
+
+## OCTOPUS, etapa O5a: régua de cobrança e Pix copia e cola (29/12/2026)
+- `portal/octopus-cobranca.js`. Configuração em `octopus/axia/config/cobranca` (chave Pix, dias e textos), editada na aba Dados da Axia. As regras do Firestore não mudam.
+- Régua padrão: 3 dias antes, no dia, e 1, 7 e 15 dias depois. A fila fica em Financeiro > Cobranças de hoje. Nada é enviado sozinho.
+- O histórico fica em `lancamentos/{id}.cobrancas` com o vencimento da época; mudar a data da conta recomeça a régua.
+- Pix estático com o valor da conta (CRC conferido com o exemplo do Banco Central). A baixa é manual.
+- O5b (boleto, Pix com baixa automática) depende da API do banco.
+- Volta: ramo `backup-antes-octopus-o5`.
