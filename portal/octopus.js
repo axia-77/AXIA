@@ -14,9 +14,10 @@
 //         revenda: { unidade, preco, custo, ncm }, patrimonio: { quantidade, numSerie, dataCompra, valorCompra, garantiaAte, situacao, local }, ativo, ... }
 // Dos contatos guardamos só dia e mês do aniversário. O orçamento (O2) vai copiar os dados do cliente e dos itens, como os termos do APIS.
 
-import { criarOrcamentos } from "./octopus-orcamentos.js?v=20261229a";
-import { criarCobranca } from "./octopus-cobranca.js?v=20261229a";
-import { criarFinanceiro } from "./octopus-financeiro.js?v=20261229a";
+import { criarOrcamentos } from "./octopus-orcamentos.js?v=20261229b";
+import { criarCobranca } from "./octopus-cobranca.js?v=20261229b";
+import { criarNotas } from "./octopus-notas.js?v=20261229b";
+import { criarFinanceiro } from "./octopus-financeiro.js?v=20261229b";
 
 export const DONO = "contato@axiasuporte.com.br";
 export const SITUACOES_CLIENTE = ["Ativo", "Prospecto", "Inativo"];
@@ -100,7 +101,7 @@ export function criarOctopus(ctx) {
   const { db, fs, estado, el, $, setMsg, baixarCsv } = ctx;
   const { doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, serverTimestamp } = fs;
   const COLECOES = ["entidades", "servicos", "produtos", "orcamentos", "config"]; // contratos e financeiro: octopus-financeiro.js
-  const FIN = () => ({ contratos: [], recorrentes: [], abertos: [], pagos: [], anoPagos: "", mesFin: "", sitCtr: "", visaoFin: "contas", tipoFin: "", sitFin: "" });
+  const FIN = () => ({ contratos: [], recorrentes: [], abertos: [], pagos: [], anoPagos: "", mesFin: "", sitCtr: "", visaoFin: "contas", tipoFin: "", sitFin: "", sitNf: "" });
   const st = { ...FIN(), iniciado: false, aba: "orcamentos", entidades: [], servicos: [], produtos: [], orcamentos: [], config: [], sitOrc: "", carregou: {}, unsubs: {}, busca: "", papel: "", situacao: "", mes: "", finalidade: "",
     edEnt: null, edSer: null, edPro: null, contatos: [], ibge: "", ibgeCidade: "" };
   const col = (n) => collection(db, "octopus", "axia", n);
@@ -184,7 +185,9 @@ export function criarOctopus(ctx) {
 
   const cob = criarCobranca({ db, fs, el, $, setMsg, st, col, moeda, nomeEnt, whats, botao, carimbo, falha, documentoValido, formatarDoc, formatarTel,
     etiqueta: (...a) => etiqueta(...a), dupla: (...a) => dupla(...a), vazio: (...a) => vazio(...a), render: () => render() });
-  const fin = criarFinanceiro({ cob, db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, semAcento, baixarCsv, ouvir, parar,
+  const notas = criarNotas({ db, fs, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, kpi, botao, link, carimbo, falha, baixarCsv, formatarDoc, formatarTel,
+    dupla: (...a) => dupla(...a), etiqueta: (...a) => etiqueta(...a), vazio: (...a) => vazio(...a), seletor: (...a) => seletor(...a), render: () => render() });
+  const fin = criarFinanceiro({ cob, notas, db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, semAcento, baixarCsv, ouvir, parar,
     etiqueta: (...a) => etiqueta(...a), campoBusca: (...a) => campoBusca(...a), seletor: (...a) => seletor(...a), lista: (...a) => lista(...a), dupla: (...a) => dupla(...a), vazio: (...a) => vazio(...a), prepararExcluir: (...a) => prepararExcluir(...a), render: () => render() });
   const orc = criarOrcamentos({ fin, db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, semAcento, formatarDoc, formatarTel, limparDoc, documentoValido,
     etiqueta: (...a) => etiqueta(...a), campoBusca: (...a) => campoBusca(...a), seletor: (...a) => seletor(...a), lista: (...a) => lista(...a), dupla: (...a) => dupla(...a), render: () => render() });
@@ -197,7 +200,7 @@ export function criarOctopus(ctx) {
     if (st.aba === "config" && $("ocConteudo").querySelector("form") && $("ocConteudo").contains(document.activeElement)) return; // não apaga o que está sendo digitado
     const box = $("ocConteudo"), foco = document.activeElement && document.activeElement.id === "ocBusca" ? document.activeElement.selectionStart : null;
     box.textContent = "";
-    ({ orcamentos: orc.renderLista, config: (b) => { orc.renderConfig(b); cob.renderConfig(b); }, entidades: renderEntidades, servicos: renderServicos, produtos: renderProdutos, contratos: fin.renderContratos, financeiro: fin.renderFinanceiro })[st.aba](box);
+    ({ orcamentos: orc.renderLista, config: (b) => { orc.renderConfig(b); cob.renderConfig(b); notas.renderConfig(b); }, entidades: renderEntidades, servicos: renderServicos, produtos: renderProdutos, contratos: fin.renderContratos, financeiro: fin.renderFinanceiro })[st.aba](box);
     if (foco !== null && $("ocBusca")) { $("ocBusca").focus(); $("ocBusca").setSelectionRange(foco, foco); }
   }
   function campoBusca(rotulo) {
@@ -409,7 +412,7 @@ export function criarOctopus(ctx) {
     const i = id ? st.servicos.find((x) => x.id === id) : null;
     st.edSer = i;
     $("ocSerTitulo").textContent = i ? "Editar serviço" : "Novo serviço";
-    ["nome", "descricao", "categoria", "codigoServico"].forEach((k) => { $("os2_" + k).value = (i && i[k]) || ""; });
+    ["nome", "descricao", "categoria", "codigoServico", "nbs"].forEach((k) => { $("os2_" + k).value = (i && i[k]) || ""; });
     $("os2_cobranca").value = (i && i.cobranca) || "hora";
     $("os2_preco").value = valorCampo(i && i.preco); $("os2_custo").value = valorCampo(i && i.custo);
     $("os2_ativo").checked = !i || i.ativo !== false;
@@ -420,10 +423,12 @@ export function criarOctopus(ctx) {
   async function salvarServico(ev) {
     ev.preventDefault();
     const msg = $("ocSerMsg"), btn = $("btnOcSerSalvar"), v = (k) => $("os2_" + k).value.trim();
-    const d = { nome: v("nome"), descricao: v("descricao"), categoria: v("categoria"), cobranca: v("cobranca"), codigoServico: v("codigoServico"), preco: lerValor(v("preco")), custo: lerValor(v("custo")), ativo: $("os2_ativo").checked };
+    const d = { nome: v("nome"), descricao: v("descricao"), categoria: v("categoria"), cobranca: v("cobranca"), codigoServico: v("codigoServico").replace(/\D/g, ""), nbs: v("nbs").replace(/\D/g, ""), preco: lerValor(v("preco")), custo: lerValor(v("custo")), ativo: $("os2_ativo").checked };
     if (!d.nome) return setMsg(msg, "Informe o nome do serviço.", true);
     if (d.preco === null || d.custo === null) return setMsg(msg, "Valor inválido. Use, por exemplo, 1.250,00.", true);
     if (!d.preco) return setMsg(msg, "Informe o preço.", true);
+    if (d.codigoServico && d.codigoServico.length !== 6) return setMsg(msg, "O código de tributação nacional tem 6 números.", true);
+    if (d.nbs && d.nbs.length !== 9) return setMsg(msg, "O código NBS tem 9 números.", true);
     if (st.servicos.some((x) => semAcento(x.nome) === semAcento(d.nome) && x.cobranca === d.cobranca && (!st.edSer || x.id !== st.edSer.id))) return setMsg(msg, "Já existe um serviço com esse nome e forma de cobrança.", true);
     btn.disabled = true;
     try {
@@ -503,7 +508,7 @@ export function criarOctopus(ctx) {
   function ligarEventos() {
     if (ligarEventos.feito) return;
     ligarEventos.feito = true;
-    orc.ligarEventos(); fin.ligarEventos(); cob.ligarEventos();
+    orc.ligarEventos(); fin.ligarEventos(); cob.ligarEventos(); notas.ligarEventos();
     document.querySelectorAll("#ocAbas .cfg-tab").forEach((b) => b.addEventListener("click", () => { b.focus(); st.aba = b.dataset.aba; st.busca = ""; setMsg($("ocMsg"), ""); render(); }));
     $("oc_tipo").addEventListener("change", ajustarTipo);
     $("btnOcCnpj").addEventListener("click", buscarCnpj);

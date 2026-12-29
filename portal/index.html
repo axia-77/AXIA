@@ -27,7 +27,7 @@
   })();
 </script>
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/portal.css?v=20261229a">
+<link rel="stylesheet" href="/assets/portal.css?v=20261229b">
 </head>
 <body class="portal">
 
@@ -1526,6 +1526,31 @@
   </form>
 </dialog>
 
+<!-- ===== OCTOPUS: nota fiscal de serviço ===== -->
+<dialog class="p-dialog p-dialog-lg" id="dlgOcNota" aria-labelledby="fnTitulo">
+  <form id="formOcNota" method="dialog" novalidate autocomplete="off">
+    <h2 id="fnTitulo">Nota de serviço</h2>
+    <ul class="fn-avisos" id="fnAvisos" hidden></ul>
+    <fieldset class="iv-grupo" id="fnBoxContas"><legend>Incluir na mesma nota</legend><div class="fn-contas" id="fnContas"></div></fieldset>
+    <fieldset class="iv-grupo"><legend>1. Copie para o Emissor Nacional</legend>
+      <ul class="oc-aniv" id="fnDados"></ul>
+      <label class="f-field"><span>Descrição do serviço</span><textarea id="fn_desc" rows="3" maxlength="2000"></textarea></label>
+      <div class="row-btns"><button type="button" class="pill-btn btn-ghost" id="btnFnDesc">Copiar descrição</button><a class="pill-btn btn-ghost" id="fnEmissor" target="_blank" rel="noopener">Abrir Emissor Nacional</a></div>
+    </fieldset>
+    <fieldset class="iv-grupo"><legend>2. Depois de emitir, registre aqui</legend><div class="f-grid">
+      <label class="f-field"><span>Número da nota *</span><input id="fn_nf" type="text" maxlength="30" autocomplete="off"></label>
+      <label class="f-field"><span>Data de emissão *</span><input id="fn_em" type="date" autocomplete="off"></label>
+      <label class="f-field"><span>Valor da nota (R$) *</span><input id="fn_valor" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
+      <label class="f-field"><span>Link do PDF (opcional)</span><input id="fn_link" type="url" maxlength="500" placeholder="https://" autocomplete="off"></label>
+    </div></fieldset>
+    <p class="msg" id="fnMsg" role="status" aria-live="polite"></p>
+    <div class="row-btns dlg-btns">
+      <button type="button" class="pill-btn btn-ghost" data-close>Fechar</button>
+      <button type="submit" class="pill-btn btn-primary" id="btnFnSalvar">Registrar nota</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- ===== OCTOPUS: conta fixa ===== -->
 <dialog class="p-dialog" id="dlgOcFixa" aria-labelledby="frTitulo">
   <form id="formOcFixa" method="dialog" novalidate autocomplete="off">
@@ -1576,7 +1601,8 @@
       <label class="f-field"><span>Cobrança</span><select id="os2_cobranca"><option value="hora">Por hora</option><option value="projeto">Por projeto</option><option value="mensal">Por mês</option><option value="unidade">Por unidade</option></select></label>
       <label class="f-field"><span>Preço (R$) *</span><input id="os2_preco" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
       <label class="f-field"><span>Custo para a Axia (R$)</span><input id="os2_custo" type="text" maxlength="20" inputmode="decimal" autocomplete="off"></label>
-      <label class="f-field f-span"><span>Código do serviço na nota (opcional)</span><input id="os2_codigoServico" type="text" maxlength="20" autocomplete="off"></label>
+      <label class="f-field"><span>Código de tributação nacional</span><input id="os2_codigoServico" type="text" maxlength="12" inputmode="numeric" autocomplete="off"></label>
+      <label class="f-field"><span>Código NBS</span><input id="os2_nbs" type="text" maxlength="14" inputmode="numeric" autocomplete="off"></label>
       <label class="f-check f-span"><input type="checkbox" id="os2_ativo" checked> Disponível para novos orçamentos</label>
     </div>
     <datalist id="os2dlCategorias"></datalist>
@@ -2125,6 +2151,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/portal/portal.js?v=20261229a"></script>
+<script type="module" src="/portal/portal.js?v=20261229b"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
 // Contratos e contas fixas geram o mês atual e o próximo quando o Octopus abre, numa transação que avança "geradoAte": nunca duplica.
 // Este arquivo é público: valores e nomes ficam só no banco.
 
-import { parcelar, aliquotaEm, somarDias } from "./octopus-orcamentos.js?v=20261229a";
+import { parcelar, aliquotaEm, somarDias } from "./octopus-orcamentos.js?v=20261229b";
 
 const CAT_REC = ["Projetos", "Serviços avulsos", "Contratos", "Revenda de produtos", "Outras receitas"];
 const CAT_PAG = ["Impostos (DAS)", "Contador", "Software e hospedagem", "Telefone e internet", "Produtos para revenda", "Combustível e transporte", "Equipamentos", "Taxas bancárias", "Terceiros", "Pró-labore", "Outras despesas"];
@@ -61,7 +61,7 @@ export function resumoMes(lancs, ym, hoje, aliqDe) {
 }
 
 export function criarFinanceiro(h) {
-  const { db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, etiqueta, campoBusca, seletor, lista, dupla, vazio, semAcento, baixarCsv, ouvir, parar, render, prepararExcluir, cob } = h;
+  const { db, fs, estado, el, $, setMsg, st, col, moeda, lerValor, valorCampo, novoId, nomeEnt, whats, link, kpi, botao, carimbo, falha, etiqueta, campoBusca, seletor, lista, dupla, vazio, semAcento, baixarCsv, ouvir, parar, render, prepararExcluir, cob, notas } = h;
   const { doc, setDoc, getDocs, runTransaction, writeBatch, query, where } = fs;
   const hoje = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const br = (i) => (i ? i.split("-").reverse().join("/") : "");
@@ -263,8 +263,9 @@ export function criarFinanceiro(h) {
       kpi("RESERVE PARA O DAS", r.semAliquota ? "—" : moeda(r.das), r.semAliquota ? "informe a alíquota em Dados da Axia" : "estimativa sobre o recebido")]));
     box.appendChild(el("div", { class: "row-btns iv-barra" }, [botao("+ A receber", "pill-btn btn-primary sq-btn", () => abrirLanc(null, "receber")), botao("+ A pagar", "pill-btn btn-ghost", () => abrirLanc(null, "pagar")), botao("+ Conta fixa", "pill-btn btn-ghost", () => abrirFixa(null))]));
     const v = st.visaoFin || "contas";
-    box.appendChild(el("div", { class: "cfg-filtros" }, [seletor("Visão", "visaoFin", [["contas", "Contas do mês"], ["cobrancas", "Cobranças de hoje"], ["fixas", "Contas fixas"], ["fluxo", "Fluxo de caixa"], ["categorias", "Por categoria"]])]));
+    box.appendChild(el("div", { class: "cfg-filtros" }, [seletor("Visão", "visaoFin", [["contas", "Contas do mês"], ["cobrancas", "Cobranças de hoje"], ["notas", "Notas fiscais"], ["fixas", "Contas fixas"], ["fluxo", "Fluxo de caixa"], ["categorias", "Por categoria"]])]));
     if (v === "cobrancas") return cob.renderFila(box);
+    if (v === "notas") return notas.renderNotas(box);
     if (v === "fixas") return renderFixas(box);
     if (v === "fluxo") return renderFluxo(box);
     if (v === "categorias") return renderCategorias(box);

@@ -375,3 +375,9 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Pix estático com o valor da conta (CRC conferido com o exemplo do Banco Central). A baixa é manual.
 - O5b (boleto, Pix com baixa automática) depende da API do banco.
 - Volta: ramo `backup-antes-octopus-o5`.
+
+## OCTOPUS, etapa O6a: notas de serviço a emitir (29/12/2026)
+- `portal/octopus-notas.js`, em Financeiro > Notas fiscais. Não emite: lista as contas de serviço sem nota, junta os dados do cliente e os códigos para o Emissor Nacional e registra número, data, valor e link. Uma nota pode cobrir várias contas do mesmo cliente (`nfId`).
+- Códigos: do serviço (`codigoServico`, `nbs`) ou o padrão em `octopus/axia/config/fiscal`. Orçamento com material sugere só a parte de serviço. Revenda não entra (é NF-e).
+- As regras do Firestore não mudam. Volta: ramo `backup-antes-octopus-o6`.
+- Previsto, desligado (O6b): emissão pela API nacional com certificado A1. A Axia não tem certificado hoje. Quando tiver: o arquivo e a senha NUNCA vão para o site, o Firestore ou este repositório; ficam em um servidor próprio ou em um provedor de emissão. Campos já reservados: `config/fiscal.emissao` e `lancamentos.nfComo` ("site" ou "api").
