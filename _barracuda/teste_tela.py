@@ -13,7 +13,9 @@ try:
         def foto(n):
             larg = g.evaluate('document.documentElement.scrollWidth'); assert larg <= w, f'{n}: estoura a largura ({larg})'
             g.screenshot(path=f'{OUT}/{nome}-{n}.png', full_page=True)
-        g.goto(URL); foto('0-vazio')
+        g.goto(URL + '#corrigir'); assert 'Informe pH e KH medidos' in g.inner_text('main') and not g.locator('.vered').count(), 'calculou sem medição'
+        g.fill('[name=ph]', '7'); assert not g.locator('.vered').count(), 'calculou sem KH'; g.fill('[name=kh]', '0'); assert g.locator('.vered').count() and 'Não acidifique agora' in g.inner_text('main')
+        g.goto(URL + '#tanques'); foto('0-vazio')
         g.click('text=Cadastrar tanque'); g.fill('[name=nome]', 'Sala <b>200</b>'); g.click('summary'); 
         for k, v in dict(c='100', l='50', a='45', dec='10').items(): g.fill(f'dialog [name={k}]', v)
         assert g.input_value('[name=vol]') == '203', g.input_value('[name=vol]')

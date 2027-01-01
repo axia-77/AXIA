@@ -104,6 +104,7 @@
   /* ---------- Plano para água doce ---------- */
   function planoDoce(e) {
     var r = base(e), kh = e.kh, ph = e.ph, pt = e.phAlvo, kMin = Math.max(e.khMin, 0.5), kMax = Math.max(e.khMax, kMin);
+    if (!(e.ph > 0) || !(e.kh >= 0) || e.kh === null) throw new Error('pH e KH medidos são obrigatórios');
     var limPh = e.limPh || 0.2, limKh = e.limKh || 1;
     var co2 = co2Doce(kh, ph);
     var teto = e.injecao ? CO2_INJ : lim(co2, 5, CO2_INJ), piso = Math.min(CO2_MIN, Math.max(co2, 0.5));
@@ -156,7 +157,8 @@
       r.passos.push({ t: 'Confirme com o teste do copo', d: 'Areje um copo de água do aquário por 24 h e meça o pH. Se subir, o excesso era CO₂ e a aeração resolve. Se não subir, há ácidos orgânicos na água: faça TPA e limpe o filtro.' });
     }
     if (e.injecao && co2Fim > co2 * 1.2) r.passos.push({ t: 'Ajuste a injeção de CO₂', d: 'Suba devagar até cerca de ' + f(co2Fim, 0) + ' mg/L durante o fotoperíodo, sem passar de 25 mg/L. Desligue à noite e mantenha aeração.' });
-    if (falta < -0.05) r.passos.push({ t: 'Complete com acidificantes naturais', d: 'O KH leva o pH até cerca de ' + f(phPrev, 2) + '. Para chegar a ' + f(pt, 2) + ', use troncos tratados, folhas de amendoeira, turfa no filtro ou substrato ativo (aquasoil). Essa parte não tem dose exata: comece com pouco e acompanhe pelas medições.' });
+    if (falta < -0.05 && kh < 1) r.passos.push({ t: 'Não acidifique agora', d: 'Com o KH tão baixo, primeiro recupere a reserva alcalina. Depois meça de novo e só então ajuste o pH.' });
+    else if (falta < -0.05) r.passos.push({ t: 'Complete com acidificantes naturais', d: 'O KH leva o pH até cerca de ' + f(phPrev, 2) + '. Para chegar a ' + f(pt, 2) + ', use troncos tratados, folhas de amendoeira, turfa no filtro ou substrato ativo (aquasoil). Essa parte não tem dose exata: comece com pouco e acompanhe pelas medições.' });
     if (falta > 0.05) r.alertas.push({ n: 'aviso', t: 'O alvo ' + f(pt, 2) + ' pede mais KH do que a faixa permite', d: 'Com KH ' + f(kt) + ' e boa aeração, o pH deve parar perto de ' + f(phPrev, 2) + '. Prefira esse valor estável a forçar o número.' });
     if (!desceKh) aguaNova(r, e.khRep, kt, 'bicarbonato');
 

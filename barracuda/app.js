@@ -197,7 +197,7 @@
     function calc() {
       if (av) { t.vol = num(F.vol.value); t.especies = F.esp1.value ? [F.esp1.value] : []; t.injecao = F.injecao.checked; }
       var g = faixa(t), ph = num(F.ph.value), kh = num(F.kh.value), alvo = num(F.alvo.value), ka = num(F.khAlvo.value), erros = [];
-      function valida(n, v, a, b, msg, opc) { var mau = F[n].value.trim() !== '' ? !(v !== null && v >= a && v <= b) : false; F[n].setAttribute('aria-invalid', mau); if (mau) erros.push(msg); return !mau && (v !== null || opc); }
+      function valida(n, v, a, b, msg, opc) { var mau = F[n].value.trim() !== '' ? !(v !== null && v >= a && v <= b) : false; F[n].setAttribute('aria-invalid', mau); var falta = v === null && !mau && !opc && n !== 'ph' && n !== 'kh'; if (mau || falta) erros.push(msg); return !mau && (v !== null || !!opc); }
       var tudo = [valida('ph', ph, 4, 10, 'pH medido: use um valor de 4 a 10.'), valida('kh', kh, 0, 30, 'KH medido: use um valor de 0 a 30.'), valida('alvo', alvo, 5, 9.5, 'pH alvo: use um valor de 5 a 9,5.'), valida('khAlvo', ka, 0.5, 20, 'KH alvo: use um valor de 0,5 a 20.', 1),
         valida('temp', num(F.temp.value), 5, 40, 'Temperatura: use um valor de 5 a 40 °C.'), valida('tan', num(F.tan.value), 0, 20, 'Amônia: use um valor de 0 a 20.', 1), valida('khRep', num(F.khRep.value), 0, 30, 'KH da reposição: use um valor de 0 a 30.', 1),
         valida('limPh', num(F.limPh.value), 0.1, 0.3, 'Limite de pH por dia: de 0,1 a 0,3.'), valida('limKh', num(F.limKh.value), 0.5, 1.5, 'Limite de KH por dia: de 0,5 a 1,5.'), t.tipo === 'doce' || valida('sal', num(F.sal.value), 15, 45, 'Salinidade: use um valor de 15 a 45 ppt.')];
