@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barracuda | Correção de pH e KH para aquários</title>
+<meta name="description" content="Barracuda calcula a correção de pH e KH de aquários de água doce e salgada, divide em etapas seguras e guarda o histórico de cada tanque. Um produto Axia.">
+<meta name="theme-color" content="#0A1C2E">
+<link rel="canonical" href="https://www.axiasuporte.com.br/barracuda/">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Barracuda">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script>try{var t=JSON.parse(localStorage.getItem('barracuda')||'{}');if(t.cfg&&t.cfg.tema)document.documentElement.setAttribute('data-theme',t.cfg.tema)}catch(e){}</script>
+<link rel="stylesheet" href="barracuda.css">
+</head>
+<body>
+<a class="pular" href="#tela">Pular para o conteúdo</a>
+<header class="topo">
+  <a class="marca" href="#tanques" aria-label="Barracuda, início">
+    <svg viewBox="0 0 250 84" aria-hidden="true"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#2BC4C4"/><stop offset=".5" stop-color="#9CB46F"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs><use href="#peixe" stroke="url(#g)"/></svg>
+    <span><b>BARRACUDA</b><small>CORREÇÃO DE AQUÁRIOS · BY AXIA</small></span>
+  </a>
+  <nav class="menu" aria-label="Principal">
+    <a href="#tanques" data-v="tanques"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9c3-2 6 2 9 0s6-2 9 0M8 14h.01M14 13l3 2-3 2z"/></svg>Tanques</a>
+    <a href="#corrigir" data-v="corrigir"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 14a3 3 0 0 0 3 3"/></svg>Corrigir</a>
+    <a href="#ferramentas" data-v="ferramentas"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>Ferramentas</a>
+    <a href="#dados" data-v="dados"><svg viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4M4 17v4h16v-4"/></svg>Dados</a>
+  </nav>
+  <button class="tema" id="tema" type="button" aria-label="Trocar entre tema claro e escuro"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18"/></svg></button>
+</header>
+<main id="tela" tabindex="-1"></main>
+<dialog id="dlg"></dialog>
+<div id="aviso" role="status" aria-live="polite"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="peixe" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M6 45L40 30L74 24L120 22L166 27L206 37L244 12L232 42L244 72L206 47L166 56L120 60L74 58L42 54L20 52L46 46Z"/>
+    <path d="M86 23L98 8L110 22M150 25L162 10L172 28M150 58L160 72L172 54M92 59L100 70L112 60"/>
+    <path d="M46 46L74 24L74 58L120 22L120 60L166 27L166 56L206 37L206 47M74 41L120 41L166 42L232 42"/>
+    <circle cx="48" cy="37" r="3"/>
+  </g>
+</defs></svg>
+<script src="motor.js?v=1"></script>
+<script src="especies.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

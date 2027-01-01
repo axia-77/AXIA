@@ -1,0 +1,19 @@
+{
+  "id": "/barracuda/",
+  "name": "Barracuda - Correção de aquários",
+  "short_name": "Barracuda",
+  "description": "Correção de pH e KH para aquários de água doce e salgada. Um produto Axia.",
+  "lang": "pt-BR",
+  "start_url": "/barracuda/",
+  "scope": "/barracuda/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0A1C2E",
+  "theme_color": "#0A1C2E",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Nova medição", "url": "/barracuda/#corrigir", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] }]
+}
