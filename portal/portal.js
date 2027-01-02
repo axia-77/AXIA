@@ -156,7 +156,7 @@ const CATALOGO = [
   { id: "koa", ordem: 5, nome: "KOA Validade", descricao: "Controle de validade", cor: "#9FE3D8", plataforma: "Apps Script", icone: "M7 2h10v20H7zM11 18h2", url: "https://script.google.com/macros/s/AKfycbyb4q6M0MBgpabMvALUJeomrTe62-LFy9ALS_fXC-fQmPx_dRZXiMHQetp-aImwfqVT/exec" },
   { id: "harpia", ordem: 6, nome: "HARPIA", descricao: "Precificação e inteligência de mercado", cor: "#D4AF37", plataforma: "Apps Script", icone: "M3 3v18h18M7 15l4-4 3 3 6-6", url: "https://script.google.com/macros/s/AKfycbxsFJ8VousWk8_k4x-d0HOKwajNen1LPba42D3YecZwLoTiU-VtwQbOIfTdtTorvYacNw/exec" },
   { id: "rh-valpemec", ordem: 7, nome: "STRIX", descricao: "Gestão de RH", cor: "#F0A868", plataforma: "Apps Script", icone: "M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0", url: "https://script.google.com/macros/s/AKfycbxKjAnquxI_MnYFSatBhc5armSANd_FyIYXkPvbXMr1MgjLHuqRLdOldnYESuROASIn/exec" },
-  { id: "catalogo-mecar", ordem: 8, nome: "Catálogo MECAR", descricao: "Catálogo de produtos", cor: "#C9D6E2", plataforma: "Apps Script", icone: "M4 6h16M4 12h16M4 18h10", url: "https://script.google.com/macros/s/AKfycbwt_VABTwvwXX4qLnb7Ccte3onC43dt9BQZzZ_Gv6r2j2dM6yZ35TZ2IFKOaUEFVgfsfQ/exec" },
+  { id: "catalogo-mecar", ordem: 8, nome: "Catálogo de carburadores", descricao: "Catálogo de produtos", cor: "#C9D6E2", plataforma: "Apps Script", icone: "M4 6h16M4 12h16M4 18h10", url: "https://script.google.com/macros/s/AKfycbwt_VABTwvwXX4qLnb7Ccte3onC43dt9BQZzZ_Gv6r2j2dM6yZ35TZ2IFKOaUEFVgfsfQ/exec" },
   { id: "drive-analyzer", ordem: 9, nome: "Drive Enterprise Analyzer", descricao: "Análise do Google Drive", cor: "#A9BCCD", plataforma: "Apps Script", icone: "M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4", url: "https://script.google.com/macros/s/AKfycbyErhCbi5fIwwth3H_uIbq16HEaiKHlCyVqDYrTBFrJWLTmDJhGhCygGgCdfplD8t3P/exec" },
   { id: "tantto-qr", ordem: 10, nome: "Tantto QR", descricao: "Etiquetas QR multilíngue", cor: "#F3B27A", plataforma: "cPanel", icone: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z", url: "https://qr.tanttoautomotive.com/" },
   { id: "cururu", ordem: 11, nome: "CURURU", descricao: "Gestão de aquários e terrários", cor: "#005824", plataforma: "Web", telemetria: false, icone: "M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z", url: "https://www.axiasuporte.com.br/cururu/" }
@@ -185,10 +185,11 @@ function el(tag, attrs, kids) {
   return n;
 }
 // Logos dos sistemas (07/12): quem tem logo mostra a imagem; os demais seguem com o ícone e a cor do catálogo.
-const LOGOS = { apis: "apis", "monitor-sefaz": "monitor-sefaz", octopus: "octopus", sigati: "sigati", "rh-valpemec": "strix", harpia: "harpia", cururu: "cururu" };
+const LOGOS = { apis: "apis", "monitor-sefaz": "monitor-sefaz", octopus: "octopus", sigati: "sigati", "rh-valpemec": "strix", harpia: "harpia", cururu: "cururu",
+  koa: "koa", nchaves: "nchaves", "catalogo-mecar": "catalogo-carburadores", "tantto-qr": "tantto-qr", "drive-analyzer": "drive-analyzer" };
 function iconeSistema(s, tamanhoSvg) {
   const arq = LOGOS[s.id];
-  if (arq) return el("span", { class: "app-icon app-logo" }, [el("img", { src: "/assets/logos/" + arq + ".png?v=1", alt: "", width: "44", height: "44", loading: "lazy" })]);
+  if (arq) return el("span", { class: "app-icon app-logo" }, [el("img", { src: "/assets/logos/" + arq + ".png?v=2", alt: "", width: "44", height: "44", loading: "lazy" })]);
   return el("span", { class: "app-icon", style: "background:" + (s.cor || "#2BC4C4") }, [svgIcon(s.icone, tamanhoSvg)]);
 }
 function svgIcon(d, size) {
@@ -965,7 +966,8 @@ function prepararGruposMenu() {
  * ============================================================ */
 // Ordem do menu de sistemas (ajustes de 07/12): APIS, HARPIA, SEFAZ, STRIX e os demais sempre em ordem alfabética.
 const ORDEM_FIXA = ["apis", "harpia", "monitor-sefaz", "rh-valpemec"];
-const NOMES_NOVOS = { "rh-valpemec": "STRIX" }; // o antigo "RH Valpemec" passa a se chamar STRIX
+// o antigo "RH Valpemec" passa a se chamar STRIX; o "Catálogo MECAR", Catálogo de carburadores (02/01/2027)
+const NOMES_NOVOS = { "rh-valpemec": "STRIX", "catalogo-mecar": "Catálogo de carburadores" };
 function ordenar(lista) {
   lista.forEach((s) => { if (NOMES_NOVOS[s.id] && s.nome !== NOMES_NOVOS[s.id]) { s.nomeAntigo = s.nome; s.nome = NOMES_NOVOS[s.id]; } });
   const pos = (s) => { const i = ORDEM_FIXA.indexOf(s.id); return i === -1 ? 99 : i; };

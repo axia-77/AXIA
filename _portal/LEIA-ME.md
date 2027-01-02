@@ -386,3 +386,7 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - `assets/logos/harpia.png` (águia enviada pelo Leonardo) e `assets/logos/cururu.png` (ícone do app), ligadas em `LOGOS` no portal.js.
 - CURURU no `CATALOGO` e criado uma vez em `sistemas/cururu` pela conta do administrador (`iniciarDados`). Sem telemetria: o quadro mostra resposta e disponibilidade, não usuários. O robô verifica a URL pública (catálogo em cache por até 30 min).
 - Para tirar do painel: `ativo: false` no catálogo (apagar o documento faz ele voltar).
+
+## Painel: logos dos demais sistemas (02/01/2027)
+- Novas em `assets/logos/`: koa, nchaves, catalogo-carburadores, tantto-qr, drive-analyzer; octopus trocada. Todos os sistemas do catálogo têm logo (`LOGOS`; ao trocar um arquivo, subir o `?v=` em `iconeSistema`).
+- "Catálogo MECAR" passa a "Catálogo de carburadores" (`NOMES_NOVOS`); o id `catalogo-mecar` continua o mesmo, com histórico e acessos.
