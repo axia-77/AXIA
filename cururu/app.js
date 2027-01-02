@@ -1,27 +1,56 @@
-/* BARRACUDA · telas, histórico e gráficos. Os dados ficam no aparelho (localStorage), com cópia em arquivo. */
+/* CURURU · telas, histórico e gráficos. Os dados ficam no aparelho (localStorage), com cópia em arquivo. */
 (function () {
   'use strict';
-  var M = window.Motor, f = M.f, CHAVE = 'barracuda';
+  var M = window.Motor, f = M.f, CHAVE = 'cururu', ANTIGA = 'barracuda';
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var tela = $('#tela'), dlg = $('#dlg');
+  var tela = $('#tela'), dlg = $('#dlg'), dlg2 = $('#dlg2');
 
   /* ---------- Dados ---------- */
   var db = ler();
-  function vazio() { return { v: 1, seq: 0, tanques: [], regs: [], especies: [], cfg: {} }; }
+  function vazio() { return { v: 1, seq: 0, tanques: [], regs: [], especies: [], ocultas: [], cfg: {} }; }
   function ler() {
-    try { var d = JSON.parse(localStorage.getItem(CHAVE)); if (d && Array.isArray(d.tanques) && Array.isArray(d.regs)) return Object.assign(vazio(), d); } catch (e) {}
+    // Na primeira vez, traz o que foi gravado quando o app ainda se chamava Barracuda.
+    try { var d = JSON.parse(localStorage.getItem(CHAVE) || localStorage.getItem(ANTIGA)); if (d && Array.isArray(d.tanques) && Array.isArray(d.regs)) return Object.assign(vazio(), d); } catch (e) {}
     return vazio();
   }
   function gravar() {
     try { localStorage.setItem(CHAVE, JSON.stringify(db)); return true; }
     catch (e) { avisar('Não foi possível gravar neste navegador. Saia da navegação anônima ou libere espaço.'); return false; }
   }
-  window.addEventListener('storage', function (e) { if (e.key === CHAVE) { db = ler(); if (!dlg.open && rota().v !== 'corrigir') mostrar(); } });
+  window.addEventListener('storage', function (e) { if (e.key === CHAVE) { db = ler(); if (!dlg.open && !dlg2.open && rota().v !== 'corrigir') mostrar(); } });
+  /* ---------- Fotos das espécies (IndexedDB: cabem bem mais do que no armazenamento comum) ---------- */
+  var bancoFotos = null;
+  function banco() {
+    return bancoFotos || (bancoFotos = new Promise(function (ok, nao) {
+      var q = indexedDB.open('cururu-fotos', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('fotos', { keyPath: 'id' }).createIndex('especie', 'especie'); };
+      q.onsuccess = function () { ok(q.result); }; q.onerror = function () { bancoFotos = null; nao(q.error); };
+    }));
+  }
+  function nasFotos(modo, fn) { return banco().then(function (b) { return new Promise(function (ok, nao) { var t = b.transaction('fotos', modo), r = fn(t.objectStore('fotos')); t.oncomplete = function () { ok(r && r.result); }; t.onerror = t.onabort = function () { nao(t.error); }; }); }); }
+  function ordena(L) { return L.sort(function (a, b) { return a.ordem - b.ordem; }); }
+  function fotosDe(e) { return nasFotos('readonly', function (o) { return o.index('especie').getAll(e); }).then(ordena).catch(function () { return []; }); }
+  function mudaFotos(poe, tira) { return nasFotos('readwrite', function (o) { tira.forEach(function (i) { o.delete(i); }); poe.forEach(function (x) { o.put(x); }); }); }
+  // Reduz para no máximo 1280 px antes de guardar
+  function reduz(arq) {
+    return createImageBitmap(arq, { imageOrientation: 'from-image' }).then(function (b) {
+      var k = Math.min(1, 1280 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+      var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.82);
+    });
+  }
+
   function id() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function tanque(i) { return db.tanques.find(function (t) { return t.id === i; }); }
   function regsDe(i) { return db.regs.filter(function (r) { return r.tanque === i; }).sort(function (a, b) { return a.dt < b.dt ? 1 : a.dt > b.dt ? -1 : 0; }); }
   function medicoes(i) { return regsDe(i).filter(function (r) { return r.tipo === 'medicao'; }); }
-  function todasEspecies() { return window.ESPECIES.concat(db.especies); }
+  // Espécies de fábrica, menos as excluídas; as editadas ficam em db.especies com o mesmo id e valem no lugar da original.
+  function deFabrica(i) { return window.ESPECIES.find(function (s) { return s.id === i; }); }
+  function especie(i) { return todasEspecies().find(function (s) { return s.id === i; }); }
+  function todasEspecies() {
+    var minhas = {}; db.especies.forEach(function (s) { minhas[s.id] = s; });
+    return window.ESPECIES.filter(function (s) { return db.ocultas.indexOf(s.id) < 0; }).map(function (s) { var m = minhas[s.id]; delete minhas[s.id]; return m || s; })
+      .concat(db.especies.filter(function (s) { return minhas[s.id] && db.ocultas.indexOf(s.id) < 0; }));
+  }
 
   /* ---------- Utilidades ---------- */
   function h(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -65,6 +94,12 @@
     return ['atencao', 'Fora da faixa'];
   }
 
+  /* ---------- Conservação: categorias da Lista Vermelha da IUCN (versão 3.1) e anexos da CITES ---------- */
+  var IUCN = { EX: 'Extinta', EW: 'Extinta na natureza', CR: 'Criticamente em perigo', EN: 'Em perigo', VU: 'Vulnerável', NT: 'Quase ameaçada', LC: 'Pouco preocupante', DD: 'Dados insuficientes', NE: 'Não avaliada' };
+  var CITES = { I: 'Anexo I (comércio internacional proibido, com raras exceções)', II: 'Anexo II (comércio internacional controlado)', III: 'Anexo III (controlado a pedido de um país)', NC: 'Fora dos anexos' };
+  function fichaDe(s) { return Object.assign({ cient: '', familia: '', origem: '', regiao: '', iucn: '', iucnAno: '', cites: '', obs: '' }, s.ficha); }
+  function seloIucn(c, curto) { return IUCN[c] ? '<span class="iucn" title="' + IUCN[c] + '"><b class="i-' + c + '">' + c + '</b>' + (curto ? '' : IUCN[c]) + '</span>' : ''; }
+
   /* ---------- Régua: medido, alvo e faixa dos habitantes ---------- */
   function regua(rot, min, max, casas, banda, medido, alvo) {
     var W = innerWidth < 700 ? 320 : 560, x = function (v) { return 10 + (Math.min(Math.max(v, min), max) - min) / (max - min) * (W - 20); }, s = '', passo = (max - min) <= 5 ? 0.5 : W < 400 ? 4 : 2;
@@ -81,16 +116,16 @@
   /* ---------- Rotas ---------- */
   function rota() { var p = location.hash.replace(/^#/, '').split('/'); return { v: p[0] || 'tanques', id: p[1] }; }
   function mostrar() {
-    var r = rota(), V = { tanques: vTanques, tanque: vTanque, corrigir: vCorrigir, ferramentas: vFerramentas, dados: vDados };
+    var r = rota(), V = { tanques: vTanques, tanque: vTanque, corrigir: vCorrigir, ferramentas: vFerramentas, especies: vEspecies, especie: vEspecie, dados: vDados };
     if (!V[r.v]) r.v = 'tanques';
-    $$('.menu a').forEach(function (a) { var on = a.dataset.v === (r.v === 'tanque' ? 'tanques' : r.v); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $$('.menu a').forEach(function (a) { var on = a.dataset.v === (r.v === 'tanque' ? 'tanques' : r.v === 'especie' ? 'especies' : r.v); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     V[r.v](r.id);
   }
   window.addEventListener('hashchange', function () { mostrar(); window.scrollTo(0, 0); });
 
   /* ---------- Tela: tanques ---------- */
   function vTanques() {
-    var peixe = '<svg class="peixe" viewBox="0 0 1000 200" aria-hidden="true"><use href="#peixe"/></svg>';
+    var peixe = '<img class="sapo" src="sapo.webp" width="760" height="613" alt="">';
     if (!db.tanques.length) {
       tela.innerHTML = '<div class="card vazio abre">' + peixe + '<h1>Cadastre o primeiro tanque</h1><p class="mu" style="max-width:520px">Informe o tamanho, o tipo de água e os habitantes. A partir daí, cada medição de pH e KH vira um plano de correção e entra no histórico.</p>' +
         '<div class="acoes"><button class="btn p" data-a="novo">Cadastrar tanque</button><a class="btn" href="#corrigir">Calcular sem cadastrar</a></div><button class="lnk" data-a="exemplo">Ver com um tanque de exemplo</button></div>';
@@ -106,7 +141,7 @@
           (m ? '<div class="tiles" style="grid-template-columns:1fr 1fr"><div class="tile"><small>pH · faixa ' + f(g.phMin) + ' a ' + f(g.phMax) + '</small><b>' + f(m.ph, 2) + '</b></div><div class="tile"><small>KH · faixa ' + f(g.khMin, 0) + ' a ' + f(g.khMax, 0) + '</small><b>' + f(m.kh) + ' <i>dKH</i></b></div></div>' +
             '<p class="mu">Medido em ' + data(m.dt) + (atras ? '. <b style="color:var(--av)">Hora de medir de novo.</b>' : '') + '</p>' : '<p class="mu">Faça a primeira medição para ver a situação da água.</p>') +
           (plano ? '<p>' + selo('atencao', 'Plano em andamento: faltam ' + plano + (plano > 1 ? ' etapas' : ' etapa')) + '</p>' : '') +
-          '<div class="acoes"><a class="btn p m" href="#corrigir/' + t.id + '">Medir e corrigir</a><a class="btn m" href="#tanque/' + t.id + '">Histórico e gráficos</a></div></article>';
+          '<div class="acoes"><a class="btn p m" href="#corrigir/' + t.id + '">Medir e corrigir</a><a class="btn m" href="#tanque/' + t.id + '">Histórico e gráficos</a><button class="btn m" data-a="editar" data-id="' + t.id + '" aria-label="Editar ' + h(t.nome) + '">Editar</button><button class="btn m x" data-a="excluir" data-id="' + t.id + '" aria-label="Excluir ' + h(t.nome) + '">Excluir</button></div></article>';
       }).join('') + '</div>';
   }
 
@@ -115,7 +150,7 @@
     var g = {}, ordem = [];
     todasEspecies().filter(function (s) { return s.tipo === tipo; }).forEach(function (s) { if (!g[s.grupo]) { g[s.grupo] = []; ordem.push(s.grupo); } g[s.grupo].push(s); });
     return ordem.map(function (n) {
-      return '<b>' + h(n) + '</b>' + g[n].map(function (s) { return '<label><input type="checkbox" name="esp" value="' + h(s.id) + '"' + (sel.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + h(s.nome.replace('Perfil: ', '').replace(/^./, function (c) { return c.toUpperCase(); })) + '</span><small>pH ' + f(s.ph[0]) + '–' + f(s.ph[1]) + ' · KH ' + f(s.kh[0], 0) + '–' + f(s.kh[1], 0) + '</small></label>'; }).join('');
+      return '<b>' + h(n) + '</b>' + g[n].map(function (s) { return '<div><label><input type="checkbox" name="esp" value="' + h(s.id) + '"' + (sel.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + h(s.nome.replace('Perfil: ', '').replace(/^./, function (c) { return c.toUpperCase(); })) + '</span><small>pH ' + f(s.ph[0]) + '–' + f(s.ph[1]) + ' · KH ' + f(s.kh[0], 0) + '–' + f(s.kh[1], 0) + '</small></label><button type="button" class="lnk" data-ed="' + h(s.id) + '" aria-label="Editar ou excluir ' + h(s.nome) + '">Editar</button></div>'; }).join('');
     }).join('');
   }
   function resumoFaixa(t) {
@@ -132,17 +167,24 @@
       campo('vol', 'Volume real de água (L)', ed(t.vol, 1), { d: 'Água de verdade, sem areia e pedras. Com sump, some o sump.' }) +
       campo('khRep', 'KH da água de reposição', ed(t.khRep, 1), { ph: t.tipo === 'salgado' ? '8' : '0', d: '<span data-so="doce">Água das TPAs. Osmose reversa = 0.</span><span data-so="salgado">Água salgada pronta. Veja no rótulo do sal.</span>' }) + '</div>' +
       '<details><summary>Calcular o volume pelas medidas</summary><div class="campos">' + campo('c', 'Comprimento (cm)', '') + campo('l', 'Largura (cm)', '') + campo('a', 'Altura da água (cm)', '') + campo('dec', 'Areia e pedras (%)', '10') + '</div><p class="mu" data-vol style="padding-top:8px"></p></details>' +
-      '<fieldset><legend style="margin-bottom:6px">Habitantes</legend><div class="esp" data-esp></div><div data-faixa style="padding-top:10px"></div></fieldset>' +
+      '<fieldset><legend style="margin-bottom:6px">Habitantes</legend><div class="esp" data-esp></div><button type="button" class="lnk" data-nova>Adicionar espécie</button><div data-faixa></div></fieldset>' +
       '<div class="campos">' + campo('temp', 'Temperatura (°C)', ed(t.temp, 1)) + campo('intervalo', 'Medir a cada (dias)', ed(t.intervalo, 0)) +
       '<div class="campo" data-so="salgado"><label>Salinidade (ppt)<input name="sal" inputmode="decimal" value="' + ed(t.sal, 1) + '"></label></div>' +
       '<label class="chk campo t" data-so="doce" style="display:flex"><input type="checkbox" name="injecao"' + (t.injecao ? ' checked' : '') + '>Este aquário tem injeção de CO₂</label></div>' +
-      '<p class="critico al" data-erro hidden></p><div class="pe"><button class="btn" value="cancelar" formnovalidate>Cancelar</button><button class="btn p" value="ok" type="submit">Salvar tanque</button></div></form>';
+      '<p class="critico al" data-erro hidden></p><div class="pe">' + (novo ? '' : '<button type="button" class="btn x" style="margin-right:auto" data-a="excluir" data-id="' + t.id + '">Excluir tanque</button>') + '<button class="btn" value="cancelar" formnovalidate>Cancelar</button><button class="btn p" value="ok" type="submit">Salvar tanque</button></div></form>';
     var F = $('form', dlg);
     function atual() { return { tipo: F.tipo.value, especies: esp }; }
     function pinta() { $$('[data-so]', F).forEach(function (e) { e.style.display = e.dataset.so === F.tipo.value ? (e.classList.contains('chk') ? 'flex' : '') : 'none'; }); $('[data-esp]', F).innerHTML = listaEspecies(F.tipo.value, esp); $('[data-faixa]', F).innerHTML = resumoFaixa(atual()); F.khRep.placeholder = F.tipo.value === 'salgado' ? '8' : '0'; }
     F.addEventListener('change', function (e) {
       if (e.target.name === 'tipo') { esp = []; pinta(); }
       if (e.target.name === 'esp') { esp = $$('[name=esp]:checked', F).map(function (x) { return x.value; }); $('[data-faixa]', F).innerHTML = resumoFaixa(atual()); }
+    });
+    F.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ed],[data-nova]'); if (!b) return;
+      dlgEspecie(b.dataset.ed ? especie(b.dataset.ed) : null, F.tipo.value, function (n) {
+        if (n && n.tipo === F.tipo.value && esp.indexOf(n.id) < 0 && !b.dataset.ed) esp.push(n.id);
+        esp = esp.filter(especie); var l = $('[data-esp]', F), y = l.scrollTop; pinta(); l.scrollTop = y;
+      });
     });
     F.addEventListener('input', function (e) {
       if (['c', 'l', 'a', 'dec'].indexOf(e.target.name) < 0) return;
@@ -204,7 +246,7 @@
       if (!(t.vol > 0)) erros.push('Informe o volume em litros.');
       if (erros.length || tudo.indexOf(false) >= 0) {
         r = null;
-        res.innerHTML = '<div class="card vazio"><svg class="peixe" viewBox="0 0 1000 200" aria-hidden="true"><use href="#peixe"/></svg><h2>' + (erros.length ? 'Confira os dados' : 'Informe pH e KH medidos') + '</h2><p class="mu">' + (erros.length ? erros.map(h).join('<br>') : 'O KH vem primeiro: é ele que segura o pH e define o que dá para corrigir.') + '</p></div>';
+        res.innerHTML = '<div class="card vazio"><img class="sapo" src="sapo.webp" width="760" height="613" alt=""><h2>' + (erros.length ? 'Confira os dados' : 'Informe pH e KH medidos') + '</h2><p class="mu">' + (erros.length ? erros.map(h).join('<br>') : 'O KH vem primeiro: é ele que segura o pH e define o que dá para corrigir.') + '</p></div>';
         return;
       }
       e = { tipo: t.tipo, vol: t.vol, kh: kh, ph: ph, phAlvo: alvo, khAlvo: ka, phMin: g.phMin, phMax: g.phMax, khMin: g.khMin, khMax: g.khMax, khRep: num(F.khRep.value) || 0, injecao: !!t.injecao, temp: num(F.temp.value), sal: num(F.sal.value) || 35, tan: num(F.tan.value) || 0, limPh: num(F.limPh.value), limKh: num(F.limKh.value) };
@@ -258,7 +300,7 @@
   function vTanque(i) {
     var t = tanque(i); if (!t) { location.hash = '#tanques'; return; }
     var R = regsDe(i), L = medicoes(i), m = L[0], g = faixa(t), s = situacao(t, m), P = t.plano, prox = P && P.linhas.findIndex(function (l) { return !l.feito; });
-    tela.innerHTML = '<div class="cab"><div><small>' + h(t.cod) + ' · ' + tipoNome(t.tipo) + ' · ' + f(t.vol, 0) + ' L</small><h1 style="overflow-wrap:anywhere">' + h(t.nome) + '</h1><p>' + selo(s[0], s[1]) + '</p></div><div class="acoes"><a class="btn p" href="#corrigir/' + t.id + '">Medir e corrigir</a><button class="btn" data-a="manejo" data-id="' + t.id + '">Registrar manejo</button><button class="btn" data-a="editar" data-id="' + t.id + '">Editar</button></div></div>' +
+    tela.innerHTML = '<div class="cab"><div><small>' + h(t.cod) + ' · ' + tipoNome(t.tipo) + ' · ' + f(t.vol, 0) + ' L</small><h1 style="overflow-wrap:anywhere">' + h(t.nome) + '</h1><p>' + selo(s[0], s[1]) + '</p></div><div class="acoes"><a class="btn p" href="#corrigir/' + t.id + '">Medir e corrigir</a><button class="btn" data-a="manejo" data-id="' + t.id + '">Registrar manejo</button><button class="btn" data-a="editar" data-id="' + t.id + '">Editar</button><button class="btn x" data-a="excluir" data-id="' + t.id + '">Excluir</button></div></div>' +
       (P ? '<div class="card"><div class="cab"><h2>Plano de correção até pH ' + f(P.phAlvo, 1) + ' e KH ' + f(P.khAlvo) + '</h2>' + (prox < 0 ? selo('ok', 'Concluído') : selo('atencao', 'Etapa ' + (prox + 1) + ' de ' + P.linhas.length)) + '</div><div class="tab"><table><thead><tr><th>Dia</th><th>Fazer</th><th class="d">KH</th><th class="d">pH</th><th>Aplicado em</th></tr></thead><tbody>' +
         P.linhas.map(function (l, n) { return '<tr class="' + (l.feito ? 'feito' : '') + '"><td><span class="dia">' + l.dia + '</span></td><td>' + h(l.texto) + '</td><td class="d">' + f(l.kh) + '</td><td class="d">' + f(l.ph, 2) + '</td><td>' + (l.feito ? '✓ ' + data(l.feito) : n === prox ? '<button class="btn p m" data-a="etapa" data-id="' + t.id + '" data-n="' + n + '">Marcar como feita</button>' : '') + '</td></tr>'; }).join('') +
         '</tbody></table></div><p class="mu">Meça antes de cada etapa e respeite 24 h entre elas.</p><div class="acoes"><button class="lnk" data-a="fimplano" data-id="' + t.id + '">' + (prox < 0 ? 'Arquivar plano' : 'Encerrar plano') + '</button></div></div>' : '') +
@@ -267,7 +309,7 @@
       (R.length ? '<div class="tab"><table><thead><tr><th>Data e hora</th><th>Registro</th><th class="d">pH</th><th class="d">KH</th><th class="d">°C</th><th>Responsável</th><th></th></tr></thead><tbody>' + R.map(function (r) {
         return '<tr><td style="white-space:nowrap">' + data(r.dt) + '</td><td>' + (r.tipo === 'medicao' ? 'Medição' : '<b>' + h(r.acao) + '</b>') + (r.qtd ? ', ' + h(r.qtd) : '') + (r.tan ? '<br><small>Amônia total ' + f(r.tan, 2) + ' mg/L, tóxica ' + f(r.tan * M.fracaoNH3(r.ph, r.temp || 25), 3) + '</small>' : '') + (r.obs ? '<br><small>' + h(r.obs) + '</small>' : '') + '</td><td class="d">' + (r.ph !== undefined ? f(r.ph, 2) : '') + '</td><td class="d">' + (r.kh !== undefined ? f(r.kh) : '') + '</td><td class="d">' + (r.tipo === 'medicao' ? f(r.temp) : '') + '</td><td>' + h(r.resp) + '</td><td><button class="lnk" style="padding:4px" data-a="apagar" data-id="' + r.id + '" aria-label="Apagar registro de ' + data(r.dt) + '">Apagar</button></td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="mu">Nenhum registro ainda.</p>') + '</div>' +
-      '<div class="card"><h2>Ficha</h2><p>' + (g.nomes.length ? 'Habitantes: ' + h(g.nomes.join(', ')) + '.' : 'Nenhum habitante marcado.') + '</p>' + resumoFaixa(t) + '<p class="mu">Água de reposição com KH ' + f(t.khRep) + (t.tipo === 'salgado' ? ', salinidade ' + f(t.sal, 0) + ' ppt' : t.injecao ? ', com injeção de CO₂' : '') + '. Cadastrado em ' + data(t.criado) + '.</p><div class="acoes"><button class="lnk" style="color:var(--cr)" data-a="excluir" data-id="' + t.id + '">Excluir tanque</button></div></div>';
+      '<div class="card"><h2>Ficha</h2><p>' + (g.nomes.length ? 'Habitantes: ' + todasEspecies().filter(function (s) { return (t.especies || []).indexOf(s.id) >= 0 && s.tipo === t.tipo; }).map(function (s) { return '<a href="#especie/' + h(s.id) + '">' + h(s.nome.replace('Perfil: ', '')) + '</a>'; }).join(', ') + '.' : 'Nenhum habitante marcado.') + '</p>' + resumoFaixa(t) + '<p class="mu">Água de reposição com KH ' + f(t.khRep) + (t.tipo === 'salgado' ? ', salinidade ' + f(t.sal, 0) + ' ppt' : t.injecao ? ', com injeção de CO₂' : '') + '. Cadastrado em ' + data(t.criado) + '.</p></div>';
     function gr() {
       var ini = periodo ? Date.now() - periodo * 864e5 : 0, D = L.filter(function (x) { return new Date(x.dt) >= ini; }).reverse(), A = R.filter(function (x) { return x.tipo !== 'medicao' && new Date(x.dt) >= ini; });
       var box = $('[data-gr]');
@@ -333,8 +375,7 @@
       '<div class="card"><h2>Mistura de água para TPA</h2><div class="campos">' + campo('kt', 'KH da sua água', '8') + campo('ko', 'KH desejado', '4') + campo('vt', 'Volume da troca (L)', '40') + '</div><div data-o="mix"></div></div>' +
       '<div class="card"><h2>Amônia tóxica</h2><div class="campos">' + campo('ta', 'Amônia total (mg/L)', '0,5') + campo('pa', 'pH', '7,8') + campo('te', 'Temperatura (°C)', '26') + '</div><div data-o="nh3"></div></div>' +
       '<div class="card"><h2>Conversão de KH</h2><div class="campos">' + campo('kc', 'KH (dKH)', '8') + '</div><div data-o="conv"></div></div></form>' +
-      '<div class="card"><h2>CO₂ na água doce, por pH e KH</h2><p class="mu">Valores em mg/L. Verde, de 10 a 25: bom para plantas. Amarelo, acima de 25: perigoso para os peixes. Sem cor: baixo.</p><div class="campos" style="max-width:400px"><label class="campo"><span>Seu pH</span><input id="cp" inputmode="decimal" value="7,0"></label><label class="campo"><span>Seu KH</span><input id="ck" inputmode="decimal" value="4"></label></div><p id="cr"></p><div class="tab"><table class="co2" id="tc"></table></div><small>A tabela só vale quando o KH é o único tampão. Taninos, substrato ativo e fosfato fazem o CO₂ parecer maior do que é. Não vale para água salgada.</small></div>' +
-      '<div class="card"><div class="cab"><h2>Faixas por espécie</h2><button class="btn m" data-a="especie">Adicionar espécie</button></div><div class="tab"><table><thead><tr><th>Espécie ou grupo</th><th>Água</th><th class="d">pH</th><th class="d">KH</th><th class="d">°C</th><th></th></tr></thead><tbody>' + todasEspecies().map(function (s) { return '<tr><td>' + h(s.nome) + '</td><td>' + (s.tipo === 'doce' ? 'Doce' : 'Salgada') + '</td><td class="d">' + f(s.ph[0]) + ' a ' + f(s.ph[1]) + '</td><td class="d">' + f(s.kh[0], 0) + ' a ' + f(s.kh[1], 0) + '</td><td class="d">' + f(s.t[0], 0) + ' a ' + f(s.t[1], 0) + '</td><td>' + (s.minha ? '<button class="lnk" style="padding:4px" data-a="apagaesp" data-id="' + h(s.id) + '">Apagar</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div><small>Faixas usuais de aquarismo para animais de cativeiro. Confirme com o criador ou fornecedor.</small></div>';
+      '<div class="card"><h2>CO₂ na água doce, por pH e KH</h2><p class="mu">Valores em mg/L. Verde, de 10 a 25: bom para plantas. Amarelo, acima de 25: perigoso para os peixes. Sem cor: baixo.</p><div class="campos" style="max-width:400px"><label class="campo"><span>Seu pH</span><input id="cp" inputmode="decimal" value="7,0"></label><label class="campo"><span>Seu KH</span><input id="ck" inputmode="decimal" value="4"></label></div><p id="cr"></p><div class="tab"><table class="co2" id="tc"></table></div><small>A tabela só vale quando o KH é o único tampão. Taninos, substrato ativo e fosfato fazem o CO₂ parecer maior do que é. Não vale para água salgada.</small></div>';
     var F = $('#ff'), o = function (n, t) { $('[data-o=' + n + ']').innerHTML = t; }, grande = function (r, v, u, x) { return '<div class="tile"><small>' + r + '</small><b>' + v + ' <i>' + u + '</i></b>' + (x ? '<small>' + x + '</small>' : '') + '</div>'; };
     function calc() {
       var n = function (k) { return num(F[k].value); };
@@ -353,39 +394,126 @@
     }
     F.addEventListener('input', calc); F.addEventListener('submit', function (e) { e.preventDefault(); }); $('#cp').addEventListener('input', co2); $('#ck').addEventListener('input', co2); calc(); co2();
   }
-  function dlgEspecie() {
-    dlg.innerHTML = '<form method="dialog" novalidate><h2>Adicionar espécie</h2><div class="campos">' + campo('nome', 'Nome', '', { tipo: 'text', t: 1, max: 60 }) + '<label class="campo t"><span>Água</span><select name="tipo"><option value="doce">Doce</option><option value="salgado">Salgada</option></select></label>' + campo('p0', 'pH mínimo', '') + campo('p1', 'pH máximo', '') + campo('k0', 'KH mínimo', '') + campo('k1', 'KH máximo', '') + campo('t0', 'Temperatura mínima', '') + campo('t1', 'Temperatura máxima', '') + '</div><p class="critico al" data-erro hidden></p><div class="pe"><button class="btn" value="cancelar">Cancelar</button><button class="btn p" value="ok">Salvar espécie</button></div></form>';
-    var F = $('form', dlg);
+  /* ---------- Tela: espécies ---------- */
+  var busca = { t: '', a: '' };
+  function semAcento(x) { return x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function vEspecies() {
+    tela.innerHTML = '<div class="cab"><div><h1>Espécies</h1><p>Faixas ideais e ficha técnica. Toque no nome para ver a ficha e as fotos.</p></div><div class="acoes">' + (db.ocultas.length ? '<button class="btn" data-a="restauraesp">Restaurar excluídas (' + db.ocultas.length + ')</button>' : '') + '<button class="btn p" data-a="especie">Adicionar espécie</button></div></div>' +
+      '<div class="card"><div class="campos"><label class="campo"><span>Buscar</span><input id="bt" type="search" placeholder="Nome, família, país ou região" value="' + h(busca.t) + '"></label><label class="campo"><span>Água</span><select id="ba"><option value="">Todas</option><option value="doce">Doce</option><option value="salgado">Salgada</option></select></label></div>' +
+      '<div class="tab"><table><thead><tr><th>Espécie ou grupo</th><th>Água</th><th>IUCN</th><th class="d">pH</th><th class="d">KH</th><th class="d">°C</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><small>Faixas e fichas de fábrica são referências gerais. Confirme com o responsável técnico e complete o risco de extinção pela Lista Vermelha da IUCN.</small></div>';
+    $('#ba').value = busca.a;
+    function lista() {
+      busca = { t: $('#bt').value, a: $('#ba').value }; var q = semAcento(busca.t.trim());
+      var L = todasEspecies().filter(function (s) { var x = fichaDe(s); return (!busca.a || s.tipo === busca.a) && (!q || semAcento([s.nome, s.grupo, x.cient, x.familia, x.origem, x.regiao, x.iucn, IUCN[x.iucn] || ''].join(' ')).indexOf(q) >= 0); });
+      $('#tb').innerHTML = L.length ? L.map(function (s) { var x = fichaDe(s); return '<tr><td><a href="#especie/' + h(s.id) + '"><b>' + h(s.nome) + '</b></a>' + (s.minha ? ' <span class="sel">' + (deFabrica(s.id) ? 'editada' : 'sua') + '</span>' : '') + (x.cient && s.nome.indexOf(x.cient) < 0 ? '<br><i class="mu">' + h(x.cient) + '</i>' : '') + '</td><td>' + (s.tipo === 'doce' ? 'Doce' : 'Salgada') + '</td><td>' + seloIucn(x.iucn, 1) + '</td><td class="d">' + f(s.ph[0]) + ' a ' + f(s.ph[1]) + '</td><td class="d">' + f(s.kh[0], 0) + ' a ' + f(s.kh[1], 0) + '</td><td class="d">' + f(s.t[0], 0) + ' a ' + f(s.t[1], 0) + '</td><td class="par d"><button class="lnk" data-a="especie" data-id="' + h(s.id) + '" aria-label="Editar ' + h(s.nome) + '">Editar</button><button class="lnk per" data-a="apagaesp" data-id="' + h(s.id) + '" aria-label="Excluir ' + h(s.nome) + '">Excluir</button></td></tr>'; }).join('') : '<tr><td colspan="7" class="mu">Nenhuma espécie encontrada. Mude a busca ou adicione uma nova.</td></tr>';
+    }
+    $('#bt').addEventListener('input', lista); $('#ba').addEventListener('change', lista); lista();
+  }
+  function vEspecie(i) {
+    var s = especie(i); if (!s) { location.hash = '#especies'; return; }
+    var x = fichaDe(s), T = db.tanques.filter(function (t) { return (t.especies || []).indexOf(i) >= 0; }), nd = '<span class="mu">Não informado</span>';
+    function linha(r, v) { return '<div><dt>' + r + '</dt><dd>' + (v || nd) + '</dd></div>'; }
+    tela.innerHTML = '<div class="cab"><div><a href="#especies">Todas as espécies</a><h1 style="overflow-wrap:anywhere">' + h(s.nome) + '</h1>' + (x.cient ? '<p><i>' + h(x.cient) + '</i></p>' : '') + '</div><div class="acoes"><button class="btn p" data-a="especie" data-id="' + h(i) + '">Editar ficha e fotos</button><button class="btn x" data-a="apagaesp" data-id="' + h(i) + '">Excluir</button></div></div>' +
+      '<div class="card" data-fotos hidden><h2>Fotos</h2><div class="fotos"></div></div>' +
+      '<div class="meio"><div class="card"><h2>Ficha técnica</h2><dl class="dados">' + linha('Família', h(x.familia)) + linha('Origem (país)', h(x.origem)) + linha('Região', h(x.regiao)) + linha('Grupo', h(s.grupo)) + linha('Risco de extinção (IUCN)', IUCN[x.iucn] ? seloIucn(x.iucn) + (x.iucnAno ? ' <span class="mu">avaliação de ' + h(x.iucnAno) + '</span>' : '') : '') + linha('Comércio (CITES)', h(CITES[x.cites] || '')) + (x.obs ? linha('Observações', h(x.obs)) : '') + '</dl>' +
+      (x.cient && !/vários/i.test(x.cient) ? '<p><a target="_blank" rel="noopener" href="https://www.iucnredlist.org/search?query=' + encodeURIComponent(x.cient.replace(/ spp\..*| e afins/, '')) + '&searchType=species">Consultar na Lista Vermelha da IUCN</a></p>' : '') + '</div>' +
+      '<div class="card"><h2>Água ideal</h2><div class="tiles"><div class="tile"><small>pH</small><b>' + f(s.ph[0]) + ' a ' + f(s.ph[1]) + '</b></div><div class="tile"><small>KH (dKH)</small><b>' + f(s.kh[0], 0) + ' a ' + f(s.kh[1], 0) + '</b></div><div class="tile"><small>Temperatura (°C)</small><b>' + f(s.t[0], 0) + ' a ' + f(s.t[1], 0) + '</b></div></div><p>' + tipoNome(s.tipo) + '. ' + (T.length ? 'Nos tanques: ' + T.map(function (t) { return '<a href="#tanque/' + t.id + '">' + h(t.nome) + '</a>'; }).join(', ') + '.' : 'Em nenhum tanque.') + '</p></div></div>';
+    fotosDe(i).then(function (L) {
+      var c = $('[data-fotos]'); if (!L.length || !c || rota().id !== i) return; c.hidden = false;
+      $('.fotos', c).innerHTML = L.map(function (p, k) { return '<figure><button type="button" data-f="' + k + '"><img src="' + h(p.dados) + '" alt="' + h(p.legenda || 'Foto de ' + s.nome) + '"></button>' + (p.legenda ? '<figcaption>' + h(p.legenda) + '</figcaption>' : '') + '</figure>'; }).join('');
+      c.addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; var p = L[+b.dataset.f]; dlg2.innerHTML = '<form method="dialog" class="ver"><img src="' + h(p.dados) + '" alt="' + h(p.legenda || s.nome) + '"><div class="cab"><p>' + h(p.legenda) + '</p><button class="btn p">Fechar</button></div></form>'; dlg2.showModal(); });
+    });
+  }
+
+  // Abre por cima do cadastro do tanque quando for o caso. depois(especie) recebe a salva ou null se foi excluída.
+  function dlgEspecie(s, tipo, depois) {
+    var orig = s && deFabrica(s.id), x = s || { nome: '', grupo: 'Minhas espécies', tipo: tipo || 'doce', ph: [], kh: [], t: [] }, y = fichaDe(x), fotos = [], tiradas = [], lendo = 0;
+    var grupos = todasEspecies().map(function (e) { return e.grupo; }).concat('Minhas espécies').filter(function (g, k, L) { return L.indexOf(g) === k; });
+    function opcoes(O, v, cod) { return '<option value="">Não informado</option>' + Object.keys(O).map(function (k) { return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + (cod ? k + ' · ' : '') + O[k] + '</option>'; }).join(''); }
+    dlg2.innerHTML = '<form method="dialog" novalidate><h2>' + (s ? 'Editar espécie' : 'Adicionar espécie') + '</h2><div class="campos">' + campo('nome', 'Nome', x.nome, { tipo: 'text', t: 1, max: 60 }) +
+      '<label class="campo"><span>Água</span><select name="tipo"><option value="doce">Doce</option><option value="salgado"' + (x.tipo === 'salgado' ? ' selected' : '') + '>Salgada</option></select></label><label class="campo"><span>Grupo</span><select name="grupo">' + grupos.map(function (g) { return '<option' + (g === x.grupo ? ' selected' : '') + '>' + h(g) + '</option>'; }).join('') + '</select></label></div>' +
+      '<h3>Água ideal</h3><div class="campos">' + campo('p0', 'pH mínimo', ed(x.ph[0])) + campo('p1', 'pH máximo', ed(x.ph[1])) + campo('k0', 'KH mínimo', ed(x.kh[0])) + campo('k1', 'KH máximo', ed(x.kh[1])) + campo('t0', 'Temperatura mínima', ed(x.t[0])) + campo('t1', 'Temperatura máxima', ed(x.t[1])) + '</div>' +
+      '<h3>Ficha técnica</h3><div class="campos">' + campo('cient', 'Nome científico', y.cient, { tipo: 'text', max: 80 }) + campo('familia', 'Família', y.familia, { tipo: 'text', max: 60 }) + campo('origem', 'Origem (país)', y.origem, { tipo: 'text', max: 120, ph: 'Ex.: Brasil, Peru' }) + campo('regiao', 'Região', y.regiao, { tipo: 'text', max: 120, ph: 'Ex.: Amazônia' }) +
+      '<label class="campo t"><span>Risco de extinção (IUCN)</span><select name="iucn">' + opcoes(IUCN, y.iucn, 1) + '</select><small>Categorias da Lista Vermelha da IUCN. <a href="https://www.iucnredlist.org/" target="_blank" rel="noopener">Consultar a categoria oficial</a></small></label>' +
+      campo('iucnAno', 'Ano da avaliação', y.iucnAno, { max: 4, ph: 'Ex.: 2020' }) + '<label class="campo"><span>Comércio (CITES)</span><select name="cites">' + opcoes(CITES, y.cites) + '</select></label>' + campo('obs', 'Observações', y.obs, { tipo: 'text', t: 1, max: 300 }) + '</div>' +
+      '<h3>Fotos do animal</h3><div class="fotos ed" data-lf></div><div><label class="btn m" for="af">Adicionar fotos</label><input id="af" type="file" accept="image/*" multiple class="oculto"><small style="display:block;margin-top:8px">Até 8 fotos. Use fotos próprias ou com autorização e dê o crédito na legenda.</small></div>' +
+      (orig && s.minha ? '<div><button type="button" class="lnk" data-orig>Voltar aos valores originais</button></div>' : '') +
+      '<p class="critico al" data-erro hidden></p><div class="pe">' + (s ? '<button type="button" class="btn x" style="margin-right:auto" data-exc>Excluir espécie</button>' : '') + '<button class="btn" value="cancelar">Cancelar</button><button class="btn p" value="ok">Salvar espécie</button></div></form>';
+    var F = $('form', dlg2);
+    function erro(t) { var p = $('[data-erro]', F); p.hidden = !t; p.textContent = t || ''; }
+    function pintaFotos() { $('[data-lf]', F).innerHTML = fotos.map(function (p, k) { return '<figure><img src="' + h(p.dados) + '" alt="Foto ' + (k + 1) + '"><input data-leg="' + k + '" value="' + h(p.legenda) + '" maxlength="120" placeholder="Legenda ou crédito" aria-label="Legenda da foto ' + (k + 1) + '"><button type="button" class="lnk per" data-tira="' + k + '">Remover foto</button></figure>'; }).join(''); }
+    if (s) fotosDe(s.id).then(function (L) { fotos = L.concat(fotos); if (F.isConnected) pintaFotos(); });
+    $('#af', F).addEventListener('change', function () {
+      var A = Array.prototype.slice.call(this.files), cabe = 8 - fotos.length; this.value = ''; erro(A.length > cabe ? 'Cabem até 8 fotos por espécie.' : '');
+      // Uma de cada vez, para manter a ordem escolhida e poupar memória no celular
+      A.slice(0, Math.max(0, cabe)).reduce(function (fila, a) {
+        lendo++; return fila.then(function () { return reduz(a); }).then(function (d) { fotos.push({ id: id(), dados: d, legenda: '' }); pintaFotos(); }, function () { erro('Não consegui abrir "' + a.name + '". Use JPG, PNG ou WebP.'); }).finally(function () { lendo--; });
+      }, Promise.resolve());
+    });
+    F.addEventListener('input', function (e) { if (e.target.dataset.leg) fotos[+e.target.dataset.leg].legenda = e.target.value; });
+    function fim(n, msg) { if (!gravar()) return; mudou = true; dlg2.close(); avisar(msg); if (depois) depois(n); else { mudou = false; manterRolagem(mostrar); } }
+    F.addEventListener('click', function (e) {
+      var tr = e.target.closest('[data-tira]');
+      if (tr) { tiradas.push(fotos.splice(+tr.dataset.tira, 1)[0].id); pintaFotos(); }
+      if (e.target.closest('[data-orig]')) { db.especies = db.especies.filter(function (k) { return k.id !== s.id; }); fim(orig, 'Valores originais de volta'); }
+      if (e.target.closest('[data-exc]') && excluirEspecie(s)) fim(null, 'Espécie excluída');
+    });
     F.addEventListener('submit', function (e) {
       if (!e.submitter || e.submitter.value !== 'ok') return; e.preventDefault();
-      var n = ['p0', 'p1', 'k0', 'k1', 't0', 't1'].map(function (k) { return num(F[k].value); });
-      if (!F.nome.value.trim() || n.indexOf(null) >= 0 || n[0] > n[1] || n[2] > n[3] || n[4] > n[5] || n[0] < 4 || n[1] > 10 || n[2] < 0 || n[3] > 30) { var p = $('[data-erro]', F); p.hidden = false; p.textContent = 'Preencha o nome e as três faixas, com o mínimo menor que o máximo.'; return; }
-      db.especies.push({ id: 'm-' + id(), nome: F.nome.value.trim(), grupo: 'Minhas espécies', tipo: F.tipo.value, ph: [n[0], n[1]], kh: [n[2], n[3]], t: [n[4], n[5]], minha: true });
-      if (gravar()) { dlg.close(); avisar('Espécie salva'); mostrar(); }
+      var v = function (k) { return F[k].value.trim(); }, n = ['p0', 'p1', 'k0', 'k1', 't0', 't1'].map(function (k) { return num(F[k].value); }), nome = v('nome'), m = '';
+      if (lendo) m = 'Aguarde as fotos terminarem de carregar.';
+      else if (!nome || n.indexOf(null) >= 0 || n[0] > n[1] || n[2] > n[3] || n[4] > n[5]) m = 'Preencha o nome e as três faixas, com o mínimo menor que o máximo.';
+      else if (n[0] < 4 || n[1] > 10 || n[2] < 0 || n[3] > 30 || n[4] < 0 || n[5] > 40) m = 'Confira os limites: pH de 4 a 10, KH de 0 a 30 e temperatura de 0 a 40 °C.';
+      else if (v('iucnAno') && !/^(19|20)\d\d$/.test(v('iucnAno'))) m = 'Ano da avaliação: use quatro números, como 2020.';
+      else if (todasEspecies().some(function (k) { return k.nome.toLowerCase() === nome.toLowerCase() && k.tipo === F.tipo.value && (!s || k.id !== s.id); })) m = 'Já existe uma espécie com esse nome.';
+      erro(m); if (m) return;
+      var novo = { id: s ? s.id : 'm-' + id(), nome: nome, grupo: F.grupo.value, tipo: F.tipo.value, ph: [n[0], n[1]], kh: [n[2], n[3]], t: [n[4], n[5]], minha: true,
+        ficha: { cient: v('cient'), familia: v('familia'), origem: v('origem'), regiao: v('regiao'), iucn: F.iucn.value, iucnAno: v('iucnAno'), cites: F.cites.value, obs: v('obs') } };
+      var poe = fotos.map(function (p, k) { return { id: p.id, especie: novo.id, dados: p.dados, legenda: p.legenda.trim(), ordem: k }; });
+      (poe.length || tiradas.length ? mudaFotos(poe, tiradas) : Promise.resolve()).then(function () {
+        if (poe.length && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+        db.especies = db.especies.filter(function (k) { return k.id !== novo.id; }).concat(novo);
+        fim(novo, 'Espécie salva');
+      }, function () { erro('As fotos não puderam ser gravadas neste navegador. Libere espaço ou saia da navegação anônima.'); });
     });
-    dlg.showModal();
+    dlg2.showModal();
   }
+  // Tira a espécie da lista e dos tanques. As de fábrica podem ser restauradas.
+  function excluirEspecie(s) {
+    var n = db.tanques.filter(function (t) { return (t.especies || []).indexOf(s.id) >= 0; }).length, fab = !!deFabrica(s.id);
+    if (!confirm('Excluir ' + s.nome + '?' + (n ? ' Ela sai também de ' + n + (n > 1 ? ' tanques' : ' tanque') + ' e a faixa ideal muda.' : '') + (fab ? ' Dá para restaurar depois no menu Espécies.' : ' Não dá para desfazer.'))) return false;
+    db.especies = db.especies.filter(function (k) { return k.id !== s.id; });
+    if (fab) { if (db.ocultas.indexOf(s.id) < 0) db.ocultas.push(s.id); }
+    else fotosDe(s.id).then(function (L) { if (L.length) return mudaFotos([], L.map(function (p) { return p.id; })); }).catch(function () {});
+    db.tanques.forEach(function (t) { t.especies = (t.especies || []).filter(function (k) { return k !== s.id; }); });
+    return true;
+  }
+  var mudou = false;
+  function manterRolagem(fn) { var y = window.scrollY; fn(); window.scrollTo(0, y); }
+  dlg.addEventListener('close', function () { if (mudou) { mudou = false; if (rota().v !== 'corrigir') manterRolagem(mostrar); } });
 
   /* ---------- Tela: dados ---------- */
   function vDados() {
-    tela.innerHTML = '<div class="cab"><h1>Dados</h1></div><div class="meio"><div class="card"><h2>Cópia de segurança</h2><p class="mu">Tudo fica gravado só neste aparelho e navegador. Limpar os dados do navegador apaga o histórico. Baixe uma cópia de vez em quando e use o mesmo arquivo para levar os tanques a outro aparelho.</p><p>' + db.tanques.length + (db.tanques.length === 1 ? ' tanque e ' : ' tanques e ') + db.regs.length + (db.regs.length === 1 ? ' registro' : ' registros') + '. Última cópia: ' + (db.cfg.backup ? data(db.cfg.backup) : 'nunca') + '.</p><div class="acoes"><button class="btn p" data-a="backup">Baixar cópia</button><label class="btn" for="arq">Abrir cópia</label><input id="arq" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></div></div>' +
-      '<div class="card"><h2>Instalar no aparelho</h2><p class="mu">Instalado, o Barracuda abre como aplicativo e funciona sem internet.</p><p><b>Android e PC (Chrome ou Edge):</b> menu do navegador, Instalar aplicativo.</p><p><b>iPhone e iPad (Safari):</b> Compartilhar, Adicionar à Tela de Início.</p><div class="acoes"><button class="btn" data-a="instalar"' + (instalar ? '' : ' hidden') + '>Instalar agora</button></div></div></div>' +
-      '<div class="card"><h2>Como o Barracuda calcula</h2><p><b>Água doce:</b> CO₂ = 3 × KH × 10^(7 − pH). Com o CO₂ definido pela aeração, o pH sobe ou desce com o KH. Por isso o plano sempre resolve o KH primeiro.</p><p><b>Água salgada:</b> essa fórmula não vale no mar. O app resolve o equilíbrio de carbonatos e boratos com temperatura e salinidade e compara com o CO₂ do ar.</p><p><b>Segurança:</b> por padrão, cada etapa muda no máximo 0,2 de pH e 1 dKH por dia, e troca no máximo 25% da água.</p><p><b>Limites:</b> taninos, substrato ativo, fosfatos e erro de teste mudam o resultado. O pH previsto é uma estimativa: a medição antes de cada etapa é que manda. Em caso de animais passando mal, procure um veterinário ou especialista.</p></div><p class="rod">Barracuda 1.1, um produto <a href="/">Axia Suporte PME</a>.</p>';
+    tela.innerHTML = '<div class="cab"><h1>Dados</h1></div><div class="meio"><div class="card"><h2>Cópia de segurança</h2><p class="mu">Tudo fica gravado só neste aparelho e navegador. Limpar os dados do navegador apaga o histórico. Baixe uma cópia de vez em quando e use o mesmo arquivo para levar tanques, espécies e fotos a outro aparelho.</p><p>' + db.tanques.length + (db.tanques.length === 1 ? ' tanque e ' : ' tanques e ') + db.regs.length + (db.regs.length === 1 ? ' registro' : ' registros') + '. Última cópia: ' + (db.cfg.backup ? data(db.cfg.backup) : 'nunca') + '.</p><div class="acoes"><button class="btn p" data-a="backup">Baixar cópia</button><label class="btn" for="arq">Abrir cópia</label><input id="arq" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></div></div>' +
+      '<div class="card"><h2>Instalar no aparelho</h2><p class="mu">Instalado, o Cururu abre como aplicativo e funciona sem internet.</p><p><b>Android e PC (Chrome ou Edge):</b> menu do navegador, Instalar aplicativo.</p><p><b>iPhone e iPad (Safari):</b> Compartilhar, Adicionar à Tela de Início.</p><div class="acoes"><button class="btn" data-a="instalar"' + (instalar ? '' : ' hidden') + '>Instalar agora</button></div></div></div>' +
+      '<div class="card"><h2>Como o Cururu calcula</h2><p><b>Água doce:</b> CO₂ = 3 × KH × 10^(7 − pH). Com o CO₂ definido pela aeração, o pH sobe ou desce com o KH. Por isso o plano sempre resolve o KH primeiro.</p><p><b>Água salgada:</b> essa fórmula não vale no mar. O app resolve o equilíbrio de carbonatos e boratos com temperatura e salinidade e compara com o CO₂ do ar.</p><p><b>Segurança:</b> por padrão, cada etapa muda no máximo 0,2 de pH e 1 dKH por dia, e troca no máximo 25% da água.</p><p><b>Limites:</b> taninos, substrato ativo, fosfatos e erro de teste mudam o resultado. O pH previsto é uma estimativa: a medição antes de cada etapa é que manda. Em caso de animais passando mal, procure um veterinário ou especialista.</p></div><p class="rod">Cururu, versão 1.2</p>';
     $('#arq').addEventListener('change', function () {
       var a = this.files[0]; if (!a) return; var campoArq = this;
       a.text().then(function (s) {
         var d = null; try { d = JSON.parse(s); } catch (e) {}
-        if (!valido(d)) { avisar('Este arquivo não é uma cópia do Barracuda'); return; }
+        if (!valido(d)) { avisar('Este arquivo não é uma cópia do Cururu'); return; }
         if (db.tanques.length && !confirm('Juntar com os dados deste aparelho? Registros iguais não são repetidos e, em caso de diferença, vale o arquivo.')) return;
         ['tanques', 'regs', 'especies'].forEach(function (k) { var novos = {}; (d[k] || []).forEach(function (x) { novos[x.id] = 1; }); db[k] = db[k].filter(function (x) { return !novos[x.id]; }).concat(d[k] || []); });
-        db.seq = Math.max(db.seq, +d.seq || 0, db.tanques.length); if (gravar()) { avisar('Cópia aberta: ' + d.tanques.length + ' tanques'); mostrar(); }
+        db.ocultas = db.ocultas.concat(d.ocultas || []).filter(function (x, k, L) { return L.indexOf(x) === k && !(d.especies || []).some(function (e) { return e.id === x; }); });
+        db.seq = Math.max(db.seq, +d.seq || 0, db.tanques.length); if (!gravar()) return;
+        return (d.fotos && d.fotos.length ? mudaFotos(d.fotos, []) : Promise.resolve()).then(function () { avisar('Cópia aberta: ' + d.tanques.length + (d.tanques.length === 1 ? ' tanque' : ' tanques')); }, function () { avisar('Dados abertos, mas as fotos não couberam neste navegador'); }).then(mostrar);
       }).finally(function () { campoArq.value = ''; });
     });
   }
   function valido(d) {
     var nOk = function (x) { return typeof x === 'number' && isFinite(x); }, idOk = function (x) { return typeof x === 'string' && /^[\w-]{1,40}$/.test(x); }, par = function (p) { return Array.isArray(p) && p.length === 2 && p.every(nOk); };
     return !!d && Array.isArray(d.tanques) && Array.isArray(d.regs) && d.tanques.every(function (t) { return t && idOk(t.id) && typeof t.cod === 'string' && typeof t.nome === 'string' && (t.tipo === 'doce' || t.tipo === 'salgado') && nOk(t.vol) && (!t.plano || Array.isArray(t.plano.linhas)); }) &&
-      d.regs.every(function (r) { return r && idOk(r.id) && typeof r.dt === 'string' && (r.tipo !== 'medicao' || (nOk(r.ph) && nOk(r.kh))); }) && (!d.especies || (Array.isArray(d.especies) && d.especies.every(function (s) { return s && idOk(s.id) && typeof s.nome === 'string' && typeof s.grupo === 'string' && par(s.ph) && par(s.kh) && par(s.t); })));
+      d.regs.every(function (r) { return r && idOk(r.id) && typeof r.dt === 'string' && (r.tipo !== 'medicao' || (nOk(r.ph) && nOk(r.kh))); }) && (!d.fotos || (Array.isArray(d.fotos) && d.fotos.every(function (p) { return p && idOk(p.id) && idOk(p.especie) && typeof p.legenda === 'string' && nOk(p.ordem) && typeof p.dados === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p.dados); }))) && (!d.ocultas || (Array.isArray(d.ocultas) && d.ocultas.every(idOk))) && (!d.especies || (Array.isArray(d.especies) && d.especies.every(function (s) { return s && idOk(s.id) && typeof s.nome === 'string' && typeof s.grupo === 'string' && par(s.ph) && par(s.kh) && par(s.t) && (!s.ficha || Object.keys(s.ficha).every(function (k) { return typeof s.ficha[k] === 'string'; })); })));
   }
 
   /* ---------- Exportações ---------- */
@@ -394,13 +522,13 @@
     var q = function (x) { x = String(x === null || x === undefined ? '' : x); if (/^[=+\-@\t]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
     var L = [['Tanque', 'Identificação', 'Data e hora', 'Registro', 'pH', 'KH (dKH)', 'Temperatura', 'Amônia total', 'pH alvo', 'KH alvo', 'Quantidade', 'Responsável', 'Observação']];
     regsDe(t.id).reverse().forEach(function (r) { L.push([t.nome, t.cod, data(r.dt), r.tipo === 'medicao' ? 'Medição' : r.acao, ed(r.ph), ed(r.kh), ed(r.temp), ed(r.tan), ed(r.phAlvo), ed(r.khAlvo), r.qtd, r.resp, r.obs]); });
-    baixar('barracuda-' + arq(t.cod) + '.csv', '\ufeff' + L.map(function (l) { return l.map(q).join(';'); }).join('\r\n'), 'text/csv;charset=utf-8');
+    baixar('cururu-' + arq(t.cod) + '.csv', '\ufeff' + L.map(function (l) { return l.map(q).join(';'); }).join('\r\n'), 'text/csv;charset=utf-8');
   }
   function arq(s) { return s.normalize('NFD').replace(/[^\w-]+/g, '') || 'tanque'; }
   function ics(t) {
     var d = new Date(Date.now() + 864e5), z = function (x) { return agora(x).replace(/[-:]/g, '') + '00'; }; d.setHours(20, 0);
     var tx = ('Medir pH e KH: ' + t.nome).replace(/([\\,;])/g, '\\$1').replace(/[\r\n]/g, ' ');
-    baixar('lembrete-' + arq(t.cod) + '.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Axia//Barracuda//PT', 'BEGIN:VEVENT', 'UID:' + t.id + '@barracuda.axia', 'DTSTAMP:' + z(new Date()), 'DTSTART:' + z(d), 'DURATION:PT15M', 'RRULE:FREQ=DAILY;INTERVAL=' + t.intervalo, 'SUMMARY:' + tx, 'URL:https://www.axiasuporte.com.br/barracuda/', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + tx, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
+    baixar('lembrete-' + arq(t.cod) + '.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Axia//Cururu//PT', 'BEGIN:VEVENT', 'UID:' + t.id + '@cururu.axia', 'DTSTAMP:' + z(new Date()), 'DTSTART:' + z(d), 'DURATION:PT15M', 'RRULE:FREQ=DAILY;INTERVAL=' + t.intervalo, 'SUMMARY:' + tx, 'URL:https://www.axiasuporte.com.br/cururu/', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + tx, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
   }
   function exemplo() {
     var t = { id: id(), cod: 'EX-01', nome: 'Exemplo: ciclídeos do Malawi', tipo: 'doce', vol: 240, especies: ['malawi'], khRep: 3, temp: 26, sal: 35, intervalo: 3, injecao: false, criado: agora() };
@@ -412,16 +540,26 @@
   /* ---------- Ações gerais ---------- */
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a, i = b.dataset.id, t = tanque(i);
-    if (a === 'novo') dlgTanque(); else if (a === 'editar' && t) dlgTanque(t); else if (a === 'manejo') dlgManejo(t); else if (a === 'especie') dlgEspecie(); else if (a === 'csv') csv(t); else if (a === 'ics') ics(t); else if (a === 'exemplo') exemplo();
+    if (a === 'novo') dlgTanque(); else if (a === 'editar' && t) dlgTanque(t); else if (a === 'manejo') dlgManejo(t); else if (a === 'especie') dlgEspecie(i ? especie(i) : null); else if (a === 'csv') csv(t); else if (a === 'ics') ics(t); else if (a === 'exemplo') exemplo();
     else if (a === 'etapa') {
       var l = t.plano.linhas[+b.dataset.n], ant = t.plano.linhas[+b.dataset.n - 1];
       if (ant && ant.feito && Date.now() - new Date(ant.feito) < 20 * 36e5 && !confirm('A etapa anterior foi aplicada há menos de 20 horas. Aplicar duas etapas juntas pode estressar os animais. Marcar mesmo assim?')) return;
       l.feito = agora(); db.regs.push({ id: id(), tanque: t.id, tipo: 'manejo', dt: l.feito, acao: 'Plano, etapa ' + l.dia, qtd: l.texto, obs: '', resp: db.cfg.resp || '' }); if (gravar()) avisar('Etapa registrada'); mostrar();
     } else if (a === 'fimplano') { if (t.plano.linhas.every(function (x) { return x.feito; }) || confirm('Encerrar o plano? As etapas já feitas continuam no histórico.')) { delete t.plano; gravar(); mostrar(); } }
     else if (a === 'apagar') { if (confirm('Apagar este registro?')) { db.regs = db.regs.filter(function (r) { return r.id !== i; }); gravar(); mostrar(); } }
-    else if (a === 'apagaesp') { if (confirm('Apagar esta espécie? Ela sai também dos tanques.')) { db.especies = db.especies.filter(function (s) { return s.id !== i; }); db.tanques.forEach(function (x) { x.especies = (x.especies || []).filter(function (s) { return s !== i; }); }); gravar(); mostrar(); } }
-    else if (a === 'excluir') { if (confirm('Excluir ' + t.nome + ' e todo o histórico dele? Não dá para desfazer.')) { db.tanques = db.tanques.filter(function (x) { return x.id !== i; }); db.regs = db.regs.filter(function (r) { return r.tanque !== i; }); gravar(); location.hash = '#tanques'; } }
-    else if (a === 'backup') { db.cfg.backup = agora(); gravar(); baixar('barracuda-copia-' + agora().slice(0, 10) + '.json', JSON.stringify(db, null, 1), 'application/json'); mostrar(); }
+    else if (a === 'apagaesp') { if (excluirEspecie(especie(i)) && gravar()) { avisar('Espécie excluída'); if (rota().v === 'especie') location.hash = '#especies'; else manterRolagem(mostrar); } }
+    else if (a === 'restauraesp') { db.ocultas = []; if (gravar()) { avisar('Espécies restauradas'); manterRolagem(mostrar); } }
+    else if (a === 'excluir') {
+      var nr = regsDe(i).length;
+      if (!confirm('Excluir o tanque ' + t.nome + (nr ? ' e ' + (nr > 1 ? 'os ' + nr + ' registros' : 'o registro') + ' do histórico dele' : '') + '? Não dá para desfazer.')) return;
+      db.tanques = db.tanques.filter(function (x) { return x.id !== i; }); db.regs = db.regs.filter(function (r) { return r.tanque !== i; });
+      if (!gravar()) return; mudou = false; if (dlg.open) dlg.close(); avisar('Tanque excluído'); if (rota().v === 'tanques') mostrar(); else location.hash = '#tanques';
+    }
+    else if (a === 'backup') {
+      nasFotos('readonly', function (o) { return o.getAll(); }).catch(function () { avisar('Cópia sem as fotos: o navegador não deixou ler'); return []; }).then(function (fotos) {
+        db.cfg.backup = agora(); gravar(); baixar('cururu-copia-' + agora().slice(0, 10) + '.json', JSON.stringify(Object.assign({}, db, { fotos: fotos })), 'application/json'); mostrar();
+      });
+    }
     else if (a === 'instalar' && instalar) { instalar.prompt(); instalar = null; b.hidden = true; }
   });
   $('#tema').addEventListener('click', function () { var n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; db.cfg.tema = n; gravar(); });

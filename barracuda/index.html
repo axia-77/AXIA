@@ -1,46 +1,7 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="light">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Barracuda | Correção de pH e KH para aquários</title>
-<meta name="description" content="Barracuda calcula a correção de pH e KH de aquários de água doce e salgada, divide em etapas seguras e guarda o histórico de cada tanque. Um produto Axia.">
-<meta name="theme-color" content="#005824">
-<link rel="canonical" href="https://www.axiasuporte.com.br/barracuda/">
-<link rel="icon" href="icone.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Barracuda">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>try{var t=JSON.parse(localStorage.getItem('barracuda')||'{}');if(t.cfg&&t.cfg.tema)document.documentElement.setAttribute('data-theme',t.cfg.tema)}catch(e){}</script>
-<link rel="stylesheet" href="barracuda.css?v=3">
-</head>
-<body>
-<a class="pular" href="#tela">Pular para o conteúdo</a>
-<header class="topo">
-  <a class="marca" href="#tanques" aria-label="Barracuda, início">
-    <svg viewBox="-1 0 645 122" aria-hidden="true"><use href="#nome"/></svg>
-    <span>Correção de aquários, por Axia</span>
-  </a>
-  <nav class="menu" aria-label="Principal">
-    <a href="#tanques" data-v="tanques"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9c3-2 6 2 9 0s6-2 9 0M8 14h.01M14 13l3 2-3 2z"/></svg>Tanques</a>
-    <a href="#corrigir" data-v="corrigir"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 14a3 3 0 0 0 3 3"/></svg>Corrigir</a>
-    <a href="#ferramentas" data-v="ferramentas"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>Ferramentas</a>
-    <a href="#dados" data-v="dados"><svg viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4M4 17v4h16v-4"/></svg>Dados</a>
-  </nav>
-  <button class="tema" id="tema" type="button" aria-label="Trocar entre tema claro e escuro"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18"/></svg></button>
-</header>
-<main id="tela" tabindex="-1"></main>
-<dialog id="dlg"></dialog>
-<div id="aviso" role="status" aria-live="polite"></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <path id="nome" d="M643.2 71.3V116.3Q643.2 121.3 638.2 121.3H5Q0 121.3 0 116.3V67.3C32.2 64.3 69.7 65.8 107.2 67.3C144.7 68.8 182.2 70.3 214.4 67.3C246.6 64.3 284.1 65.8 321.6 67.3C359.1 68.8 396.6 70.3 428.8 67.3C461 64.3 498.5 65.8 536 67.3C573.5 68.8 611 70.3 643.2 67.3V67.5L644.6 71.3ZM513.2 96.6C500.8 92.9 483.2 89.7 462.6 87.2C446.2 85.3 426.8 84.5 405.3 84.3H395.6C390.2 79.8 383.9 76.9 376.1 75.7C376.9 79 376.1 81.9 373.8 84.1C345 83.9 309.9 84.7 280.7 86.4C276.4 82.3 269.4 79.4 260.8 78.2C262 81.9 260.8 85.1 257.7 87.8C228.9 89.9 200.9 92.1 177.5 93.8C162.7 88.4 146.3 82.3 128.4 79.4C137 86 143.2 91.3 146.3 96C143.2 101.1 137 106.9 129.2 113.4C147.1 110.2 163.5 104.4 178.3 98.7C200.9 100.3 228.9 102.4 255.4 103.8C259.3 106.5 261.6 109.7 261.6 113C269.4 111.8 275.6 108.9 279.5 105C298.2 105.8 321.6 106.5 345 106.7C349.6 109.3 352.8 112.2 354.3 115.5C362.1 113.8 367.6 110.6 370.7 106.7C399.5 106.5 430.7 105.2 454.8 103.6C469.6 102.6 487.1 101.1 503.9 99.3L465.7 98.3C481.3 97.8 498.8 97.4 513.2 96.6ZM565.7 35.7Q565.7 45.8 561.2 53.9Q557.9 59.9 552.5 63.9C547 63.7 541.5 63.5 536 63.3C523.7 62.8 511.5 62.3 499.4 62V0.5H528.9Q540 0.5 548.4 5Q556.7 9.5 561.2 17.5Q565.7 25.5 565.7 35.7ZM65.9 51.9Q65.9 57.7 63.5 61.8C43.1 61.4 23.2 61.5 5 62.9V0.5H41.1Q51.9 0.5 58.1 5.2Q64.3 9.9 64.3 18.9Q64.3 25.1 61.1 29.3Q57.8 33.6 52.4 35Q58.8 36.5 62.4 41.1Q65.9 45.8 65.9 51.9ZM170.1 65C162.8 65 155.4 64.9 147.9 64.7V0.5H180.9Q189.5 0.5 195.6 3.5Q201.7 6.6 204.8 11.9Q207.8 17.1 207.8 23.7Q207.8 30.8 203.8 36.3Q199.9 41.8 192.5 44.2L203.8 64.1C196.2 64.6 188.3 64.9 180.2 65L170.2 45.9H170.1ZM235.7 61.9C228.4 62.2 221.3 62.7 214.4 63.3C214.1 63.3 213.8 63.4 213.5 63.4V0.5H246.5Q255.1 0.5 261.2 3.5Q267.3 6.6 270.3 11.9Q273.4 17.1 273.4 23.7Q273.4 30.8 269.4 36.3Q265.5 41.8 258.1 44.2L268 61.6C259.9 61.5 251.9 61.5 244.1 61.7L235.8 45.9H235.7ZM617.7 60.6H594.1L592.7 65C585.1 64.9 577.5 64.8 569.8 64.5L593.2 0.5H618.8L641.7 63.4C634.4 64.1 626.8 64.5 619.1 64.7ZM117.4 60.6H93.8L93.1 62.7C85.5 62.5 77.9 62.2 70.4 62L92.9 0.5H118.5L141.8 64.6C134.1 64.3 126.3 64 118.4 63.7ZM324.5 60.6H300.9L300.3 62.5C292.7 62.2 285.1 62 277.6 61.8L300 0.5H325.6L348.9 64.3C341.1 64.1 333.3 63.8 325.4 63.5ZM388 -0.2Q397.2 -0.2 404.5 3.2Q411.7 6.7 416.2 13Q420.8 19.3 422.3 27.7H398.9Q397.3 24.2 394.3 22.2Q391.4 20.3 387.6 20.3Q382 20.3 378.8 24.5Q375.5 28.7 375.5 35.8Q375.5 42.9 378.8 47.1Q382 51.3 387.6 51.3Q391.4 51.3 394.3 49.4Q397.3 47.4 398.9 43.9H422.3Q420.8 52.3 416.2 58.6Q413.8 62 410.6 64.5C396.3 65.2 381.2 65.1 365.7 64.8Q360.5 60.7 357.2 54.5Q353 46.3 353 35.8Q353 25.3 357.2 17.1Q361.5 8.9 369.4 4.3Q377.3 -0.2 388 -0.2ZM450.6 0.5V40.4Q450.6 45.3 452.8 48.1Q454.9 51 459.7 51Q464.5 51 466.8 48.1Q469.1 45.3 469.1 40.4V0.5H491.2V40.4Q491.2 50.5 487 57.7Q485.7 59.8 484.2 61.7C467.4 61.4 451.1 61.6 435.9 62.7Q433.9 60.5 432.4 57.7Q428.5 50.6 428.5 40.4V0.5ZM543.2 35.7Q543.2 28.1 538.8 24Q534.4 19.9 526.9 19.9H521.6V51.5H526.9Q534.4 51.5 538.8 47.4Q543.2 43.3 543.2 35.7ZM170.1 31.1H178.9Q182.1 31.1 183.7 29.7Q185.3 28.2 185.3 25.1Q185.3 22.3 183.7 20.7Q182 19.1 178.9 19.1H170.1ZM235.7 31.1H244.5Q247.7 31.1 249.3 29.7Q250.9 28.2 250.9 25.1Q250.9 22.3 249.2 20.7Q247.6 19.1 244.5 19.1H235.7ZM43.2 48.6Q43.2 43.5 37.3 43.5H27.2V53.5H37.3Q40.3 53.5 41.8 52.4Q43.2 51.2 43.2 48.6ZM27.2 28.1H35.8Q38.8 28.1 40.2 26.9Q41.7 25.7 41.7 23.2Q41.7 20.6 40.2 19.4Q38.8 18.1 35.8 18.1H27.2ZM319.1 43.9 312.7 24.2 306.3 43.9ZM112 43.9 105.6 24.2 99.2 43.9ZM612.3 43.9 605.9 24.2 599.5 43.9ZM465.3 92.9C465.3 91.7 467.2 90.7 469.6 90.7C472 90.7 473.9 91.7 473.9 92.9C473.9 94.2 472 95.2 469.6 95.2C467.2 95.2 465.3 94.2 465.3 92.9Z"/>
-  <path id="peixe" fill-rule="evenodd" d="M992 104C955 108 910 110 870 112L968 117C925 126 880 133 842 138C780 146 700 152 626 153C618 172 604 188 584 196C580 180 572 166 560 153C500 152 440 149 392 145C382 164 366 178 346 184C346 168 340 152 330 139C262 132 190 122 132 114C94 142 52 170 6 186C26 154 42 126 50 101C42 78 26 52 4 20C50 34 92 64 130 90C190 82 262 71 336 61C344 48 347 32 344 14C366 20 384 34 395 54C470 46 560 42 634 43C640 32 642 18 640 2C660 8 676 22 690 44H715C770 45 820 49 862 58C915 70 960 86 992 104ZM869 86C869 92 874 97 880 97C886 97 891 92 891 86C891 80 886 75 880 75C874 75 869 80 869 86Z"/>
-</defs></svg>
-<script src="motor.js?v=3"></script>
-<script src="especies.js?v=3"></script>
-<script src="app.js?v=3"></script>
-</body>
-</html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Cururu</title>
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://www.axiasuporte.com.br/cururu/">
+<script>location.replace('/cururu/' + location.hash);</script>
+<meta http-equiv="refresh" content="1; url=/cururu/"></head>
+<body><p>O Barracuda agora se chama Cururu. <a href="/cururu/">Abrir o Cururu</a></p></body></html>

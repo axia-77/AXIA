@@ -1,5 +1,5 @@
-// node _barracuda/teste_motor.js
-const M = require('../barracuda/motor.js'), E = require('../barracuda/especies.js'), A = require('assert');
+// node _cururu/teste_motor.js
+const M = require('../cururu/motor.js'), E = require('../cururu/especies.js'), A = require('assert');
 const perto = (a, b, t, m) => A(Math.abs(a - b) <= t, `${m}: ${a} x ${b}`);
 // 1. Tabela de referência enviada (132 células)
 const T = `30 19 12 8 5 3 2 1 .8 .5 .3

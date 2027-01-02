@@ -1,4 +1,4 @@
-/* BARRACUDA · motor de cálculo (sem tela, sem rede). Roda no navegador (window.Motor) e no Node (testes).
+/* CURURU · motor de cálculo (sem tela, sem rede). Roda no navegador (window.Motor) e no Node (testes).
    Doce:    CO2 (mg/L) = 3 x KH x 10^(7 - pH), a mesma relação da tabela pH x KH x CO2.
    Salgado: sistema de carbonatos da água do mar (Lueker 2000, Dickson 1990, Weiss 1974, Millero 1995). */
 (function (raiz, fabrica) {
