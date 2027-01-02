@@ -9,3 +9,5 @@ Modelo 2, "Garagem de coleção", escolhido em 02/01/2027. Sem menção ao Heimd
 - **Fotos:** coluna IMAGENS com o link da pasta no Drive, compartilhada como "qualquer pessoa com o link".
 - **Acesso:** consulta pública; vendas, importação, configurações e edição só com o login do portal (`axiaRestrito` confere a sessão no servidor). A senha antiga no código da página foi retirada.
 - **Regra:** função do servidor que não é pública termina com `_`.
+
+- **Implantações:** só a oficial (versão 40) está ativa. Em 02/01/2027 foram arquivadas a versão 26 (16/06/2026), Mecar_v3, Mecar_v2 e Mecar_v1 (12/06/2026). Para consulta: Implantar > Gerenciar implantações > Arquivados, e o Histórico do projeto. Ao publicar, edite a implantação oficial (lápis > Nova versão); não crie outra, para o link não mudar.
