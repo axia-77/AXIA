@@ -1,7 +1,7 @@
 ---
 titulo: BARRACUDA
 tags: [axia, projeto, barracuda, aquarismo]
-status: v1.0 publicada, aguardando validação
+status: v1.1 publicada (identidade Selva Viva), aguardando validação
 endereco: https://www.axiasuporte.com.br/barracuda/
 repositorio: axia-77/AXIA, ramo gh-pages, pasta barracuda/
 criado: 2027-01-01
@@ -15,7 +15,7 @@ Aplicativo web instalável (PC, Android e iPhone), sem servidor e sem custo. Fun
 | Arquivo | O que faz |
 |---|---|
 | `barracuda/index.html` | Página, menu e logo |
-| `barracuda/barracuda.css` | Visual (mesma identidade da Axia, claro e escuro) |
+| `barracuda/barracuda.css` | Visual alinhado ao Projeto Selva Viva, claro e escuro |
 | `barracuda/motor.js` | Todos os cálculos, sem tela |
 | `barracuda/especies.js` | Faixas de pH, KH e temperatura por espécie |
 | `barracuda/app.js` | Telas, histórico, gráficos, cópia e CSV |
@@ -43,7 +43,17 @@ python3 _barracuda/teste_tela.py
 ## Ao publicar mudança
 Trocar `?v=` no `index.html` e no `sw.js`, e a data em `CACHE` no `sw.js`.
 
+## Identidade visual (v1.1, 01/01/2027)
+Alinhada ao Projeto Selva Viva (Taubaté): site projetoselvaviva.com.br e Instagram @projetoselvaviva.
+- **Origem**: o site deles usa os verdes `#005824` e `#082E15`, Poppins, botões em pílula, céu e morros. Os posts usam títulos em tarja verde e amarela, blocos de data verdes e a curva verde no rodapé.
+- **Cores**: mata `#005824`, mata fechada `#082E15`, folha `#2FB400`, céu `#DDEFFA`, píton `#F5C400`, água `#1473B8`. Gráficos: pH `#1473B8`, KH `#C4570C`.
+- **Fontes**: Poppins (títulos e botões) e Barlow (texto e tabelas), guardadas em `barracuda/fontes/`.
+- **Marca**: o nome sobre um bloco de água, com a barracuda recortada nele. Desenho próprio, gerado por `_barracuda/marca.py` e `marca2.py`.
+- O logo, o slogan e as fotos do Selva Viva **não** são usados: dependem da autorização deles.
+- Voltar à identidade da Axia: ramo `backup/barracuda-v1-identidade-axia`.
+
 ## Próximas etapas sugeridas
+- [ ] Quarentena e entrada de animais (entrega voluntária): origem, data, água de chegada e aclimatação
 - [ ] Histórico na nuvem com o login do portal da Axia (mesmos tanques no PC e no celular)
 - [ ] GH, nitrito, nitrato, fosfato, cálcio e magnésio, com gráficos
 - [ ] Etiqueta com QR code por tanque, abrindo direto na medição
