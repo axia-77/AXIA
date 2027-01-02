@@ -159,7 +159,10 @@ const CATALOGO = [
   { id: "catalogo-mecar", ordem: 8, nome: "Catálogo de carburadores", descricao: "Catálogo de produtos", cor: "#C9D6E2", plataforma: "Apps Script", icone: "M4 6h16M4 12h16M4 18h10", url: "https://script.google.com/macros/s/AKfycbwt_VABTwvwXX4qLnb7Ccte3onC43dt9BQZzZ_Gv6r2j2dM6yZ35TZ2IFKOaUEFVgfsfQ/exec" },
   { id: "drive-analyzer", ordem: 9, nome: "Drive Enterprise Analyzer", descricao: "Análise do Google Drive", cor: "#A9BCCD", plataforma: "Apps Script", icone: "M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4", url: "https://script.google.com/macros/s/AKfycbyErhCbi5fIwwth3H_uIbq16HEaiKHlCyVqDYrTBFrJWLTmDJhGhCygGgCdfplD8t3P/exec" },
   { id: "tantto-qr", ordem: 10, nome: "Tantto QR", descricao: "Etiquetas QR multilíngue", cor: "#F3B27A", plataforma: "cPanel", icone: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z", url: "https://qr.tanttoautomotive.com/" },
-  { id: "cururu", ordem: 11, nome: "CURURU", descricao: "Gestão de aquários e terrários", cor: "#005824", plataforma: "Web", telemetria: false, icone: "M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z", url: "https://www.axiasuporte.com.br/cururu/" }
+  { id: "cururu", ordem: 11, nome: "CURURU", descricao: "Gestão de aquários e terrários", cor: "#005824", plataforma: "Web", telemetria: false, icone: "M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z", url: "https://www.axiasuporte.com.br/cururu/" },
+  // Futuros sistemas: sem endereço (url) o quadro aparece como "Em breve" e fica fora das contas do painel.
+  { id: "guara", ordem: 12, nome: "GUARÁ", descricao: "Futuro sistema", cor: "#F0A868", plataforma: "", telemetria: false, icone: "M4 5h16v14H4zM4 9h16", url: "" },
+  { id: "ururau", ordem: 13, nome: "URURAU", descricao: "Futuro sistema", cor: "#2BC4C4", plataforma: "", telemetria: false, icone: "M4 5h16v14H4zM4 9h16", url: "" }
 ];
 
 /* ============================================================
@@ -186,7 +189,7 @@ function el(tag, attrs, kids) {
 }
 // Logos dos sistemas (07/12): quem tem logo mostra a imagem; os demais seguem com o ícone e a cor do catálogo.
 const LOGOS = { apis: "apis", "monitor-sefaz": "monitor-sefaz", octopus: "octopus", sigati: "sigati", "rh-valpemec": "strix", harpia: "harpia", cururu: "cururu",
-  koa: "koa", nchaves: "nchaves", "catalogo-mecar": "catalogo-carburadores", "tantto-qr": "tantto-qr", "drive-analyzer": "drive-analyzer" };
+  koa: "koa", nchaves: "nchaves", "catalogo-mecar": "catalogo-carburadores", "tantto-qr": "tantto-qr", "drive-analyzer": "drive-analyzer", guara: "guara", ururau: "ururau" };
 function iconeSistema(s, tamanhoSvg) {
   const arq = LOGOS[s.id];
   if (arq) return el("span", { class: "app-icon app-logo" }, [el("img", { src: "/assets/logos/" + arq + ".png?v=2", alt: "", width: "44", height: "44", loading: "lazy" })]);
@@ -970,7 +973,7 @@ const ORDEM_FIXA = ["apis", "harpia", "monitor-sefaz", "rh-valpemec"];
 const NOMES_NOVOS = { "rh-valpemec": "STRIX", "catalogo-mecar": "Catálogo de carburadores" };
 function ordenar(lista) {
   lista.forEach((s) => { if (NOMES_NOVOS[s.id] && s.nome !== NOMES_NOVOS[s.id]) { s.nomeAntigo = s.nome; s.nome = NOMES_NOVOS[s.id]; } });
-  const pos = (s) => { const i = ORDEM_FIXA.indexOf(s.id); return i === -1 ? 99 : i; };
+  const pos = (s) => { const i = ORDEM_FIXA.indexOf(s.id); return i === -1 ? (s.url ? 99 : 200) : i; }; // futuros sistemas (sem endereço) no fim
   return lista.sort((a, b) => pos(a) - pos(b) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
 }
 
@@ -983,8 +986,7 @@ async function iniciarDados() {
       renderTudo();
     }, () => renderTudo()));
     // Sistema novo entra no catálogo uma vez, pela conta do administrador (o robô passa a verificar em até 30 min).
-    const novo = CATALOGO.find((s) => s.id === "cururu");
-    getDoc(doc(db, "sistemas", novo.id)).then((s) => { if (!s.exists()) return setDoc(doc(db, "sistemas", novo.id), (({ id, ...d }) => Object.assign(d, { ativo: true, monitorar: true, auth: false }))(novo)); }).catch(() => {});
+    CATALOGO.filter((s) => ["cururu", "guara", "ururau"].includes(s.id)).forEach((novo) => getDoc(doc(db, "sistemas", novo.id)).then((s) => { if (!s.exists()) return setDoc(doc(db, "sistemas", novo.id), (({ id, ...d }) => Object.assign(d, { ativo: true, monitorar: true, auth: false }))(novo)); }).catch(() => {}));
     // Economia de leituras (08/12): o status dos sistemas só é escutado no Portal (o APIS não mostra o painel).
     if (MODO !== "apis") unsubs.push(onSnapshot(collection(db, "status"), (snap) => {
       estado.status = {}; snap.docs.forEach((d) => { estado.status[d.id] = d.data(); });
@@ -1070,6 +1072,17 @@ function renderPainel() {
   const usuariosHoje = new Set();
 
   sistemas.forEach((s) => {
+    if (!s.url) { // futuro sistema: só o quadro, sem medições
+      grid.appendChild(el("article", { class: "mon-card" }, [
+        el("div", { class: "mon-head" }, [
+          iconeSistema(s, 20),
+          el("div", { class: "mon-name" }, [el("b", { text: s.nome }), el("span", { class: "muted", text: s.descricao || "" })]),
+          el("span", { class: "badge b-sem-dados", text: "Em breve" })
+        ]),
+        el("span", { class: "muted small", text: "O monitoramento começa quando o sistema for publicado." })
+      ]));
+      return;
+    }
     const st = status[s.id];
     const mHoje = metricas[s.id + "_" + hoje] || {};
     // Telemetria instalada: marcada no catálogo (telemetria: true/false), ou sistema Apps Script sem marcação
@@ -1129,7 +1142,7 @@ function renderPainel() {
     grid.appendChild(card);
   });
 
-  const n = sistemas.length;
+  const n = sistemas.filter((s) => s.url).length;
   $("kNoAr").textContent = comStatus ? noAr + "/" + n : "–";
   $("kNoArSub").textContent = comStatus ? (n - noAr ? (n - noAr) + " com problema ou sem dados" : "todos respondendo") : (n ? "aguardando o robô" : " ");
   $("kOnline").textContent = comStatus ? onlineTot : "–";
@@ -1163,7 +1176,8 @@ function renderApps() {
     let host = "";
     try { host = new URL(s.url).host; } catch (e) { host = ""; }
     const btn = el("button", { type: "button", class: "app-open", text: "Acessar sistema ↗" });
-    btn.addEventListener("click", () => openSystem(s).catch(() => { btn.textContent = "Tente de novo ↗"; }));
+    if (!s.url) { btn.disabled = true; btn.textContent = "Em breve"; btn.style.cssText = "opacity:.55;cursor:default"; }
+    else btn.addEventListener("click", () => openSystem(s).catch(() => { btn.textContent = "Tente de novo ↗"; }));
     const head = el("div", { class: "app-head" }, [
       iconeSistema(s),
       el("span", { class: "app-name" }, [el("b", { text: s.nome || "Sistema" }), el("span", { class: "muted", text: s.descricao || "" })])

@@ -390,3 +390,4 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 ## Painel: logos dos demais sistemas (02/01/2027)
 - Novas em `assets/logos/`: koa, nchaves, catalogo-carburadores, tantto-qr, drive-analyzer; octopus trocada. Todos os sistemas do catálogo têm logo (`LOGOS`; ao trocar um arquivo, subir o `?v=` em `iconeSistema`).
 - "Catálogo MECAR" passa a "Catálogo de carburadores" (`NOMES_NOVOS`); o id `catalogo-mecar` continua o mesmo, com histórico e acessos.
+- Futuros sistemas GUARÁ e URURAU (`sistemas/guara`, `sistemas/ururau`): sem `url`, aparecem como "Em breve", no fim, fora dos totais e sem robô. Ao publicar, preencher `url`, `plataforma` e `descricao` no Firestore: o quadro vira normal sozinho.
