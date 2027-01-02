@@ -14,6 +14,7 @@
 [data-theme=dark]{--bg:#062413;--card:#0C3A1E;--tx:#E4F1E7;--hd:#FFF;--mu:#B3CDBB;--bd:#1D5532;--bd2:#6F9A7F;--ac:#8BE06A;--btn:#F5C400;--btx:#082E15;--chip:#15502B;--topo:#04190D;--foco:#F5C400;--faixa:#5BD23A;
   --ph:#3D94D6;--kh:#D9742B;--ok:#9BEA7E;--okb:#15502B;--av:#FFD84A;--avb:#42400F;--cr:#FFB4AB;--crb:#50251F;color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;display:flex;flex-direction:column;font:16px/1.5 Barlow,system-ui,sans-serif;color:var(--tx);min-height:100vh;min-height:100dvh;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 180' preserveAspectRatio='none'%3E%3Cpath d='M0 60C180 10 330 20 520 62 740 110 930 20 1200 44V180H0Z' fill='%2357C22D'/%3E%3Cpath d='M0 96C240 130 420 60 640 84 860 108 1000 120 1200 78V180H0Z' fill='%230E8A34'/%3E%3Cpath d='M0 150C220 96 460 132 700 136 900 139 1060 110 1200 128V180H0Z' fill='%23005824'/%3E%3C/svg%3E") bottom/100% 170px no-repeat;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:Poppins,Barlow,sans-serif;color:var(--hd);margin:0;line-height:1.2;font-weight:600}
 h1{font-size:30px;font-weight:700;letter-spacing:-.4px}h2{font-size:19px}h3{font-size:16px}

@@ -47,7 +47,7 @@ try:
         # ficha técnica e fotos, com cópia e restauração
         from PIL import Image; Image.new('RGB', (2400, 1600), '#1473B8').save('/tmp/f1.png'); Image.new('RGB', (900, 1200), '#F5C400').save('/tmp/f2.jpg')
         g.goto(URL + '#especies'); foto('12-especies'); g.fill('#bt', 'indonesia'); assert 'Banggai' in g.inner_text('#tb') and 'Oscar' not in g.inner_text('#tb')
-        g.click('#tb >> text=Cardinal de Banggai'); g.wait_for_selector('.dados'); assert 'Apogonidae' in g.inner_text('main'); g.click('text=Editar ficha e fotos')
+        g.click('#tb >> text=Cardinal de Banggai'); g.wait_for_selector('.dados'); assert not g.is_visible('[data-fotos]'); assert 'Apogonidae' in g.inner_text('main'); g.click('text=Editar ficha e fotos')
         g.select_option('#dlg2 [name=iucn]', 'EN'); g.fill('#dlg2 [name=iucnAno]', '2007'); g.set_input_files('#af', ['/tmp/f1.png', '/tmp/f2.jpg']); g.wait_for_function("document.querySelectorAll('#dlg2 figure').length==2"); g.fill('[data-leg="0"]', 'Foto: <b>Axia</b>')
         g.screenshot(path=f'{OUT}/{nome}-13-edficha.png'); g.click('text=Salvar espécie'); g.wait_for_selector('main .fotos img'); assert 'Em perigo' in g.inner_text('main') and g.locator('main .fotos img').count() == 2
         assert g.evaluate("(async()=>{const i=document.querySelector('main .fotos img');await i.decode();return Math.max(i.naturalWidth,i.naturalHeight)})()") <= 1280; foto('14-ficha')
