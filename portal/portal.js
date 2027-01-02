@@ -158,7 +158,8 @@ const CATALOGO = [
   { id: "rh-valpemec", ordem: 7, nome: "STRIX", descricao: "Gestão de RH", cor: "#F0A868", plataforma: "Apps Script", icone: "M16 11a4 4 0 10-8 0M4 21a8 8 0 0116 0", url: "https://script.google.com/macros/s/AKfycbxKjAnquxI_MnYFSatBhc5armSANd_FyIYXkPvbXMr1MgjLHuqRLdOldnYESuROASIn/exec" },
   { id: "catalogo-mecar", ordem: 8, nome: "Catálogo MECAR", descricao: "Catálogo de produtos", cor: "#C9D6E2", plataforma: "Apps Script", icone: "M4 6h16M4 12h16M4 18h10", url: "https://script.google.com/macros/s/AKfycbwt_VABTwvwXX4qLnb7Ccte3onC43dt9BQZzZ_Gv6r2j2dM6yZ35TZ2IFKOaUEFVgfsfQ/exec" },
   { id: "drive-analyzer", ordem: 9, nome: "Drive Enterprise Analyzer", descricao: "Análise do Google Drive", cor: "#A9BCCD", plataforma: "Apps Script", icone: "M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4", url: "https://script.google.com/macros/s/AKfycbyErhCbi5fIwwth3H_uIbq16HEaiKHlCyVqDYrTBFrJWLTmDJhGhCygGgCdfplD8t3P/exec" },
-  { id: "tantto-qr", ordem: 10, nome: "Tantto QR", descricao: "Etiquetas QR multilíngue", cor: "#F3B27A", plataforma: "cPanel", icone: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z", url: "https://qr.tanttoautomotive.com/" }
+  { id: "tantto-qr", ordem: 10, nome: "Tantto QR", descricao: "Etiquetas QR multilíngue", cor: "#F3B27A", plataforma: "cPanel", icone: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z", url: "https://qr.tanttoautomotive.com/" },
+  { id: "cururu", ordem: 11, nome: "CURURU", descricao: "Gestão de aquários e terrários", cor: "#005824", plataforma: "Web", telemetria: false, icone: "M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z", url: "https://www.axiasuporte.com.br/cururu/" }
 ];
 
 /* ============================================================
@@ -184,7 +185,7 @@ function el(tag, attrs, kids) {
   return n;
 }
 // Logos dos sistemas (07/12): quem tem logo mostra a imagem; os demais seguem com o ícone e a cor do catálogo.
-const LOGOS = { apis: "apis", "monitor-sefaz": "monitor-sefaz", octopus: "octopus", sigati: "sigati", "rh-valpemec": "strix" };
+const LOGOS = { apis: "apis", "monitor-sefaz": "monitor-sefaz", octopus: "octopus", sigati: "sigati", "rh-valpemec": "strix", harpia: "harpia", cururu: "cururu" };
 function iconeSistema(s, tamanhoSvg) {
   const arq = LOGOS[s.id];
   if (arq) return el("span", { class: "app-icon app-logo" }, [el("img", { src: "/assets/logos/" + arq + ".png?v=1", alt: "", width: "44", height: "44", loading: "lazy" })]);
@@ -979,6 +980,9 @@ async function iniciarDados() {
       estado.sistemas.filter((s) => s.nomeAntigo).forEach((s) => { updateDoc(doc(db, "sistemas", s.id), { nome: s.nome }).catch(() => {}); delete s.nomeAntigo; });
       renderTudo();
     }, () => renderTudo()));
+    // Sistema novo entra no catálogo uma vez, pela conta do administrador (o robô passa a verificar em até 30 min).
+    const novo = CATALOGO.find((s) => s.id === "cururu");
+    getDoc(doc(db, "sistemas", novo.id)).then((s) => { if (!s.exists()) return setDoc(doc(db, "sistemas", novo.id), (({ id, ...d }) => Object.assign(d, { ativo: true, monitorar: true, auth: false }))(novo)); }).catch(() => {});
     // Economia de leituras (08/12): o status dos sistemas só é escutado no Portal (o APIS não mostra o painel).
     if (MODO !== "apis") unsubs.push(onSnapshot(collection(db, "status"), (snap) => {
       estado.status = {}; snap.docs.forEach((d) => { estado.status[d.id] = d.data(); });

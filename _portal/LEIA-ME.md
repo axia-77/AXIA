@@ -381,3 +381,8 @@ Tela em `portal/gestao-site.js`, só para administradores da Axia. Regras do Fir
 - Códigos: do serviço (`codigoServico`, `nbs`) ou o padrão em `octopus/axia/config/fiscal`. Orçamento com material sugere só a parte de serviço. Revenda não entra (é NF-e).
 - As regras do Firestore não mudam. Volta: ramo `backup-antes-octopus-o6`.
 - Previsto, desligado (O6b): emissão pela API nacional com certificado A1. A Axia não tem certificado hoje. Quando tiver: o arquivo e a senha NUNCA vão para o site, o Firestore ou este repositório; ficam em um servidor próprio ou em um provedor de emissão. Campos já reservados: `config/fiscal.emissao` e `lancamentos.nfComo` ("site" ou "api").
+
+## Painel: logo do HARPIA e quadro do CURURU (02/01/2027)
+- `assets/logos/harpia.png` (águia enviada pelo Leonardo) e `assets/logos/cururu.png` (ícone do app), ligadas em `LOGOS` no portal.js.
+- CURURU no `CATALOGO` e criado uma vez em `sistemas/cururu` pela conta do administrador (`iniciarDados`). Sem telemetria: o quadro mostra resposta e disponibilidade, não usuários. O robô verifica a URL pública (catálogo em cache por até 30 min).
+- Para tirar do painel: `ativo: false` no catálogo (apagar o documento faz ele voltar).
